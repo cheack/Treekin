@@ -6,6 +6,8 @@ import app.familygem.geni.api.RateLimiter
 import app.familygem.geni.auth.AuthResult
 import app.familygem.geni.auth.InMemoryTokenStore
 import app.familygem.geni.map.GeniMapper
+import app.familygem.geni.map.LocaleName
+import app.familygem.geni.map.LocaleNames
 import app.familygem.geni.map.ProfileFields
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -19,6 +21,7 @@ import org.folg.gedcom.model.ChildRef
 import org.folg.gedcom.model.Family
 import org.folg.gedcom.model.Gedcom
 import org.folg.gedcom.model.Media
+import org.folg.gedcom.model.Name
 import org.folg.gedcom.model.Person
 import org.folg.gedcom.model.SpouseRef
 import java.io.File
@@ -145,19 +148,21 @@ class UploaderTest {
         val gedcom = tree()
         store.saveLinks(listOf(link("profile-36430", "I1"), link("union-10106", "F1")))
         server.enqueue(ok("""{"id":"profile-50","unions":["https://api.sandbox.geni.com/union-10106"]}"""))
-        server.enqueue(ok("""{"id":"profile-50","first_name":"New","updated_at":"1795000001"}"""))
+        server.enqueue(ok("""{"id":"profile-50","first_name":"New","names":{"de":{"first_name":"Neu"}},"updated_at":"1795000001"}"""))
         server.enqueue(ok("""{"id":"union-10106","children":["profile-50"]}"""))
-        val outcome = uploader().run(job(JobKind.ADD_CHILD, "add:I3", person = "I3", family = "F1", anchors = listOf("partner:I1", "partner:I2")))
+        val add = job(JobKind.ADD_CHILD, "add:I3", person = "I3", family = "F1", anchors = listOf("partner:I1", "partner:I2"))
+        val outcome = uploader().run(add.copy(params = add.params + ("names[de][first_name]" to "Neu")))
         assertEquals(Outcome.Done, outcome)
         val post = server.takeRequest()
         assertEquals("/api/union-10106/add-child", post.url.encodedPath)
-        assertEquals("first_name=New&is_alive=true", post.body!!.utf8())
+        assertEquals("first_name=New&is_alive=true&names%5Bde%5D%5Bfirst_name%5D=Neu", post.body!!.utf8())
         assertEquals("profile-50", GeniMapper.getGeniId(gedcom.people.single { it.id == "I3" }))
         val child = store.link(1, "profile-50")!!
         assertEquals("I3", child.gedcomId)
         assertFalse(child.fullyLoaded)
         assertEquals(0L, child.loadedAtMillis)
         assertTrue(child.snapshot!!.contains("1795000001"))
+        assertEquals("Neu", ProfileFields.ofSnapshot(child.snapshot)!!.locales["de"]?.get("first_name"))
         assertTrue(store.link(1, "union-10106")!!.snapshot!!.contains("profile-50"))
         // The Home feed tells that the profile was added
         assertEquals(listOf(Triple(FeedRecordKind.ADDED, "profile-50", "I3")), store.feedMap.values.map { Triple(it.kind, it.geniId, it.gedcomId) })
@@ -222,10 +227,15 @@ class UploaderTest {
         val gedcom = tree()
         store.saveLinks(listOf(link("profile-36430", "I1")))
         server.enqueue(ok("""{"id":"profile-51","unions":["https://api.sandbox.geni.com/union-77"]}"""))
-        server.enqueue(ok("""{"id":"profile-51"}"""))
+        server.enqueue(ok("""{"id":"profile-51","first_name":"New","names":{"de":{"first_name":"Neu"}}}"""))
         server.enqueue(ok("""{"id":"union-77","partners":["profile-51"],"children":["profile-36430"]}"""))
-        assertEquals(Outcome.Done, uploader().run(job(JobKind.ADD_PARTNER, "add:I5", person = "I5", family = "F2", anchors = listOf("child:I1", "child:I8"))))
-        assertEquals("/api/profile-36430/add-parent", server.takeRequest().url.encodedPath)
+        val add = job(JobKind.ADD_PARTNER, "add:I5", person = "I5", family = "F2", anchors = listOf("child:I1", "child:I8"))
+        assertEquals(Outcome.Done, uploader().run(add.copy(params = add.params + ("names[de][first_name]" to "Neu"))))
+        val post = server.takeRequest()
+        assertEquals("/api/profile-36430/add-parent", post.url.encodedPath)
+        assertEquals("first_name=New&is_alive=true&names%5Bde%5D%5Bfirst_name%5D=Neu", post.body!!.utf8())
+        assertTrue(server.takeRequest().url.queryParameter("fields")!!.split(',').contains("names"))
+        assertEquals("Neu", app.familygem.geni.map.ProfileFields.ofSnapshot(store.link(1, "profile-51")!!.snapshot!!)!!.locales["de"]?.get("first_name"))
         assertEquals("union-77", GeniMapper.getGeniId(gedcom.families.single { it.id == "F2" }))
         assertEquals("profile-51", GeniMapper.getGeniId(gedcom.people.single { it.id == "I5" }))
         assertEquals("F2", store.link(1, "union-77")!!.gedcomId)
@@ -241,6 +251,72 @@ class UploaderTest {
         server.enqueue(ok("""{"id":"union-78"}"""))
         assertEquals(Outcome.Done, uploader().run(job(JobKind.ADD_PARTNER, "add:I5", person = "I5", family = "F2", anchors = listOf("partner:I1"))))
         assertEquals("/api/profile-36430/add-partner", server.takeRequest().url.encodedPath)
+    }
+
+    @Test
+    fun restartingAfterSavingTheLinkUploadsTheLatestLanguageAndNeverCreatesAgain() = runTest {
+        val gedcom = tree()
+        gedcom.families = gedcom.families.filter { it.id == "F1" }.toMutableList()
+        gedcom.people = gedcom.people.filter { it.id in setOf("I1", "I2", "I3") }.toMutableList()
+        val child = gedcom.people.single { it.id == "I3" }
+        child.addName(Name().apply { value = "New /Test/" })
+        LocaleNames.set(child, "de", LocaleName.of(mapOf("first_name" to "Alt")))
+        val union = """{"id":"union-10106","partners":["profile-36430","profile-36433"],"children":["profile-50"]}"""
+        val primary = """{"id":"profile-50","first_name":"New","last_name":"Test","is_alive":true}"""
+        val translated = primary.dropLast(1) + ""","names":{"de":{"first_name":"Neu"}}}"""
+        store.saveLinks(listOf(link("profile-36430", "I1"), link("profile-36433", "I2"), link("union-10106", "F1", union)))
+
+        fun queue() = uploader().let { uploader -> SyncQueue(store, uploader).also { uploader.onTreeEdited = it::setLocal } }
+        val first = queue()
+        first.onSaved(1, LocalTree.capture(gedcom))
+        server.enqueue(ok("""{"id":"profile-50","unions":["union-10106"]}"""))
+        beforeSnapshotWrite = {
+            // The link exists and the host's tree has a newer saved draft. Stop before its save callback is planned.
+            LocaleNames.set(child, "de", LocaleName.of(mapOf("first_name" to "Neu")))
+            throw kotlinx.coroutines.CancellationException("app stopped")
+        }
+        server.enqueue(ok(primary))
+        try {
+            first.runPending(1)
+            throw AssertionError("the queue should have stopped")
+        } catch (_: kotlinx.coroutines.CancellationException) {
+            assertEquals("I3", store.link(1, "profile-50")!!.gedcomId)
+            assertNull(GeniMapper.getGeniId(child))
+            assertEquals(listOf("add:I3" to JobState.SENDING), store.jobs(1).map { it.key to it.state })
+        }
+        val create = server.takeRequest()
+        assertEquals("/api/union-10106/add-child", create.url.encodedPath)
+        assertEquals("first_name=New&middle_name=&last_name=Test&is_alive=true&names%5Bde%5D%5Bfirst_name%5D=Alt", create.body!!.utf8())
+        assertEquals("GET", server.takeRequest().method)
+
+        beforeSnapshotWrite = {}
+        val restarted = queue() // No editor save or in-memory projection after restart.
+        server.enqueue(ok(primary))
+        server.enqueue(ok(primary)) // Check before updating
+        server.enqueue(error(403, """{"error":{"message":"Update refused"}}"""))
+        assertEquals(RunResult.EMPTY, restarted.runPending(1))
+        assertEquals("profile-50", GeniMapper.getGeniId(child))
+        val failed = store.jobs(1).single()
+        assertEquals(JobKind.UPDATE_PROFILE, failed.kind)
+        assertEquals(JobState.FAILED, failed.state)
+        assertEquals(listOf("names[de][first_name]" to "Neu"), failed.params)
+        assertEquals("GET", server.takeRequest().method)
+        assertEquals("GET", server.takeRequest().method)
+        val update = server.takeRequest()
+        assertEquals("/api/profile-50/update", update.url.encodedPath)
+        assertEquals("names%5Bde%5D%5Bfirst_name%5D=Neu", update.body!!.utf8())
+
+        restarted.retryFailed(setOf(failed.id))
+        server.enqueue(ok(primary))
+        server.enqueue(ok(translated))
+        server.enqueue(ok(translated))
+        assertEquals(RunResult.EMPTY, restarted.runPending(1))
+        assertEquals("Neu", ProfileFields.ofSnapshot(store.link(1, "profile-50")!!.snapshot!!)!!.locales["de"]?.get("first_name"))
+        val requests = server.requestCount
+        restarted.onSaved(1, LocalTree.capture(gedcom))
+        assertEquals(RunResult.EMPTY, restarted.runPending(1))
+        assertTrue(store.jobs(1).isEmpty())
+        assertEquals(requests, server.requestCount)
     }
 
     @Test

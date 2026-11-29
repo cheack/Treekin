@@ -323,8 +323,12 @@ open class Uploader(
         val treeId = job.treeId
         val personId = job.personGedcomId ?: return Outcome.Failed("no person")
         // Already created (a finished job run again): never create a second profile
-        if (store.linkByGedcomId(treeId, personId)?.geniId?.startsWith("profile-") == true) {
-            bestEffort { store.saveNewEmail(treeId, personId, null) }
+        val linked = store.linkByGedcomId(treeId, personId)?.takeIf { it.geniId.startsWith("profile-") }
+        if (linked != null) {
+            val unionId = job.familyGedcomId?.let { store.linkByGedcomId(treeId, it) }?.geniId?.takeIf { it.startsWith("union-") }
+            val checkNames = job.params.any { it.first.startsWith("names[") } ||
+                    linked.snapshot?.let { ProfileFields.ofSnapshot(it)?.locales?.isNotEmpty() } == true
+            finishAdd(job, personId, linked.geniId, unionId, checkNames)
             return Outcome.Done
         }
         val familyLink = job.familyGedcomId?.let { store.linkByGedcomId(treeId, it) }?.takeIf { it.geniId.startsWith("union-") }
@@ -346,9 +350,12 @@ open class Uploader(
             return Outcome.Retry("email not read: ${e.message ?: e.javaClass.simpleName}") // Nothing was sent yet
         }
 
+        val draft = job.paramsToSend()
+        val hasNames = draft.any { it.first.startsWith("names[") }
+        // All five sandbox add routes store alternate names. Read back the profile before planning any remainder.
         // From here Geni may have created the profile even when the request fails: never retry automatically
         val response = try {
-            client.post(path, job.paramsToSend() + emailParam)
+            client.post(path, draft + emailParam)
         } catch (e: CancellationException) {
             throw e
         } catch (e: GeniAuthRequiredException) {
@@ -374,8 +381,9 @@ open class Uploader(
 
         // Links first: once stored, this person can never be added again; the tags in the tree follow
         // What was sent stands for Geni's version until the full one is fetched: an edit made meanwhile goes as an update
-        val links = mutableListOf(GeniLink(treeId, profileId, personId, false, null, SnapshotOverlay.apply(null, job.profileParams(), profileId), 0))
-        if (linkFamily) links += GeniLink(treeId, unionId!!, familyId!!, true, null, null, now())
+        val snapshot = SnapshotOverlay.apply(null, job.profileParams(), profileId)
+        val links = mutableListOf(GeniLink(treeId, profileId, personId, false, null, snapshot, 0))
+        if (linkFamily) links += GeniLink(treeId, unionId, familyId, true, null, null, now())
         try {
             store.saveLinks(links)
         } catch (e: CancellationException) {
@@ -384,21 +392,31 @@ open class Uploader(
             // Geni created the profile but this device could not record it: never send the add again by itself
             return Outcome.Failed("Geni created $profileId but the app could not save the link (${e.message}); $CHECK_GENI")
         }
-        bestEffort {
-            host.edit(treeId) { gedcom ->
-                gedcom.people.orEmpty().firstOrNull { it.id == personId }?.let { GeniMapper.setGeniId(it, profileId) }
-                if (linkFamily) gedcom.families.orEmpty().firstOrNull { it.id == familyId }?.let { GeniMapper.setGeniId(it, unionId!!) }
-                onTreeEdited(treeId, LocalTree.capture(gedcom))
-            }
-            host.refreshScreens()
-        }
-        bestEffort { store.saveNewEmail(treeId, personId, null) } // Used: later changes of the email are made on Geni
         FeedRecords.addedHere(store, treeId, profileId, personId, now())
+        finishAdd(job, personId, profileId, unionId?.takeIf { linkFamily } ?: familyLink?.geniId, hasNames)
         bestEffort {
-            refreshSnapshot(treeId, profileId)
+            if (!hasNames) refreshSnapshot(treeId, profileId)
             (unionId ?: familyLink?.geniId)?.let { refreshSnapshot(treeId, it) }
         }
         return Outcome.Done
+    }
+
+    /** Finishes a linked add. If interrupted, the saved link lets the queue resume from here. */
+    private suspend fun finishAdd(job: UploadJob, personId: String, profileId: String, unionId: String?, checkNames: Boolean) {
+        val treeId = job.treeId
+        bestEffort { store.saveNewEmail(treeId, personId, null) }
+        if (checkNames && !refreshSnapshot(treeId, profileId)) throw IOException("Geni did not return the new profile")
+        suspend fun tagAndCapture() {
+            val local = host.edit(treeId) { gedcom ->
+                gedcom.people.orEmpty().firstOrNull { it.id == personId }?.let { GeniMapper.setGeniId(it, profileId) }
+                if (unionId != null) gedcom.families.orEmpty().firstOrNull { it.id == job.familyGedcomId }
+                    ?.let { GeniMapper.setGeniId(it, unionId) }
+                LocalTree.capture(gedcom)
+            }
+            onTreeEdited(treeId, local)
+            host.refreshScreens()
+        }
+        if (checkNames) tagAndCapture() else bestEffort { tagAndCapture() }
     }
 
     /** Sends the photo file of a person to its Geni profile, then links it and tags the media in the tree. */
@@ -840,17 +858,17 @@ open class Uploader(
      * A load may store a newer snapshot during the fetch: the write happens only over the snapshot read before it,
      * else the record is fetched again; after a few conflicts it throws, so an update is retried later.
      */
-    private suspend fun refreshSnapshot(treeId: Int, geniId: String) {
+    private suspend fun refreshSnapshot(treeId: Int, geniId: String): Boolean {
         repeat(3) {
-            val before = store.link(treeId, geniId) ?: return
+            val before = store.link(treeId, geniId) ?: return false
             val written = if (geniId.startsWith("profile-")) {
-                val (profile, raw) = client.profiles(listOf(geniId))[geniId] ?: return
+                val (profile, raw) = client.profiles(listOf(geniId))[geniId] ?: return false
                 store.updateSnapshot(treeId, geniId, before.snapshot, raw, profile.updatedAt)
             } else {
-                val (_, raw) = client.unions(listOf(geniId))[geniId] ?: return
+                val (_, raw) = client.unions(listOf(geniId))[geniId] ?: return false
                 store.updateSnapshot(treeId, geniId, before.snapshot, raw, before.geniUpdatedAt)
             }
-            if (written) return
+            if (written) return true
         }
         throw SnapshotConflict()
     }

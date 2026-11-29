@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import app.familygem.Global
 import app.familygem.TreesActivity
+import app.familygem.geni.GeniGlue
 import app.familygem.util.TreeUtil
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -59,6 +60,7 @@ object StartupTree {
         val load = pending ?: start(activity.applicationContext).also { pending = it }
         activity.lifecycleScope.launch {
             val target = if (load.await()) HomeFragment.intent(activity) else Intent(activity, TreesActivity::class.java)
+            GeniGlue.install() // A direct launch to Home bypasses the Trees menu that starts sync.
             // A fade, not the sliding of a screen opened from another: the app appears as it opens
             val fade = ActivityOptions.makeCustomAnimation(activity, android.R.anim.fade_in, android.R.anim.fade_out)
             activity.startActivity(target, fade.toBundle())

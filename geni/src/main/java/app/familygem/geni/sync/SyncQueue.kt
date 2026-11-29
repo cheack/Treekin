@@ -307,7 +307,8 @@ class SyncQueue(
     private suspend fun plan(treeId: Int, local: LocalTree) {
         synchronized(planned) { planned[treeId] = local.stamp }
         val existing = store.jobs(treeId).associateBy { it.key }
-        val plan = UploadPlanner.plan(treeId, local, store.links(treeId), existing.values.toList(),
+        val links = store.links(treeId)
+        val plan = UploadPlanner.plan(treeId, local, links, existing.values.toList(),
             store.photoLinks(treeId), uploadPhotos())
         for (wanted in plan.upserts) {
             val job = existing[wanted.key]
@@ -322,9 +323,15 @@ class SyncQueue(
         }
         // The job being uploaded is neither deleted nor verified: its upload may change Geni after this plan
         val runningKey = synchronized(running) { running[treeId] }
-        plan.deleteKeys.filter { it != runningKey }.mapNotNull { existing[it] }.forEach { store.deleteJob(it.id) }
-        // An email typed for a person who is no longer in the tree must not go to a later person with the same GEDCOM ID
         val present = local.people.map { it.gedcomId }.toSet()
+        val linkedPeople = links.filter { !it.orphaned && it.geniId.startsWith("profile-") }.map { it.gedcomId }.toSet()
+        plan.deleteKeys.filter { it != runningKey }.mapNotNull { existing[it] }.forEach { job ->
+            // The link was saved before the add finished. Let it restore the tags and replan from the saved tree.
+            val finishingAdd = job.isRelativeAdd() && job.personGedcomId in present && job.personGedcomId in linkedPeople &&
+                    (job.state == JobState.SENDING || job.state == JobState.PENDING)
+            if (!finishingAdd) store.deleteJob(job.id)
+        }
+        // An email typed for a person who is no longer in the tree must not go to a later person with the same GEDCOM ID
         store.newEmails(treeId).keys.filter { it !in present }.forEach { store.saveNewEmail(treeId, it, null) }
         plan.staleLinks.forEach { store.deleteLink(treeId, it) }
         plan.orphaned.forEach { store.setOrphaned(treeId, it, true) }
@@ -344,9 +351,13 @@ class SyncQueue(
     /** Runs the pending jobs of a tree in order until none is left or one has to wait. */
     suspend fun runPending(treeId: Int): RunResult {
         lock(treeId).withLock {
-            // An add left "sending" by a stopped app may have reached Geni: the user decides, never an automatic retry
-            store.jobs(treeId).filter { it.state == JobState.SENDING }
-                .forEach { store.saveJob(it.copy(state = JobState.FAILED, error = INTERRUPTED_ADD)) }
+            // A linked relative can finish locally. Other interrupted adds still need the user's decision.
+            for (job in store.jobs(treeId).filter { it.state == JobState.SENDING }) {
+                val link = job.personGedcomId?.takeIf { job.isRelativeAdd() }?.let { store.linkByGedcomId(treeId, it) }
+                if (link?.geniId?.startsWith("profile-") == true && !link.orphaned)
+                    store.saveJob(job.copy(state = JobState.PENDING, error = null))
+                else store.saveJob(job.copy(state = JobState.FAILED, error = INTERRUPTED_ADD))
+            }
         }
         val sent = mutableMapOf<String, List<Pair<String, String>>>() // Changes uploaded in this run, by key
         val deferred = mutableSetOf<String>() // Keys of photos whose target could not be verified: skipped for the rest of this run
@@ -409,12 +420,9 @@ class SyncQueue(
                     // of an update planned during the upload stays pending and runs next
                     if (!job.isAdd()) store.deleteJobIfVersion(job.id, job.version)
                     // Links and snapshots changed. The saved tree was captured before the add tagged the person
-                    synchronized(lastLocal) { lastLocal[treeId] }?.let { local ->
-                        val current = if (job.isAdd()) withAddedTags(treeId, local, job).also { tagged ->
-                            synchronized(lastLocal) { lastLocal[treeId] = tagged }
-                        } else local
-                        plan(treeId, current)
-                    }
+                    val local = if (job.isRelativeAdd()) withAddedTags(treeId, job)
+                        else synchronized(lastLocal) { lastLocal[treeId] }
+                    local?.let { plan(treeId, it) }
                     // Only now, with an update of newer details stored: an add left by a stopped app finds its link and is not sent
                     if (job.isAdd()) store.deleteJob(job.id)
                 }
@@ -445,20 +453,25 @@ class SyncQueue(
     }
 
     /** The saved tree with the tags an add gave to its person and family, as the live tree has them now. */
-    private suspend fun withAddedTags(treeId: Int, local: LocalTree, job: UploadJob): LocalTree {
+    private suspend fun withAddedTags(treeId: Int, job: UploadJob): LocalTree? {
         val person = job.personGedcomId?.let { store.linkByGedcomId(treeId, it) }?.geniId?.takeIf { it.startsWith("profile-") }
         val family = job.familyGedcomId?.let { store.linkByGedcomId(treeId, it) }?.geniId?.takeIf { it.startsWith("union-") }
-        return local.copy(
-            people = local.people.map { if (it.gedcomId == job.personGedcomId && it.geniId == null && person != null) it.copy(geniId = person) else it },
-            families = local.families.map { if (it.gedcomId == job.familyGedcomId && it.geniId == null && family != null) it.copy(geniId = family) else it }
-        )
+        return synchronized(lastLocal) {
+            val local = lastLocal[treeId] ?: return@synchronized null
+            local.copy(
+                people = local.people.map { if (it.gedcomId == job.personGedcomId && it.geniId == null && person != null) it.copy(geniId = person) else it },
+                families = local.families.map { if (it.gedcomId == job.familyGedcomId && it.geniId == null && family != null) it.copy(geniId = family) else it }
+            ).also { lastLocal[treeId] = it }
+        }
     }
 
     /** What a finished job sent: its params and kind, so an untag followed by a tag with the same params is not taken for a repeat. */
     private fun UploadJob.signature() = params + ("kind" to kind.name)
 
     /** A photo or document upload is like an add: after a lost response it may exist on Geni, so it is never sent again by itself. */
-    private fun UploadJob.isAdd() = kind == JobKind.ADD_CHILD || kind == JobKind.ADD_PARTNER || kind == JobKind.ADD_PHOTO || kind == JobKind.ADD_DOCUMENT || kind == JobKind.ADD_VIDEO
+    private fun UploadJob.isAdd() = isRelativeAdd() || kind == JobKind.ADD_PHOTO || kind == JobKind.ADD_DOCUMENT || kind == JobKind.ADD_VIDEO
+
+    private fun UploadJob.isRelativeAdd() = kind == JobKind.ADD_CHILD || kind == JobKind.ADD_PARTNER
 
     private fun isHeld(job: UploadJob): Boolean {
         val file = job.params.firstOrNull { it.first == "file" }?.second ?: return false

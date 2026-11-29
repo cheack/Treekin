@@ -1,6 +1,7 @@
 package app.familygem.geni.sync
 
 import app.familygem.geni.map.EventFields
+import app.familygem.geni.map.LocaleName
 import app.familygem.geni.map.ProfileFields
 import app.familygem.geni.map.SnapshotOverlay
 import app.familygem.geni.map.UnionFields
@@ -121,6 +122,16 @@ class UploadPlannerTest {
         assertEquals(listOf("partner:I1", "partner:I2"), job.anchors)
         assertEquals("true", job.params.toMap()["is_alive"])
         assertEquals("New", job.params.toMap()["first_name"])
+    }
+
+    @Test
+    fun addDraftKeepsSupportedLanguagesForTheChosenRoute() {
+        val translated = LocaleName.of(mapOf("first_name" to "Neu"))
+        val child = person("I3", null, newFields.copy(locales = mapOf("de" to translated, "xx" to translated)))
+        assertEquals(
+            listOf("first_name" to "New", "middle_name" to "", "last_name" to "User", "is_alive" to "true", "names[de][first_name]" to "Neu"),
+            plan(couple(child, children = listOf("I3"))).upserts.single().params
+        )
     }
 
     @Test

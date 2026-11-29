@@ -243,8 +243,12 @@ class LocaleNamesTest {
     }
 
     @Test
-    fun aNewProfileIsCreatedWithoutLanguages() {
-        assertTrue(GeniParams.profile(ProfileFields.EMPTY, base.copy(locales = mapOf("de" to de)), isNew = true).none { it.first.startsWith("names[") })
+    fun aNewProfileDraftIncludesOnlySupportedAlternateNames() {
+        val fields = base.copy(locales = mapOf("de" to de, "pt-BR" to de, "en-US" to de))
+        assertEquals(
+            listOf("names[de][first_name]" to "Marie", "names[de][last_name]" to "Schmidt", "names[de][maiden_name]" to "Meier"),
+            GeniParams.profile(ProfileFields.EMPTY, fields, isNew = true).filter { it.first.startsWith("names[") }
+        )
     }
 
     // ----- Snapshot after a write -----
