@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.espresso.Espresso.onData
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
@@ -19,6 +20,7 @@ import app.familygem.Memory
 import app.familygem.PersonEditorActivity
 import app.familygem.R
 import app.familygem.constant.Extra
+import app.familygem.constant.Relation
 import app.familygem.geni.map.GeniLocales
 import app.familygem.geni.map.GeniMapper
 import app.familygem.geni.map.GeniParams
@@ -27,9 +29,11 @@ import app.familygem.geni.map.LocaleNames
 import app.familygem.geni.map.ProfileFields
 import app.familygem.profile.ProfileActivity
 import org.folg.gedcom.model.EventFact
+import org.folg.gedcom.model.Family
 import org.folg.gedcom.model.Gedcom
 import org.folg.gedcom.model.Name
 import org.folg.gedcom.model.Person
+import org.folg.gedcom.model.SpouseRef
 import org.hamcrest.Matchers.hasToString
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -55,6 +59,7 @@ class GeniLocaleNamesEditorTest {
     private var treeId = 0
     private var wasGeni = false
     private var autoSave = true
+    private var ready = false
 
     @Before
     fun setUp() {
@@ -63,18 +68,21 @@ class GeniLocaleNamesEditorTest {
         assumeTrue("needs an open tree", Global.settings.currentTree != null)
         wasGeni = GeniTrees.isGeni(treeId)
         autoSave = Global.settings.autoSave
+        ready = true
         Global.settings.autoSave = false
         GeniTrees.add(treeId)
     }
 
     @After
     fun tearDown() {
+        if (!ready) return
         instrumentation.runOnMainSync {
             val monitor = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
             androidx.test.runner.lifecycle.Stage.values().forEach { stage -> monitor.getActivitiesInStage(stage).forEach { it.finish() } }
         }
         instrumentation.waitForIdleSync()
         Global.settings.autoSave = autoSave
+        Global.settings.save()
         if (wasGeni) GeniTrees.add(treeId) else GeniTrees.remove(treeId)
         Global.gc = null
         Memory.clear()
@@ -120,15 +128,9 @@ class GeniLocaleNamesEditorTest {
     private fun View.type(id: Int, text: String) = instrumentation.runOnMainSync { findViewById<EditText>(id).setText(text) }
 
     private fun ActivityScenario<PersonEditorActivity>.save() {
-        onView(withId(R.id.base_scrollView)).perform(object : androidx.test.espresso.ViewAction {
-            override fun getConstraints() = androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom(android.widget.ScrollView::class.java)
-            override fun getDescription() = "scroll to the end"
-            override fun perform(uiController: androidx.test.espresso.UiController, view: View) {
-                (view as android.widget.ScrollView).fullScroll(View.FOCUS_DOWN)
-                uiController.loopMainThreadUntilIdle()
-            }
-        })
-        onView(withId(R.id.editor_save)).perform(click())
+        // Exercise Done's listener even if the IME is restoring focus to a row after recreation.
+        onActivity { assertTrue(it.findViewById<View>(R.id.editor_save).performClick()) }
+        instrumentation.waitForIdleSync()
     }
 
     /** Taps "Add a language": the form is long, so it is scrolled to the button first. */
@@ -323,6 +325,93 @@ class GeniLocaleNamesEditorTest {
         openEditor(null).use { scenario ->
             scenario.onActivity { assertEquals(View.GONE, it.findViewById<View>(R.id.editor_geniLocalesSection).visibility) }
         }
+    }
+
+    private fun openNewChild(fromFamily: Boolean): Pair<Gedcom, ActivityScenario<PersonEditorActivity>> {
+        val anchor = person()
+        val gedcom = Global.gc
+        val intent = android.content.Intent(context, PersonEditorActivity::class.java).putExtra(Extra.RELATION, Relation.CHILD)
+        if (fromFamily) {
+            val family = Family().apply {
+                id = "F1"
+                addWife(SpouseRef().apply { ref = anchor.id })
+            }
+            gedcom.addFamily(family)
+            gedcom.createIndexes()
+            intent.putExtra(Extra.FAMILY_ID, family.id).putExtra(Extra.FROM_FAMILY, true)
+        } else intent.putExtra(Extra.PERSON_ID, anchor.id)
+        return gedcom to ActivityScenario.launch(intent)
+    }
+
+    private fun ActivityScenario<PersonEditorActivity>.draftNewChild() = onActivity {
+        it.findViewById<EditText>(R.id.editor_name).setText("Mary")
+        it.findViewById<EditText>(R.id.editor_surname).setText("Test")
+    }
+
+    private fun ActivityScenario<PersonEditorActivity>.selectLocale(code: String) {
+        onActivity {
+            val button = it.findViewById<View>(R.id.editor_geniAddLocale)
+            assertTrue(button.isShown)
+            assertTrue(button.performClick())
+        }
+        onData(hasToString(GeniLocales.label(code))).inRoot(isDialog()).perform(click())
+        closeSoftKeyboard()
+    }
+
+    @Test
+    fun aNewRelativeFromProfileKeepsTwoLanguagesAfterRotation() = saveNewChildWithLanguages(false)
+
+    @Test
+    fun aNewRelativeFromFamilyKeepsTwoLanguagesAfterRotation() = saveNewChildWithLanguages(true)
+
+    private fun saveNewChildWithLanguages(fromFamily: Boolean) {
+        val (gedcom, editor) = openNewChild(fromFamily)
+        editor.use { scenario ->
+            scenario.draftNewChild()
+            scenario.selectLocale("de")
+            scenario.rows()[0].type(R.id.editor_locale_first, "Marie")
+            scenario.selectLocale("ru")
+            scenario.rows()[1].type(R.id.editor_locale_first, "Мария")
+            scenario.selectLocale("fr") // Left blank
+            scenario.selectLocale("it")
+            val removed = scenario.rows()[3]
+            removed.type(R.id.editor_locale_first, "Maria")
+            instrumentation.runOnMainSync { removed.findViewById<View>(R.id.editor_locale_remove).performClick() }
+            scenario.recreate()
+            scenario.save()
+        }
+        val child = gedcom.people.single { it.id != "I1" }
+        assertEquals("Mary /Test/", child.names.first().value)
+        assertFalse(GeniMapper.getTag(child, GeniMapper.ADD_IDENTITY_TAG).isNullOrEmpty())
+        assertEquals(mapOf("de" to "Marie", "ru" to "Мария"), LocaleNames.read(child).mapValues { it.value["first_name"] })
+        assertEquals(3, child.names.size)
+    }
+
+    @Test
+    fun cancellingANewRelativeDiscardsTheLanguageDraft() {
+        val (gedcom, editor) = openNewChild(false)
+        editor.use { scenario ->
+            scenario.draftNewChild()
+            scenario.selectLocale("de")
+            scenario.rows()[0].type(R.id.editor_locale_first, "Marie")
+            scenario.recreate()
+            scrollToTop(R.id.editor_cancel)
+            onView(withId(R.id.editor_cancel)).perform(click())
+        }
+        assertEquals(listOf("I1"), gedcom.people.map { it.id })
+        assertTrue(gedcom.families.isEmpty())
+    }
+
+    @Test
+    fun aNewRelativeInAnOrdinaryTreeHasNoLanguageControls() {
+        GeniTrees.remove(treeId)
+        val (gedcom, editor) = openNewChild(true)
+        editor.use { scenario ->
+            scenario.onActivity { assertEquals(View.GONE, it.findViewById<View>(R.id.editor_geniNames).visibility) }
+            scenario.draftNewChild()
+            scenario.save()
+        }
+        assertTrue(LocaleNames.read(gedcom.people.single { it.id != "I1" }).isEmpty())
     }
 
     @Test

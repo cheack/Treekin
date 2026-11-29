@@ -85,8 +85,7 @@ object GeniParams {
         event(params, "burial", old.burial, new.burial)
         if (new.occupation != old.occupation) params += "occupation" to (new.occupation ?: "")
         if (new.about != old.about) params += "about_me" to (new.about ?: "")
-        // A new profile is created without them: the next save, once the profile exists, sends its languages
-        if (!isNew) locales(params, old.locales, new.locales)
+        locales(params, old.locales, new.locales)
         return params
     }
 

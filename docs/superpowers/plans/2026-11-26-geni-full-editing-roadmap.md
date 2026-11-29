@@ -6,11 +6,11 @@
 
 **Rule for every stage:** check the write and the read-back on the sandbox first. Record the response shape in the stage's plan. Only then build the UI. A field the docs list but the sandbox doesn't round-trip stays read-only.
 
-## Where we are (after PR #46)
+## Where we are (through PR #47)
 
 | Area | Synced both ways | Gap |
 |---|---|---|
-| Names | first, middle, last, maiden, suffix, nicknames, display name, title; the same fields per language (`names`, PR #38) | languages of a person not saved yet (sent with the next save) |
+| Names | first, middle, last, maiden, suffix, nicknames, display name, title; the same fields per language (`names`, PR #38), including on a new relative's first save (PR #47) | — |
 | Sex | male, female, unknown (clears the sex; PR #37) | — |
 | Profile events (birth, baptism, death, burial) | date incl. ranges (`range`, `end_*`, `end_circa`; PR #35), location in parts (`place_name`, `city`, `county`, `state`, `country`, `street_address1-3`, `latitude`, `longitude`; each part alone; PR #36) | event `description` (Geni drops it) |
 | Other profile fields | is_alive, cause of death, occupation, about me, `public` (PR #37) | `locked` and `merge_note` (read-only, never returned for a basic account), curator controls |
@@ -76,7 +76,7 @@ What the user gets: a profile can be made public or private, sex can be unknown,
 - [x] Unit tests and 8 new Espresso tests (privacy on, explicit Private, living, Dead off and on, ordinary tree, unknown sex, legacy placeholder); CodeRabbit rounds fixed the switch across recreation: Android does not restore the Privacy switch, the form is rebuilt from the person
 - [ ] Curator fields: need a verified account role signal (a curator account); hidden until then. To finish: sign in with a curator account on the sandbox (or Geni itself), check whether `curator`, `locked` and `merge_note` are returned and writable, then show and edit them only for that role
 
-### 3. Names in other languages (done: PR #38)
+### 3. Names in other languages (PR #38 and new-relative editing)
 
 What the user gets: the same names in another language or script (e.g. Cyrillic and Latin), like the site's language tabs.
 
@@ -98,7 +98,21 @@ What the user gets: the same names in another language or script (e.g. Cyrillic 
 - [x] Read and store: `names` in the field mask and the model, `LocaleNames` (one tagged `NAME` per locale), main and birth name selection skips them everywhere (mapper, projection, editor, Facts, gone-profile check), a removed locale with notes or sources stays as an ordinary name, an old snapshot never removes anything, JSON save/reload and GEDCOM export/reimport checked
 - [x] Sync by locale: `GeniParams` sends only the changed fields of the changed locales, a removed locale sends every field empty, `SnapshotOverlay` follows (keeps an empty `names`, keeps the primary entry in step), each locale is its own conflict group (`LOCALE:de`, labeled with the language) in the merger, uploader and conflict resolver
 - [x] Modify: language list with Add (catalog), edit and Remove, drafts survive a rotation, Cancel stores nothing; Facts rows of a language open Modify, show their language and cannot be moved or deleted
-- [ ] Names of a new relative in other languages: a profile is created without them, and the next save sends them (the form is not offered for a person not saved yet)
+- [x] Names of a new relative in other languages: Add Relative uses the same picker and draft handling as Modify. All five create routes send the alternate names. The first sync reads the created profile and queues an update if any fields still differ from the saved draft.
+
+**Sandbox create results (2026-11-29, disposable profiles):**
+
+| Create route | Created profile |
+| --- | --- |
+| `profile-36588/add-parent` | `profile-36590` |
+| `profile-36588/add-partner` | `profile-36589` |
+| `profile-36588/add-child` | `profile-36591` |
+| `union-10181/add-partner` | `profile-36594` |
+| `union-10179/add-child` | `profile-36592` |
+
+GeniSandboxTool posted distinct top-level and German values for `first_name`, `middle_name`, `last_name`, `maiden_name`, `suffix`, `display_name`, `nicknames` and `title`. The create response and a fresh GET requesting those fields and `names` returned all eight alternate fields under `names.de` on every route. The primary values were preserved both at the top level and under `names.en-US`. Top-level nicknames were returned as an array and localized nicknames as comma-separated text. The union partner probe used a one-parent union, since Geni rejects adding a third partner to a union.
+
+On the signed-in Pixel 8 emulator, a child saved in airplane mode stayed queued through a cold start and synced on reconnect without reopening the editor or saving again. Sync logged one completed add, and `union-10182` listed `profile-36595` as its only child. A fresh GET of the profile returned `OfflineLocaleProbeNov29 P` and `names.af.first_name` equal to `HerbeginToets`.
 
 ### 4. Read-only profile data, shown like the site (done: PR #39)
 

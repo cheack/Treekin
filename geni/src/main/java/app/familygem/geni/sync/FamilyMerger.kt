@@ -44,7 +44,11 @@ object FamilyMerger {
         val links = mutableListOf<GeniLink>()
         for (profile in profiles) {
             val link = existing[profile.id]
-            val person = link?.let { gedcom.getPerson(it.gedcomId) }?.takeIf { GeniMapper.getGeniId(it) == profile.id }
+            val person = link?.let { gedcom.getPerson(it.gedcomId) }?.takeIf {
+                val tag = GeniMapper.getGeniId(it)
+                tag == profile.id || (tag == null && !link.orphaned && link.addIdentity != null &&
+                        link.addIdentity == GeniMapper.getTag(it, GeniMapper.ADD_IDENTITY_TAG))
+            }
                 ?: taggedPeople[profile.id]
                 ?: Person().apply {
                     id = "I${++lastPerson}"
@@ -70,7 +74,8 @@ object FamilyMerger {
                 geniUpdatedAt = if (keep == Keep.CONFLICT) link!!.geniUpdatedAt else profile.updatedAt,
                 snapshot = snapshot,
                 loadedAtMillis = if (isFocus) nowMillis else link?.loadedAtMillis ?: 0,
-                verifiedHash = keptHash(link, snapshot)
+                verifiedHash = keptHash(link, snapshot),
+                addIdentity = GeniMapper.getTag(person, GeniMapper.ADD_IDENTITY_TAG)
             )
         }
         val personFor = { geniId: String -> people[geniId] ?: taggedPeople[geniId] }

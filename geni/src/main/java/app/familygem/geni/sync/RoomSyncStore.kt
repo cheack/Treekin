@@ -32,7 +32,8 @@ data class GeniLinkEntity(
     val snapshot: String?,
     val loadedAtMillis: Long,
     val verifiedHash: Int?,
-    @ColumnInfo(defaultValue = "0") val orphaned: Boolean
+    @ColumnInfo(defaultValue = "0") val orphaned: Boolean,
+    val addIdentity: String?
 )
 
 /** Upload job; anchors and params are JSON. */
@@ -183,7 +184,7 @@ interface SyncDao {
     suspend fun deleteNewEmails(treeId: Int)
 }
 
-@Database(entities = [GeniTreeEntity::class, GeniLinkEntity::class, UploadJobEntity::class, PhotoLinkEntity::class, FeedRecordEntity::class, NewEmailEntity::class], version = 9, exportSchema = false)
+@Database(entities = [GeniTreeEntity::class, GeniLinkEntity::class, UploadJobEntity::class, PhotoLinkEntity::class, FeedRecordEntity::class, NewEmailEntity::class], version = 10, exportSchema = false)
 abstract class SyncDatabase : RoomDatabase() {
     abstract fun dao(): SyncDao
 
@@ -262,8 +263,15 @@ abstract class SyncDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 10: identifies the original local person for relative adds. Old links retain their previous matching rules. */
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE `link` ADD COLUMN `addIdentity` TEXT")
+            }
+        }
+
         /** Every migration, in order: the app and the tests open the database with this same list. */
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
     }
 }
 
@@ -289,7 +297,7 @@ class RoomSyncStore(private val dao: SyncDao) : SyncStore {
     override suspend fun unionLinks(treeId: Int) = dao.unionLinks(treeId).map { it.toLink() }
 
     override suspend fun saveLinks(links: List<GeniLink>) = dao.saveLinks(links.map {
-        GeniLinkEntity(it.treeId, it.geniId, it.gedcomId, it.fullyLoaded, it.geniUpdatedAt, it.snapshot, it.loadedAtMillis, it.verifiedHash, it.orphaned)
+        GeniLinkEntity(it.treeId, it.geniId, it.gedcomId, it.fullyLoaded, it.geniUpdatedAt, it.snapshot, it.loadedAtMillis, it.verifiedHash, it.orphaned, it.addIdentity)
     })
 
     override suspend fun linkByGedcomId(treeId: Int, gedcomId: String) = dao.linkByGedcomId(treeId, gedcomId)?.toLink()
@@ -361,7 +369,7 @@ class RoomSyncStore(private val dao: SyncDao) : SyncStore {
     private fun PhotoLinkEntity.toPhotoLink() =
         PhotoLink(treeId, geniProfileId, geniPhotoId, gedcomMediaId, isMain, marker, fileName, PhotoState.valueOf(state))
 
-    private fun GeniLinkEntity.toLink() = GeniLink(treeId, geniId, gedcomId, fullyLoaded, geniUpdatedAt, snapshot, loadedAtMillis, verifiedHash, orphaned)
+    private fun GeniLinkEntity.toLink() = GeniLink(treeId, geniId, gedcomId, fullyLoaded, geniUpdatedAt, snapshot, loadedAtMillis, verifiedHash, orphaned, addIdentity)
 
     private val gson = Gson()
     private val anchorsType = object : TypeToken<List<String>>() {}.type

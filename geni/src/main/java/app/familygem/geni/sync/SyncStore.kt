@@ -16,6 +16,7 @@ data class GeniTreeInfo(val treeId: Int, val rootGeniId: String, val prefetchDep
  * @param loadedAtMillis When the immediate family was last loaded, 0 if never
  * @param verifiedHash Hash of the local projection last found equal to [snapshot]; the upload planner skips the record while it matches
  * @param orphaned The record was missing from a saved tree (deleted locally): its GEDCOM ID may now belong to another record
+ * @param addIdentity Identity of the local person that created this profile, retained if its GEDCOM ID is reused
  */
 data class GeniLink(
     val treeId: Int,
@@ -26,7 +27,8 @@ data class GeniLink(
     val snapshot: String?,
     val loadedAtMillis: Long,
     val verifiedHash: Int? = null,
-    val orphaned: Boolean = false
+    val orphaned: Boolean = false,
+    val addIdentity: String? = null
 )
 
 /** State of a photo's local copy. */

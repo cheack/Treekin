@@ -1,6 +1,7 @@
 package app.familygem.geni
 
 import app.familygem.geni.sync.LocalPerson
+import app.familygem.geni.sync.LocalTree
 import org.folg.gedcom.model.Gedcom
 import java.io.File
 
@@ -27,6 +28,9 @@ interface TreeHost {
      * Read-only, with no screen or tree side effects. Throws if the saved tree cannot be read (e.g. during a write).
      */
     suspend fun savedPerson(treeId: Int, gedcomId: String): LocalPerson?
+
+    /** The upload projection of the tree on disk, independent of any unsaved changes in the open tree. */
+    suspend fun savedTree(treeId: Int): LocalTree
 
     /** Title of the tree as the trees list shows it, null if unknown. Read it on the main thread. */
     fun treeTitle(treeId: Int): String? = null

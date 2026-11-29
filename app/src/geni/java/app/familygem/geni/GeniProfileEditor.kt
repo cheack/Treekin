@@ -63,7 +63,7 @@ class GeniProfileEditor(private val activity: PersonEditorActivity) {
     /** The language rows in the order shown, by locale code. */
     private val localeRows = linkedMapOf<String, LocaleRow>()
 
-    /** The person's names in other languages when the form was filled; null while the list is not offered (a new person). */
+    /** The person's names in other languages when the form was filled; null when the list is hidden. */
     private var initialLocales: Map<String, LocaleName>? = null
 
     /** Keys of the primary name in Geni's last version: not languages, so not offered. */
@@ -72,6 +72,7 @@ class GeniProfileEditor(private val activity: PersonEditorActivity) {
     private var enabled = false
     private var bound = false
     private var isNew = false
+    private var newRelative = false
 
     /** Text of each field when the form was filled, to tell the fields the user changed. */
     private val initial = mutableMapOf<Int, String>()
@@ -188,7 +189,9 @@ class GeniProfileEditor(private val activity: PersonEditorActivity) {
         view<RadioButton>(AppR.id.editor_sex3).setOnClickListener(null)
 
         // Only a new relative is created by a Geni add (the routes checked on the sandbox accept an email); a person alone is never uploaded
-        if (isNew && (activity.intent.getSerializableExtra(Extra.RELATION) != null || activity.intent.getBooleanExtra(Extra.FROM_FAMILY, false))) {
+        newRelative = isNew && (activity.intent.getSerializableExtra(Extra.RELATION) != null ||
+                activity.intent.getBooleanExtra(Extra.FROM_FAMILY, false))
+        if (newRelative) {
             view<View>(AppR.id.editor_emailLabel).visibility = View.VISIBLE
             view<View>(AppR.id.editor_emailNote).visibility = View.VISIBLE
         }
@@ -198,15 +201,14 @@ class GeniProfileEditor(private val activity: PersonEditorActivity) {
         }
         if (activity.intent.getBooleanExtra(EXTRA_DEAD, false)) view<SwitchCompat>(AppR.id.editor_dead).isChecked = true
         bindPrivacy(person, snapshot) // After the Dead switch has its final state
-        bindLocales(person, snapshot)
+        if (!isNew || newRelative) bindLocales(person, snapshot)
     }
 
     /**
      * The list of names in other languages: a row per language of the person, or the unsaved rows of the form before a rotation.
-     * Not offered for a new person (a profile is created without them). Nothing is stored before Done.
+     * Nothing is stored before Done.
      */
     private fun bindLocales(person: Person, snapshot: String?) {
-        if (isNew) return
         primaryLocales = snapshot?.let { json -> runCatching { LocaleNames.primaryKeys(com.google.gson.Gson().fromJson(json, app.familygem.geni.api.GeniProfile::class.java)) }.getOrNull() }.orEmpty()
         view<View>(AppR.id.editor_geniLocalesSection).visibility = View.VISIBLE
         val state = activity.savedStateRegistry.consumeRestoredStateForKey(LOCALES_STATE)
@@ -412,6 +414,8 @@ class GeniProfileEditor(private val activity: PersonEditorActivity) {
     /** Writes the changed Geni fields to the person, after the upstream form wrote names, sex, birth and death. */
     fun saveTo(person: Person) {
         if (!enabled) return
+        if (newRelative && GeniMapper.getTag(person, GeniMapper.ADD_IDENTITY_TAG) == null)
+            GeniMapper.setTag(person, GeniMapper.ADD_IDENTITY_TAG, java.util.UUID.randomUUID().toString())
         // The upstream form wrote the first name alone as the given name: the middle name joins it
         val first = text(AppR.id.editor_name).replace("/", "")
         val middle = text(AppR.id.editor_middleName).replace("/", "")

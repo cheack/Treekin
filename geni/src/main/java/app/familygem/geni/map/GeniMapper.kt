@@ -26,6 +26,7 @@ import org.folg.gedcom.parser.ModelParser
 object GeniMapper {
 
     const val GENI_ID_TAG = "_GENI_ID"
+    const val ADD_IDENTITY_TAG = "_GENI_ADD_IDENTITY"
     const val ABOUT_TAG = "_GENI_ABOUT"
     const val FIRST_NAME_TAG = "_GENI_FIRST_NAME"
     const val MIDDLE_NAME_TAG = "_GENI_MIDDLE_NAME"
@@ -55,7 +56,7 @@ object GeniMapper {
     private val locationType = object : com.google.gson.reflect.TypeToken<Map<String, String?>>() {}.type
 
     /** Tags kept for the sync and edited in the person editor, not as facts. */
-    val INTERNAL_TAGS = setOf(FIRST_NAME_TAG, MIDDLE_NAME_TAG, DISPLAY_NAME_TAG, NAME_TITLE_TAG, PUBLIC_TAG, LOCKED_TAG)
+    val INTERNAL_TAGS = setOf(FIRST_NAME_TAG, MIDDLE_NAME_TAG, DISPLAY_NAME_TAG, NAME_TITLE_TAG, PUBLIC_TAG, LOCKED_TAG, ADD_IDENTITY_TAG)
 
     private val MONTHS = listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
 

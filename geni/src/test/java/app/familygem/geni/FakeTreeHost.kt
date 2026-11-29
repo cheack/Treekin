@@ -43,6 +43,7 @@ open class FakeTreeHost : TreeHost {
     var savedReadFails = false
     /** Persons the saved tree has, when it differs from [trees] (the unsaved edits). Null: the person of [trees]. */
     val saved = mutableMapOf<Pair<Int, String>, LocalPerson?>()
+    var savedTreeProjection: LocalTree? = null
     /** Called at every [savedPerson], to change the tree meanwhile. */
     var onSavedRead: () -> Unit = {}
 
@@ -50,7 +51,12 @@ open class FakeTreeHost : TreeHost {
         onSavedRead()
         if (savedReadFails) throw java.io.IOException("tree is being written")
         if ((treeId to gedcomId) in saved) return saved[treeId to gedcomId]
-        return trees[treeId]?.let { LocalTree.capture(it) }?.people?.firstOrNull { it.gedcomId == gedcomId }
+        return if (savedTreeProjection != null || treeId in trees) savedTree(treeId).people.firstOrNull { it.gedcomId == gedcomId } else null
+    }
+
+    override suspend fun savedTree(treeId: Int): LocalTree {
+        if (savedReadFails) throw java.io.IOException("tree is being written")
+        return savedTreeProjection ?: LocalTree.capture(trees.getValue(treeId))
     }
 
     override fun treeExists(treeId: Int) = treeId in trees
