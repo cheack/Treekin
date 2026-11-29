@@ -79,9 +79,16 @@ object AppTreeHost : TreeHost {
 
     /** Reads the JSON file directly: TreeUtil.readJson toasts errors and may create a notifier, and nothing here may touch Global.gc. */
     override suspend fun savedPerson(treeId: Int, gedcomId: String): LocalPerson? = withContext(Dispatchers.IO) {
+        readSavedGedcom(treeId).people.orEmpty().firstOrNull { it.id == gedcomId }?.let { LocalTree.capturePerson(it) }
+    }
+
+    override suspend fun savedTree(treeId: Int): LocalTree = withContext(Dispatchers.IO) {
+        LocalTree.captureSaved { readSavedGedcom(treeId) }
+    }
+
+    private fun readSavedGedcom(treeId: Int): Gedcom {
         val text = FileUtils.readFileToString(File(Global.context.filesDir, "$treeId.json"), "UTF-8")
-        val gedcom = JsonParser().fromJson(text) ?: error("Tree $treeId not readable")
-        gedcom.people.orEmpty().firstOrNull { it.id == gedcomId }?.let { LocalTree.capturePerson(it) }
+        return JsonParser().fromJson(text) ?: error("Tree $treeId not readable")
     }
 
     override fun treeTitle(treeId: Int): String? = Global.settings.getTree(treeId)?.title

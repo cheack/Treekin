@@ -73,10 +73,18 @@ data class LocalTree(val people: List<LocalPerson>, val families: List<LocalFami
                 }
             }.toMap()
 
-        fun capture(gedcom: Gedcom): LocalTree {
+        fun capture(gedcom: Gedcom): LocalTree = capture(gedcom, captures.incrementAndGet())
+
+        /** A save captured after the read began takes precedence over this snapshot. */
+        fun captureSaved(read: () -> Gedcom): LocalTree {
+            val stamp = captures.incrementAndGet()
+            return capture(read(), stamp)
+        }
+
+        private fun capture(gedcom: Gedcom, stamp: Long): LocalTree {
             val byId = gedcom.people.orEmpty().associateBy { it.id }
             return LocalTree(
-                stamp = captures.incrementAndGet(),
+                stamp = stamp,
                 people = gedcom.people.orEmpty().map { capturePerson(it) },
                 families = gedcom.families.orEmpty().map { family ->
                     LocalFamily(

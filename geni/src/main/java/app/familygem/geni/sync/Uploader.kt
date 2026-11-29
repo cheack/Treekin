@@ -416,22 +416,19 @@ open class Uploader(
         bestEffort { store.saveNewEmail(treeId, personId, null) }
         if (checkNames && !refreshSnapshot(treeId, profileId)) throw IOException("Geni did not return the new profile")
         suspend fun tagAndCapture(): Outcome {
-            val local = host.edit(treeId) { gedcom ->
-                val person = gedcom.people.orEmpty().firstOrNull { it.id == personId } ?: return@edit null
-                if (GeniMapper.getTag(person, GeniMapper.ADD_IDENTITY_TAG) != job.addIdentity) return@edit null
+            val tagged = host.edit(treeId) { gedcom ->
+                val person = gedcom.people.orEmpty().firstOrNull { it.id == personId } ?: return@edit false
+                if (GeniMapper.getTag(person, GeniMapper.ADD_IDENTITY_TAG) != job.addIdentity) return@edit false
                 GeniMapper.setGeniId(person, profileId)
                 if (unionId != null) gedcom.families.orEmpty().firstOrNull { it.id == job.familyGedcomId }
                     ?.let { GeniMapper.setGeniId(it, unionId) }
-                LocalTree.capture(gedcom)
+                true
             }
-            if (local == null) return Outcome.Failed("the original person is no longer in the tree")
-            val saved = if (job.addIdentity != null) host.savedPerson(treeId, personId) else null
-            if (job.addIdentity != null && saved?.addIdentity != job.addIdentity)
+            if (!tagged) return Outcome.Failed("the original person is no longer in the tree")
+            val saved = host.savedTree(treeId)
+            if (job.addIdentity != null && saved.people.none { it.gedcomId == personId && it.addIdentity == job.addIdentity })
                 return Outcome.Failed("the original person is no longer in the saved tree")
-            val savedLocal = if (saved == null) local else local.copy(
-                people = local.people.map { if (it.gedcomId == personId) saved.copy(geniId = profileId) else it }
-            )
-            onTreeEdited(treeId, savedLocal)
+            onTreeEdited(treeId, saved)
             host.refreshScreens()
             return Outcome.Done
         }

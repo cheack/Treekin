@@ -338,8 +338,10 @@ class UploaderTest {
         val parent = gedcom.people.single { it.id == "I5" }
         parent.addName(Name().apply { value = "Renamed /Parent/" })
         GeniMapper.setTag(parent, "_GENI_ADD_IDENTITY", "original")
-        host.saved[1 to parent.id] = LocalTree.capturePerson(parent)
+        host.savedTreeProjection = LocalTree.capture(gedcom)
         LocaleNames.set(parent, "de", LocaleName.of(mapOf("first_name" to "Unsaved")))
+        val other = gedcom.people.single { it.id == "I1" }
+        other.addName(Name().apply { value = "Unsaved /Other/" })
         val profile = link("profile-51", parent.id)
         store.saveLinks(listOf(profile.copy(addIdentity = "original"), link("union-77", "F2", snapshot = null)))
         server.enqueue(ok("""{"id":"union-77","partners":["profile-51"],"children":["profile-36430"]}"""))
@@ -350,6 +352,7 @@ class UploaderTest {
         assertEquals("profile-51", GeniMapper.getGeniId(parent))
         assertEquals("Renamed /Parent/", parent.names.first().value)
         assertTrue(draft!!.people.single { it.gedcomId == parent.id }.fields.locales.isEmpty())
+        assertNull(draft!!.people.single { it.gedcomId == other.id }.fields.given)
         assertEquals("Unsaved", LocaleNames.read(parent)["de"]?.get("first_name"))
         assertEquals("union-77", GeniMapper.getGeniId(gedcom.families.single { it.id == "F2" }))
         assertTrue(store.link(1, "union-77")!!.snapshot!!.contains("profile-51"))
