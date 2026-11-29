@@ -43,12 +43,14 @@ data class UploadJob(
     val confirmedByProfileId: String? = null,
     val paramsFormat: Int = CURRENT_PARAMS_FORMAT
 ) {
+    internal val addIdentity: String? get() = params.firstOrNull { it.first == ADD_IDENTITY_PARAM }?.second
+
     /** The params to send: a job of format 0 does not clear the structured parts its place edit never meant to clear. */
     fun paramsToSend(): List<Pair<String, String>> {
-        if (paramsFormat >= CURRENT_PARAMS_FORMAT) return params
+        if (paramsFormat >= CURRENT_PARAMS_FORMAT) return params.filterNot { it.first == ADD_IDENTITY_PARAM }
         val renamed = params.filter { it.first.endsWith("[location][place_name]") }.map { it.first.removeSuffix("[location][place_name]") }.toSet()
         return params.filterNot { (key, value) ->
-            value.isEmpty() && LEGACY_CLEARS.any { part -> renamed.any { key == "$it[location][$part]" } }
+            key == ADD_IDENTITY_PARAM || (value.isEmpty() && LEGACY_CLEARS.any { part -> renamed.any { key == "$it[location][$part]" } })
         }
     }
 
@@ -56,6 +58,8 @@ data class UploadJob(
     fun profileParams(): List<Pair<String, String>> = paramsToSend().filter { it.first != MODIFIER_PARAM }
 
     companion object {
+        /** Local identity of a new person, kept in the queued draft and stripped from the request. */
+        internal const val ADD_IDENTITY_PARAM = "local:add_identity"
         /** Geni's lineage of a new child ("adopt" or "foster"), sent with the add only; a birth child has none. */
         const val MODIFIER_PARAM = "relationship_modifier"
         /** Prefixes of the params of an UPDATE_PHOTO: the details it started from and the ones it wants. */

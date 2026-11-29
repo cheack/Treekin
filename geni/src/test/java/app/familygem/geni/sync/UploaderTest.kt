@@ -259,6 +259,7 @@ class UploaderTest {
         gedcom.families = gedcom.families.filter { it.id == "F1" }.toMutableList()
         gedcom.people = gedcom.people.filter { it.id in setOf("I1", "I2", "I3") }.toMutableList()
         val child = gedcom.people.single { it.id == "I3" }
+        GeniMapper.setTag(child, "_GENI_ADD_IDENTITY", "original")
         child.addName(Name().apply { value = "New /Test/" })
         LocaleNames.set(child, "de", LocaleName.of(mapOf("first_name" to "Alt")))
         val union = """{"id":"union-10106","partners":["profile-36430","profile-36433"],"children":["profile-50"]}"""
@@ -317,6 +318,43 @@ class UploaderTest {
         assertEquals(RunResult.EMPTY, restarted.runPending(1))
         assertTrue(store.jobs(1).isEmpty())
         assertEquals(requests, server.requestCount)
+    }
+
+    @Test
+    fun linkedAddDoesNotTagAReplacementWithTheSameGedcomId() = runTest {
+        val replacement = tree().people.single { it.id == "I5" }
+        GeniMapper.setTag(replacement, "_GENI_ADD_IDENTITY", "replacement")
+        store.saveLinks(listOf(link("profile-51", replacement.id).copy(addIdentity = "original")))
+        val add = job(JobKind.ADD_PARTNER, "add:I5", person = "I5", family = "F2")
+        val outcome = uploader().run(add.copy(params = add.params + ("local:add_identity" to "original")))
+        assertTrue(outcome is Outcome.Failed)
+        assertNull(GeniMapper.getGeniId(replacement))
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun aResumedAddRefreshesTheMissingUnionAndKeepsTheRenamedPerson() = runTest {
+        val gedcom = tree()
+        val parent = gedcom.people.single { it.id == "I5" }
+        parent.addName(Name().apply { value = "Renamed /Parent/" })
+        GeniMapper.setTag(parent, "_GENI_ADD_IDENTITY", "original")
+        host.saved[1 to parent.id] = LocalTree.capturePerson(parent)
+        LocaleNames.set(parent, "de", LocaleName.of(mapOf("first_name" to "Unsaved")))
+        val profile = link("profile-51", parent.id)
+        store.saveLinks(listOf(profile.copy(addIdentity = "original"), link("union-77", "F2", snapshot = null)))
+        server.enqueue(ok("""{"id":"union-77","partners":["profile-51"],"children":["profile-36430"]}"""))
+        val add = job(JobKind.ADD_PARTNER, "add:I5", person = "I5", family = "F2")
+        var draft: LocalTree? = null
+        val uploader = uploader().also { it.onTreeEdited = { _, local -> draft = local } }
+        assertEquals(Outcome.Done, uploader.run(add.copy(params = add.params + ("local:add_identity" to "original"))))
+        assertEquals("profile-51", GeniMapper.getGeniId(parent))
+        assertEquals("Renamed /Parent/", parent.names.first().value)
+        assertTrue(draft!!.people.single { it.gedcomId == parent.id }.fields.locales.isEmpty())
+        assertEquals("Unsaved", LocaleNames.read(parent)["de"]?.get("first_name"))
+        assertEquals("union-77", GeniMapper.getGeniId(gedcom.families.single { it.id == "F2" }))
+        assertTrue(store.link(1, "union-77")!!.snapshot!!.contains("profile-51"))
+        assertEquals("GET", server.takeRequest().method)
+        assertEquals(1, server.requestCount)
     }
 
     @Test

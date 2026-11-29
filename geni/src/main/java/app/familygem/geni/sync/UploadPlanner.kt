@@ -42,11 +42,12 @@ internal sealed interface LinkMatch {
  * Shared by the planner and the check right before a photo is sent.
  */
 internal fun matchLink(gedcomId: String, geniId: String?, prefix: String, byGeniId: (String) -> GeniLink?,
-    byGedcomId: (String) -> GeniLink?, sameRecord: (String) -> Boolean): LinkMatch {
+    byGedcomId: (String) -> GeniLink?, addIdentity: String? = null, sameRecord: (String) -> Boolean): LinkMatch {
     if (geniId != null) return byGeniId(geniId)?.takeIf { it.gedcomId == gedcomId }?.let { LinkMatch.Linked(it) } ?: LinkMatch.None
     val link = byGedcomId(gedcomId)?.takeIf { it.geniId.startsWith(prefix) } ?: return LinkMatch.None
     return when {
         link.orphaned -> LinkMatch.Stale(link)
+        link.addIdentity != null -> if (link.addIdentity == addIdentity) LinkMatch.Linked(link) else LinkMatch.Ambiguous(link)
         link.snapshot == null || sameRecord(link.snapshot) -> LinkMatch.Linked(link)
         else -> LinkMatch.Ambiguous(link)
     }
@@ -77,8 +78,8 @@ object UploadPlanner {
          * Link of a record by [matchLink]. An ambiguous record gets no new job and keeps its jobs (no update that could
          * overwrite another profile, no add that could duplicate this one); only its waiting photo jobs go (see below).
          */
-        fun linkOf(gedcomId: String, geniId: String?, prefix: String, sameRecord: (String) -> Boolean): GeniLink? =
-            when (val match = matchLink(gedcomId, geniId, prefix, byGeniId::get, byGedcomId::get, sameRecord)) {
+        fun linkOf(gedcomId: String, geniId: String?, prefix: String, addIdentity: String? = null, sameRecord: (String) -> Boolean): GeniLink? =
+            when (val match = matchLink(gedcomId, geniId, prefix, byGeniId::get, byGedcomId::get, addIdentity, sameRecord)) {
                 is LinkMatch.Linked -> match.link
                 is LinkMatch.Stale -> { staleLinks += match.link.geniId; null }
                 is LinkMatch.Ambiguous -> {
@@ -106,7 +107,7 @@ object UploadPlanner {
         val photoKeys = mutableSetOf<String>() // Keys of the photo jobs still wanted
         val mediaKeys = mutableSetOf<String>() // Keys of every photo that could be sent, whatever the setting
         for (person in local.people) {
-            val link = linkOf(person.gedcomId, person.geniId, "profile-") { sameProfile(it, person) }
+            val link = linkOf(person.gedcomId, person.geniId, "profile-", person.addIdentity) { sameProfile(it, person) }
             when {
                 link != null -> {
                     linkedPeople += person.gedcomId
@@ -168,7 +169,8 @@ object UploadPlanner {
                     planned[gedcomId] = UploadJob(
                         treeId = treeId, key = "add:$gedcomId", kind = kind, personGedcomId = gedcomId, familyGedcomId = family.gedcomId,
                         anchors = anchors, params = GeniParams.profile(ProfileFields.EMPTY, person.fields, isNew = true) +
-                            listOfNotNull(modifier?.let { UploadJob.MODIFIER_PARAM to it }),
+                            listOfNotNull(modifier?.let { UploadJob.MODIFIER_PARAM to it },
+                                person.addIdentity?.let { UploadJob.ADD_IDENTITY_PARAM to it }),
                         label = person.label, localHash = person.fields.hashCode()
                     )
                     changed = true

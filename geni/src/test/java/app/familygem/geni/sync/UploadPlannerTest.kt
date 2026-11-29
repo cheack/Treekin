@@ -135,6 +135,19 @@ class UploadPlannerTest {
     }
 
     @Test
+    fun aLinkFromAnAddFollowsItsOriginalPersonAcrossARenameOnly() {
+        val original = person("I3", null, newFields).copy(addIdentity = "original")
+        val link = link("profile-3", "I3", """{"first_name":"New","last_name":"User","is_alive":true}""").copy(addIdentity = "original")
+        val renamed = original.copy(fields = newFields.copy(given = "Renamed"))
+        val renamedPlan = plan(couple(renamed, children = listOf("I3")), coupleLinks + link)
+        assertEquals(JobKind.UPDATE_PROFILE, renamedPlan.upserts.single().kind)
+        assertEquals("profile-3", renamedPlan.upserts.single().geniId)
+        val replacement = original.copy(addIdentity = "replacement",
+            fields = newFields.copy(locales = mapOf("de" to LocaleName.of(mapOf("first_name" to "Neu")))))
+        assertTrue(plan(couple(replacement, children = listOf("I3")), coupleLinks + link).upserts.isEmpty())
+    }
+
+    @Test
     fun adoptedChildCarriesTheModifier() {
         val local = couple(person("I3", null, newFields), children = listOf("I3"))
         val withLineage = local.copy(families = listOf(local.families[0].copy(lineages = mapOf("I3" to "adopt"))))

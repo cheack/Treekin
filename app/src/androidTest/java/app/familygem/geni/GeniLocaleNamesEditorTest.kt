@@ -382,6 +382,7 @@ class GeniLocaleNamesEditorTest {
         }
         val child = gedcom.people.single { it.id != "I1" }
         assertEquals("Mary /Test/", child.names.first().value)
+        assertFalse(GeniMapper.getTag(child, GeniMapper.ADD_IDENTITY_TAG).isNullOrEmpty())
         assertEquals(mapOf("de" to "Marie", "ru" to "Мария"), LocaleNames.read(child).mapValues { it.value["first_name"] })
         assertEquals(3, child.names.size)
     }

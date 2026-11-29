@@ -12,7 +12,8 @@ data class LocalPerson(
     val geniId: String?,
     val label: String,
     val fields: ProfileFields,
-    val media: List<LocalMedia> = emptyList()
+    val media: List<LocalMedia> = emptyList(),
+    val addIdentity: String? = null
 )
 
 /** An inline media of a person: [file] is the plain file name, [geniPhotoId] is set once the photo is on Geni. */
@@ -58,7 +59,7 @@ data class LocalTree(val people: List<LocalPerson>, val families: List<LocalFami
                 val file = m.file
                 LocalMedia(file, m.title, GeniMapper.getTag(m, PhotoSync.PHOTO_TAG))
             }
-            return LocalPerson(person.id, GeniMapper.getGeniId(person), label, fields, media)
+            return LocalPerson(person.id, GeniMapper.getGeniId(person), label, fields, media, GeniMapper.getTag(person, GeniMapper.ADD_IDENTITY_TAG))
         }
 
         /** Geni's modifier of each adopted or foster child of the family, by the type on the child's own link to it. */

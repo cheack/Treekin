@@ -316,6 +316,7 @@ class SyncQueue(
                 job == null -> store.saveJob(wanted)
                 job.sameChange(wanted) -> Unit // Keep it as it is, also when failed, dismissed or being sent
                 // An add that was sent, failed or dismissed may exist on Geni: new details, but only the user sends it again
+                job.isRelativeAdd() && job.state == JobState.SENDING && job.addIdentity != wanted.addIdentity -> Unit
                 job.isAdd() && job.state != JobState.PENDING ->
                     store.saveJob(wanted.copy(id = job.id, state = job.state, error = job.error, version = job.version + 1))
                 else -> store.saveJob(wanted.copy(id = job.id, state = JobState.PENDING, error = null, version = job.version + 1))
@@ -324,11 +325,11 @@ class SyncQueue(
         // The job being uploaded is neither deleted nor verified: its upload may change Geni after this plan
         val runningKey = synchronized(running) { running[treeId] }
         val present = local.people.map { it.gedcomId }.toSet()
-        val linkedPeople = links.filter { !it.orphaned && it.geniId.startsWith("profile-") }.map { it.gedcomId }.toSet()
+        val linkedPeople = links.filter { !it.orphaned && it.geniId.startsWith("profile-") }.associateBy { it.gedcomId }
         plan.deleteKeys.filter { it != runningKey }.mapNotNull { existing[it] }.forEach { job ->
             // The link was saved before the add finished. Let it restore the tags and replan from the saved tree.
-            val finishingAdd = job.isRelativeAdd() && job.personGedcomId in present && job.personGedcomId in linkedPeople &&
-                    (job.state == JobState.SENDING || job.state == JobState.PENDING)
+            val finishingAdd = job.isRelativeAdd() && job.personGedcomId in present && job.addIdentity != null &&
+                    job.addIdentity == linkedPeople[job.personGedcomId]?.addIdentity && job.state != JobState.DISMISSED
             if (!finishingAdd) store.deleteJob(job.id)
         }
         // An email typed for a person who is no longer in the tree must not go to a later person with the same GEDCOM ID
@@ -340,7 +341,7 @@ class SyncQueue(
     }
 
     /** Compared by what would be sent: a job queued before structured places that sends the same params stays as it is (a dismissed one too). */
-    private fun UploadJob.sameChange(other: UploadJob) = paramsToSend() == other.params && kind == other.kind && geniId == other.geniId &&
+    private fun UploadJob.sameChange(other: UploadJob) = paramsToSend() == other.paramsToSend() && addIdentity == other.addIdentity && kind == other.kind && geniId == other.geniId &&
             personGedcomId == other.personGedcomId && familyGedcomId == other.familyGedcomId && anchors == other.anchors
 
     /** Stores verified hashes, but only on links whose snapshot is still the one the hash was checked against. */
@@ -354,7 +355,7 @@ class SyncQueue(
             // A linked relative can finish locally. Other interrupted adds still need the user's decision.
             for (job in store.jobs(treeId).filter { it.state == JobState.SENDING }) {
                 val link = job.personGedcomId?.takeIf { job.isRelativeAdd() }?.let { store.linkByGedcomId(treeId, it) }
-                if (link?.geniId?.startsWith("profile-") == true && !link.orphaned)
+                if (link?.geniId?.startsWith("profile-") == true && !link.orphaned && job.addIdentity != null && job.addIdentity == link.addIdentity)
                     store.saveJob(job.copy(state = JobState.PENDING, error = null))
                 else store.saveJob(job.copy(state = JobState.FAILED, error = INTERRUPTED_ADD))
             }
@@ -454,12 +455,15 @@ class SyncQueue(
 
     /** The saved tree with the tags an add gave to its person and family, as the live tree has them now. */
     private suspend fun withAddedTags(treeId: Int, job: UploadJob): LocalTree? {
-        val person = job.personGedcomId?.let { store.linkByGedcomId(treeId, it) }?.geniId?.takeIf { it.startsWith("profile-") }
+        val person = job.personGedcomId?.let { store.linkByGedcomId(treeId, it) }
+            ?.takeIf { it.addIdentity == job.addIdentity && !it.orphaned }?.geniId?.takeIf { it.startsWith("profile-") }
         val family = job.familyGedcomId?.let { store.linkByGedcomId(treeId, it) }?.geniId?.takeIf { it.startsWith("union-") }
         return synchronized(lastLocal) {
             val local = lastLocal[treeId] ?: return@synchronized null
+            if (person == null || local.people.none { it.gedcomId == job.personGedcomId && it.addIdentity == job.addIdentity })
+                return@synchronized local
             local.copy(
-                people = local.people.map { if (it.gedcomId == job.personGedcomId && it.geniId == null && person != null) it.copy(geniId = person) else it },
+                people = local.people.map { if (it.gedcomId == job.personGedcomId && it.geniId == null) it.copy(geniId = person) else it },
                 families = local.families.map { if (it.gedcomId == job.familyGedcomId && it.geniId == null && family != null) it.copy(geniId = family) else it }
             ).also { lastLocal[treeId] = it }
         }

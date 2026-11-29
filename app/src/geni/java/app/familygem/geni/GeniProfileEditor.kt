@@ -72,6 +72,7 @@ class GeniProfileEditor(private val activity: PersonEditorActivity) {
     private var enabled = false
     private var bound = false
     private var isNew = false
+    private var newRelative = false
 
     /** Text of each field when the form was filled, to tell the fields the user changed. */
     private val initial = mutableMapOf<Int, String>()
@@ -188,7 +189,7 @@ class GeniProfileEditor(private val activity: PersonEditorActivity) {
         view<RadioButton>(AppR.id.editor_sex3).setOnClickListener(null)
 
         // Only a new relative is created by a Geni add (the routes checked on the sandbox accept an email); a person alone is never uploaded
-        val newRelative = isNew && (activity.intent.getSerializableExtra(Extra.RELATION) != null ||
+        newRelative = isNew && (activity.intent.getSerializableExtra(Extra.RELATION) != null ||
                 activity.intent.getBooleanExtra(Extra.FROM_FAMILY, false))
         if (newRelative) {
             view<View>(AppR.id.editor_emailLabel).visibility = View.VISIBLE
@@ -413,6 +414,8 @@ class GeniProfileEditor(private val activity: PersonEditorActivity) {
     /** Writes the changed Geni fields to the person, after the upstream form wrote names, sex, birth and death. */
     fun saveTo(person: Person) {
         if (!enabled) return
+        if (newRelative && GeniMapper.getTag(person, GeniMapper.ADD_IDENTITY_TAG) == null)
+            GeniMapper.setTag(person, GeniMapper.ADD_IDENTITY_TAG, java.util.UUID.randomUUID().toString())
         // The upstream form wrote the first name alone as the given name: the middle name joins it
         val first = text(AppR.id.editor_name).replace("/", "")
         val middle = text(AppR.id.editor_middleName).replace("/", "")
