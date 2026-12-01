@@ -1,9 +1,19 @@
 // Geni fork additions to the app module, applied from app/build.gradle (GENI-HOOK).
 // Keep fork-specific build changes here instead of editing app/build.gradle.
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
 android {
+    buildFeatures {
+        compose = true
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
     defaultConfig {
         // Own app ID and name: installs next to upstream Family Gem and can be published separately
         applicationId = 'net.cheack.treekin'
+        minSdk = 24
     }
     sourceSets {
         // Glue code that connects :geni with upstream classes (Global, Settings, TreeUtil)
@@ -16,4 +26,7 @@ android {
 
 dependencies {
     implementation project(':geni')
+    implementation platform('androidx.compose:compose-bom:2026.11.01')
+    implementation 'androidx.compose.material3:material3:1.5.0'
+    implementation 'androidx.compose.material:material-icons-core'
 }

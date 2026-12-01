@@ -25,6 +25,8 @@
 
 What comes out: an approved look for the app, as a design system plus mockups of the main screens, before any code.
 
+**Review in progress, not approved:** [Stage 0 review draft](2026-11-29-treekin-stage-0-review.md), [app screens](treekin-app-screens-review.html), and [core screens](treekin-core-screens-review.html). The local exports correct event-description copy. The review records proposed tokens, navigation and screen states, plus outstanding validation and mapping work. Record the approved version and deferred decisions here after review.
+
 1. **Research** (a short written brief):
    - read the Material 3 Expressive guidelines (m3.material.io): color, type, shape, motion, components;
    - look at how genealogy apps organize a person, a family and a tree: FamilySearch Tree, MyHeritage, Ancestry, the Geni site and app. This is for information architecture only; their look, names and assets are not copied;
