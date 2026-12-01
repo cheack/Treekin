@@ -412,4 +412,13 @@
         <item quantity="one">in %d day</item>
         <item quantity="other">in %d days</item>
     </plurals>
+
+    <!-- Sign in screen -->
+    <string name="geni_login_title">Treekin</string>
+    <string name="geni_login_logo">Treekin logo</string>
+    <string name="geni_login_subtitle">Your Geni family tree on your phone, also offline.</string>
+    <string name="geni_login_benefit_edit">Edit profiles, and changes go to Geni</string>
+    <string name="geni_login_benefit_offline">Your tree opens without a connection</string>
+    <string name="geni_login_benefit_glance">Birthdays and changes at a glance</string>
+    <string name="geni_login_geni_logo">Geni.com, open the Geni website</string>
 </resources>

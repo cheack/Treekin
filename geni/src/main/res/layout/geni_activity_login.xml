@@ -1,116 +1,272 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- fitsSystemWindows keeps the content out of the status bar and cutout (the app theme has no action bar) -->
+<!-- Sign in with Geni (artboard 390x844): brand block centered, actions at the bottom. The same screen shows the account
+     of a signed-in visit: GeniLoginActivity switches between the two groups and sets the design colors.
+     fitsSystemWindows keeps the content out of the status bar and cutout (the app theme has no action bar). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/geni_login_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="?attr/geni_background"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
+    <!-- Only for a signed-in visit; the signed-out screen has none, as in the artboard -->
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/geni_login_toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:background="?attr/geni_primary"
-        android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar" />
+        android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
+        android:visibility="gone" />
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:padding="24dp">
-
-        <TextView
-            android:id="@+id/geni_login_status"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:textSize="18sp" />
-
-        <TextView
-            android:id="@+id/geni_pending_status"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:visibility="gone" />
-
-        <Button
-            android:id="@+id/geni_failed_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:visibility="gone" />
-
-        <Button
-            android:id="@+id/geni_conflicts_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:visibility="gone" />
-
-        <ProgressBar
-            android:id="@+id/geni_login_progress"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:visibility="gone" />
-
-        <Button
-            android:id="@+id/geni_login_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/geni_login"
-            android:visibility="gone" />
-
-        <Button
-            android:id="@+id/geni_privacy_policy_link"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:focusable="true"
-            android:text="@string/geni_privacy_policy" />
-
-        <Button
-            android:id="@+id/geni_terms_link"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:focusable="true"
-            android:text="@string/geni_terms" />
-
-        <Button
-            android:id="@+id/geni_create_tree_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/geni_create_tree"
-            android:visibility="gone" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/geni_upload_photos_switch"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/geni_upload_photos" />
+            android:layout_height="match_parent"
+            android:orientation="vertical">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:text="@string/geni_upload_photos_note"
-            android:textSize="12sp" />
+            <LinearLayout
+                android:id="@+id/geni_login_brand"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingStart="28dp"
+                android:paddingTop="32dp"
+                android:paddingEnd="28dp"
+                android:paddingBottom="16dp">
 
-        <Button
-            android:id="@+id/geni_logout_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/geni_logout"
-            android:visibility="gone" />
-    </LinearLayout>
+                <FrameLayout
+                    android:id="@+id/geni_login_tile"
+                    android:layout_width="120dp"
+                    android:layout_height="120dp">
+
+                    <ImageView
+                        android:id="@+id/geni_login_logo"
+                        android:layout_width="68dp"
+                        android:layout_height="68dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/geni_login_logo"
+                        android:src="@drawable/geni_login_logo" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/geni_login_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:letterSpacing="-0.0147"
+                    android:text="@string/geni_login_title"
+                    android:textSize="34sp" />
+
+                <TextView
+                    android:id="@+id/geni_login_subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:text="@string/geni_login_subtitle"
+                    android:textSize="17sp"
+                    android:lineSpacingMultiplier="1.2" />
+
+                <LinearLayout
+                    android:id="@+id/geni_login_benefits"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            style="@style/Geni.Login.Check"
+                            android:contentDescription="@null" />
+
+                        <TextView
+                            style="@style/Geni.Login.Benefit"
+                            android:text="@string/geni_login_benefit_edit" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            style="@style/Geni.Login.Check"
+                            android:contentDescription="@null" />
+
+                        <TextView
+                            style="@style/Geni.Login.Benefit"
+                            android:text="@string/geni_login_benefit_offline" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            style="@style/Geni.Login.Check"
+                            android:contentDescription="@null" />
+
+                        <TextView
+                            style="@style/Geni.Login.Benefit"
+                            android:text="@string/geni_login_benefit_glance" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/geni_login_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:gravity="center"
+                    android:textSize="16sp"
+                    android:visibility="gone" />
+
+                <ProgressBar
+                    android:id="@+id/geni_login_progress"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:visibility="gone" />
+
+                <!-- Local queue recovery stays available signed out: backlog cards open this screen -->
+                <TextView
+                    android:id="@+id/geni_pending_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/geni_failed_button"
+                    style="@style/Geni.Login.Tonal"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/geni_conflicts_button"
+                    style="@style/Geni.Login.Tonal"
+                    android:visibility="gone" />
+
+                <!-- Signed-in visit: account controls -->
+                <LinearLayout
+                    android:id="@+id/geni_account_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <Button
+                        android:id="@+id/geni_create_tree_button"
+                        style="@style/Geni.Login.Filled"
+                        android:text="@string/geni_create_tree"
+                        android:visibility="gone" />
+
+                    <!-- Hidden until the Account and settings screen: the setting itself still works (GeniSettings.uploadPhotos) -->
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/geni_upload_photos_switch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:minHeight="48dp"
+                        android:text="@string/geni_upload_photos"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/geni_upload_photos_note"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="16dp"
+                        android:text="@string/geni_upload_photos_note"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
+                    <Button
+                        android:id="@+id/geni_logout_button"
+                        style="@style/Geni.Login.Tonal"
+                        android:text="@string/geni_logout"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:paddingBottom="24dp">
+
+                <Button
+                    android:id="@+id/geni_login_button"
+                    style="@style/Geni.Login.Filled"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/geni_login"
+                    android:textSize="17sp"
+                    android:visibility="gone" />
+
+                <!-- Official Geni logo (branding rules): adjacent to the login, a link to geni.com, 112x47 dp (min 100x40), not resized otherwise -->
+                <ImageView
+                    android:id="@+id/geni_login_geni_logo"
+                    android:layout_width="112dp"
+                    android:layout_height="47dp"
+                    android:layout_marginTop="14dp"
+                    android:contentDescription="@string/geni_login_geni_logo"
+                    android:focusable="true"
+                    android:clickable="true"
+                    android:scaleType="fitCenter" />
+
+                <TextView
+                    android:id="@+id/geni_login_disclaimer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center"
+                    android:text="@string/geni_about_disclaimer"
+                    android:textSize="12sp"
+                    android:lineSpacingMultiplier="1.24" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/geni_privacy_policy_link"
+                        style="@style/Geni.Login.Link"
+                        android:layout_weight="1"
+                        android:text="@string/geni_privacy_policy" />
+
+                    <TextView
+                        android:id="@+id/geni_terms_link"
+                        style="@style/Geni.Login.Link"
+                        android:layout_marginStart="16dp"
+                        android:layout_weight="1"
+                        android:text="@string/geni_terms" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
     </ScrollView>
 </LinearLayout>
