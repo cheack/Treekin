@@ -442,4 +442,13 @@
         <item quantity="many">через %d дней</item>
         <item quantity="other">через %d дня</item>
     </plurals>
+
+    <!-- Экран входа -->
+    <string name="geni_login_title">Treekin</string>
+    <string name="geni_login_logo">Логотип Treekin</string>
+    <string name="geni_login_subtitle">Ваше дерево Geni в телефоне, в том числе без сети.</string>
+    <string name="geni_login_benefit_edit">Правьте профили, изменения уйдут в Geni</string>
+    <string name="geni_login_benefit_offline">Дерево открывается без соединения</string>
+    <string name="geni_login_benefit_glance">Дни рождения и изменения на виду</string>
+    <string name="geni_login_geni_logo">Geni.com, открыть сайт Geni</string>
 </resources>

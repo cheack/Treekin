@@ -1,9 +1,19 @@
 package app.familygem.geni.ui
 
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.os.Build
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -16,7 +26,9 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.appcompat.widget.Toolbar
+import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -55,14 +67,39 @@ class GeniLoginActivity : AppCompatActivity() {
     private lateinit var pendingStatus: TextView
     private lateinit var failedButton: Button
     private lateinit var conflictsButton: Button
+    private lateinit var toolbar: Toolbar
+    private lateinit var brand: LinearLayout
+    private lateinit var accountGroup: View
     private lateinit var tokens: TokenStore
     private lateinit var model: GeniLoginViewModel
+    private lateinit var c: Colors
+
+    /** The colors of the Sign in design, light and dark (the same sets as Home and the sync backlog). */
+    private class Colors(
+        val background: Int, val text: Int, val variant: Int, val primary: Int, val onPrimary: Int, val container: Int,
+        val tile: Int, val tileGlyph: Int
+    )
+
+    private val light = Colors(0xFFF6F8F3.toInt(), 0xFF191D19.toInt(), 0xFF414941.toInt(), 0xFF2E6A3F.toInt(), Color.WHITE, 0xFFE8EEE4.toInt(),
+        0xFF2E6A3F.toInt(), 0xFFB7F0C0.toInt())
+    private val dark = Colors(0xFF101410.toInt(), 0xFFE1E4DD.toInt(), 0xFFC1C9BE.toInt(), 0xFF9CDDAA.toInt(), 0xFF003919.toInt(), 0xFF232B25.toInt(),
+        0xFF14522C.toInt(), 0xFFB7F0C0.toInt())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The app's own palette (Geni Light or Geni Dark) decides, which is not always the system's night mode
+        val night = TypedValue().let { value ->
+            if (theme.resolveAttribute(R.attr.geni_background, value, true) && value.type in TypedValue.TYPE_FIRST_COLOR_INT..TypedValue.TYPE_LAST_COLOR_INT)
+                ColorUtils.calculateLuminance(value.data) < 0.5
+            else resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        }
+        c = if (night) dark else light
         setContentView(R.layout.geni_activity_login)
-        setSupportActionBar(findViewById<Toolbar>(R.id.geni_login_toolbar))
+        toolbar = findViewById(R.id.geni_login_toolbar)
+        setSupportActionBar(toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        brand = findViewById(R.id.geni_login_brand)
+        accountGroup = findViewById(R.id.geni_account_group)
         status = findViewById(R.id.geni_login_status)
         progress = findViewById(R.id.geni_login_progress)
         loginButton = findViewById(R.id.geni_login_button)
@@ -84,13 +121,19 @@ class GeniLoginActivity : AppCompatActivity() {
                 if (on) Geni.resumeUploads?.invoke()
             }
         }
-        findViewById<android.view.View>(R.id.geni_privacy_policy_link).setOnClickListener { GeniPrivacyPolicy.open(this) }
-        findViewById<android.view.View>(R.id.geni_terms_link).setOnClickListener { GeniTerms.open(this) }
+        findViewById<View>(R.id.geni_privacy_policy_link).setOnClickListener { GeniPrivacyPolicy.open(this) }
+        findViewById<View>(R.id.geni_terms_link).setOnClickListener { GeniTerms.open(this) }
+        applyColors(night)
         if (!Geni.isConfigured) {
-            status.setText(R.string.geni_not_configured)
+            // Legal links stay usable; the login action is shown but cannot be used
+            showStatus(getString(R.string.geni_not_configured))
+            loginButton.visibility = View.VISIBLE
+            loginButton.isEnabled = false
+            loginButton.alpha = 0.38f
             return
         }
         tokens = EncryptedTokenStore(applicationContext)
+        setAccountMode(tokens.get() != null) // No flash of the sign-in view in a signed-in visit
         model = ViewModelProvider(this, GeniLoginViewModelFactory(applicationContext))[GeniLoginViewModel::class.java]
         // The operation lives in the ViewModel: a recreated screen shows its state and opens the tree it made
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { model.state.collect(::render) } }
@@ -169,11 +212,12 @@ class GeniLoginActivity : AppCompatActivity() {
         when (state) {
             LoginState.Idle -> Unit
             LoginState.LoadingProfile -> {
+                setAccountMode(tokens.get() != null)
                 progress.visibility = View.VISIBLE
                 loginButton.visibility = View.GONE
                 logoutButton.visibility = View.GONE
                 createTreeButton.visibility = View.GONE
-                status.text = null
+                showStatus(null)
             }
             is LoginState.Account -> showAccount(state.name, busy = false, canCreate = state.canCreate)
             is LoginState.Creating -> showAccount(state.name, busy = true, canCreate = true)
@@ -191,9 +235,10 @@ class GeniLoginActivity : AppCompatActivity() {
     }
 
     private fun showAccount(name: String, busy: Boolean, canCreate: Boolean) {
+        setAccountMode(true)
         progress.visibility = if (busy) View.VISIBLE else View.GONE
         loginButton.visibility = View.GONE
-        status.text = getString(R.string.geni_logged_in_as, name)
+        showStatus(getString(R.string.geni_logged_in_as, name))
         logoutButton.visibility = View.VISIBLE
         createTreeButton.visibility = if (canCreate) View.VISIBLE else View.GONE
         createTreeButton.isEnabled = !busy
@@ -204,11 +249,12 @@ class GeniLoginActivity : AppCompatActivity() {
         progress.visibility = View.GONE
         // A login that was not stored (offline check, other account) leaves the way to sign in again
         val loggedIn = tokens.get() != null
+        setAccountMode(loggedIn)
         loginButton.visibility = if (loggedIn) View.GONE else View.VISIBLE
         logoutButton.visibility = if (loggedIn) View.VISIBLE else View.GONE
         createTreeButton.visibility = if (state.canCreate) View.VISIBLE else View.GONE
         createTreeButton.isEnabled = true
-        status.text = text
+        showStatus(text)
     }
 
     /**
@@ -403,10 +449,102 @@ class GeniLoginActivity : AppCompatActivity() {
     }
 
     private fun showLoggedOut(message: String?) {
+        setAccountMode(false)
         createTreeButton.visibility = View.GONE
         progress.visibility = View.GONE
-        status.text = message
+        showStatus(message)
         loginButton.visibility = View.VISIBLE
         logoutButton.visibility = View.GONE
+    }
+
+    private fun showStatus(text: String?) {
+        status.text = text
+        status.visibility = if (text.isNullOrEmpty()) View.GONE else View.VISIBLE
+    }
+
+    /** Signed out: the artboard (brand, benefits, Log in). Signed in: the account controls under the toolbar. */
+    private fun setAccountMode(account: Boolean) {
+        toolbar.visibility = if (account) View.VISIBLE else View.GONE
+        accountGroup.visibility = if (account) View.VISIBLE else View.GONE
+        val signedOutOnly = if (account) View.GONE else View.VISIBLE
+        listOf(R.id.geni_login_tile, R.id.geni_login_title, R.id.geni_login_subtitle, R.id.geni_login_benefits, R.id.geni_login_geni_logo).forEach { findViewById<View>(it).visibility = signedOutOnly }
+        brand.gravity = if (account) android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL else android.view.Gravity.CENTER
+    }
+
+    private fun px(dp: Int) = (dp * resources.displayMetrics.density).toInt()
+
+    private fun shape(color: Int, radius: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = radius * resources.displayMetrics.density
+    }
+
+    private fun ripple(color: Int, base: android.graphics.drawable.Drawable?, radius: Int) =
+        RippleDrawable(ColorStateList.valueOf((c.text and 0xFFFFFF) or 0x1F000000), base, shape(Color.BLACK, radius))
+
+    private fun TextView.weight(weight: Int) {
+        typeface = if (Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, weight, false)
+        else if (weight >= 600) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+    }
+
+    private fun Button.filled() {
+        background = ripple(c.onPrimary, shape(c.primary, 28), 28)
+        setTextColor(c.onPrimary)
+        weight(700)
+    }
+
+    private fun Button.tonal() {
+        background = ripple(c.text, shape(c.container, 24), 24)
+        setTextColor(c.text)
+        weight(500)
+    }
+
+    /** Design colors, weights and shapes on the layout. */
+    private fun applyColors(night: Boolean) {
+        findViewById<View>(R.id.geni_login_root).setBackgroundColor(c.background)
+        toolbar.setBackgroundColor(c.tile)
+        findViewById<ImageView>(R.id.geni_login_geni_logo).apply {
+            setImageResource(if (night) R.drawable.geni_logo_dark else R.drawable.geni_logo_light)
+            setOnClickListener {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, "https://www.geni.com".toUri()))
+                } catch (e: android.content.ActivityNotFoundException) {
+                    Toast.makeText(this@GeniLoginActivity, R.string.geni_privacy_policy_no_browser, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !night
+            isAppearanceLightNavigationBars = !night
+        }
+        findViewById<FrameLayout>(R.id.geni_login_tile).background = shape(c.tile, 40)
+        findViewById<ImageView>(R.id.geni_login_logo).imageTintList = ColorStateList.valueOf(c.tileGlyph)
+        findViewById<TextView>(R.id.geni_login_title).apply {
+            setTextColor(c.text)
+            weight(800)
+            if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+        }
+        findViewById<TextView>(R.id.geni_login_subtitle).setTextColor(c.variant)
+        val benefits = findViewById<LinearLayout>(R.id.geni_login_benefits)
+        for (i in 0 until benefits.childCount) {
+            val row = benefits.getChildAt(i) as LinearLayout
+            (row.getChildAt(0) as ImageView).imageTintList = ColorStateList.valueOf(c.primary)
+            (row.getChildAt(1) as TextView).setTextColor(c.text)
+        }
+        status.setTextColor(c.text)
+        pendingStatus.setTextColor(c.text)
+        progress.indeterminateTintList = ColorStateList.valueOf(c.primary)
+        loginButton.filled()
+        createTreeButton.filled()
+        listOf(failedButton, conflictsButton, logoutButton).forEach { it.tonal() }
+        findViewById<TextView>(R.id.geni_login_disclaimer).setTextColor(c.variant)
+        findViewById<TextView>(R.id.geni_upload_photos_note).setTextColor(c.variant)
+        findViewById<SwitchCompat>(R.id.geni_upload_photos_switch).setTextColor(c.text)
+        listOf(R.id.geni_privacy_policy_link, R.id.geni_terms_link).forEach {
+            findViewById<TextView>(it).apply {
+                setTextColor(c.primary)
+                paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG // Links are underlined in the artboard
+                background = ripple(c.text, null, 8)
+            }
+        }
     }
 }
