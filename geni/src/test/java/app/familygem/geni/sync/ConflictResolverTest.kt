@@ -143,7 +143,7 @@ class ConflictResolverTest {
         GeniMapper.setGivenNameParts(person, app.familygem.geni.map.GivenNameParts("Ivan", "Petrovich"))
         val (resolver, job) = setUpConflict()
         server.enqueue(ok(geni.replace("\"Ivan\"", "\"Ivan Petrovich\"")))
-        assertEquals(FieldConflict("NAMES", "Ivan Petrovich (Ivan / Petrovich)", "Ivan Petrovich (Ivan Petrovich / —)"), resolver.details(job).first())
+        assertEquals(FieldConflict("NAMES", "Ivan Petrovich", "Ivan Petrovich", "Ivan" to "Petrovich", "Ivan Petrovich" to null), resolver.details(job).first())
     }
 
     @Test

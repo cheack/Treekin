@@ -15,7 +15,7 @@
 
 - [x] Unchanged: lifecycle-aware `SyncBacklog.build` observation, cached target names, filtering of deleted or cleaning trees, no sync started and no network or login needed. Row views stay keyed (a row that changes kind, such as a waiting change that failed, gets a new view and the keyboard focus follows it), so progress updates keep the scroll position.
 - [x] Operation labels, tree and target names and the reasons (crop hold, photos off, retry, interrupted add) are kept; sending, downloading and queued downloads stay distinct; progress is indeterminate where no total is known; loading, empty and unreadable states are separate.
-- [x] Attention cards open the Geni account screen (failed changes, conflicts, retry, dismiss and the retry warning for adds live there).
+- [x] Attention cards of failed changes open the Geni account screen (retry, dismiss and the retry warning for adds live there); a conflict card opens the Conflict screen ([2026-12-01-treekin-conflict.md](2026-12-01-treekin-conflict.md)).
 
 ## 4. Verification
 

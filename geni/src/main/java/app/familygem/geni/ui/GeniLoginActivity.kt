@@ -17,11 +17,9 @@ import android.widget.ImageView
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.RadioButton
-import android.widget.RadioGroup
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
@@ -33,8 +31,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import app.familygem.geni.map.GeniLocales
-import app.familygem.geni.map.LocaleGroup
 import app.familygem.geni.Geni
 import app.familygem.geni.GeniSettings
 import app.familygem.geni.R
@@ -42,19 +38,16 @@ import app.familygem.geni.auth.AuthResult
 import app.familygem.geni.auth.EncryptedTokenStore
 import app.familygem.geni.auth.OAuth
 import app.familygem.geni.auth.TokenStore
-import app.familygem.geni.sync.GONE
 import app.familygem.geni.sync.JobKind
 import app.familygem.geni.sync.JobState
 import app.familygem.geni.sync.SyncQueue
 import app.familygem.geni.sync.UploadJob
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
 /** Logs in to Geni with the OAuth mobile flow and shows the logged-in user. Also receives the OAuth redirect. */
 class GeniLoginActivity : AppCompatActivity() {
@@ -73,6 +66,9 @@ class GeniLoginActivity : AppCompatActivity() {
     private lateinit var tokens: TokenStore
     private lateinit var model: GeniLoginViewModel
     private lateinit var c: Colors
+
+    /** The Conflict screen: the queue status is read again when it returns, resolved or not. */
+    private val conflictScreen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { showQueue() }
 
     /** The colors of the Sign in design, light and dark (the same sets as Home and the sync backlog). */
     private class Colors(
@@ -337,7 +333,7 @@ class GeniLoginActivity : AppCompatActivity() {
         }
     }
 
-    /** Lets the user pick one of the jobs stopped by a conflict. */
+    /** Lets the user pick one of the jobs stopped by a conflict, then opens the Conflict screen for it. */
     private fun chooseConflict() {
         lifecycleScope.launch {
             val conflicts = Geni.store(applicationContext).allJobs().filter { it.state == JobState.CONFLICT }
@@ -351,81 +347,8 @@ class GeniLoginActivity : AppCompatActivity() {
         }
     }
 
-    /** Both values of each conflicting field (Geni's chosen by default); "Apply" keeps the user's choice. */
     private fun showConflict(job: UploadJob) {
-        progress.visibility = View.VISIBLE
-        lifecycleScope.launch {
-            val fields = try {
-                Geni.resolver(applicationContext).details(job)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                progress.visibility = View.GONE
-                val message = if (e is IOException) getString(R.string.geni_offline) else getString(R.string.geni_conflict_failed, e.message)
-                Toast.makeText(this@GeniLoginActivity, message, Toast.LENGTH_LONG).show()
-                return@launch
-            }
-            progress.visibility = View.GONE
-            if (fields.singleOrNull()?.group == GONE) {
-                AlertDialog.Builder(this@GeniLoginActivity)
-                    .setTitle(job.label)
-                    .setMessage(R.string.geni_gone_message)
-                    .setPositiveButton(R.string.geni_gone_keep) { _, _ -> resolveConflict(job, setOf(GONE), setOf(GONE)) }
-                    .setNegativeButton(R.string.geni_gone_remove) { _, _ -> resolveConflict(job, emptySet(), setOf(GONE)) }
-                    .setNeutralButton(R.string.geni_close, null)
-                    .show()
-                return@launch
-            }
-            val padding = (16 * resources.displayMetrics.density).toInt()
-            val layout = LinearLayout(this@GeniLoginActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(padding * 3 / 2, padding / 2, padding * 3 / 2, 0)
-                addView(TextView(context).apply { setText(R.string.geni_conflict_intro) })
-            }
-            val mineButtons = fields.associate { field ->
-                val name = resources.getIdentifier("geni_group_${field.group}", "string", packageName)
-                val locale = LocaleGroup.localeOf(field.group)
-                layout.addView(TextView(this@GeniLoginActivity).apply {
-                    text = if (locale != null) getString(R.string.geni_group_locale, GeniLocales.label(locale)) else if (name != 0) getString(name) else field.group
-                    setPadding(0, padding, 0, 0)
-                    setTypeface(typeface, Typeface.BOLD)
-                })
-                val mine = RadioButton(this@GeniLoginActivity).apply { text = getString(R.string.geni_conflict_mine, field.mine); id = View.generateViewId() }
-                val geni = RadioButton(this@GeniLoginActivity).apply { text = getString(R.string.geni_conflict_geni, field.geni); id = View.generateViewId() }
-                layout.addView(RadioGroup(this@GeniLoginActivity).apply {
-                    addView(mine)
-                    addView(geni)
-                    check(geni.id)
-                })
-                field.group to mine
-            }
-            AlertDialog.Builder(this@GeniLoginActivity)
-                .setTitle(job.label)
-                .setView(ScrollView(this@GeniLoginActivity).apply { addView(layout) })
-                .setPositiveButton(R.string.geni_conflict_apply) { _, _ ->
-                    resolveConflict(job, mineButtons.filterValues { it.isChecked }.keys, fields.map { it.group }.toSet())
-                }
-                .setNegativeButton(R.string.geni_close, null)
-                .show()
-        }
-    }
-
-    private fun resolveConflict(job: UploadJob, keepMine: Set<String>, shown: Set<String>? = null) {
-        progress.visibility = View.VISIBLE
-        lifecycleScope.launch {
-            try {
-                Geni.resolver(applicationContext).resolve(job, keepMine, shown)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val message = if (e is IOException) getString(R.string.geni_offline) else getString(R.string.geni_conflict_failed, e.message)
-                Toast.makeText(this@GeniLoginActivity, message, Toast.LENGTH_LONG).show()
-            } finally {
-                Geni.resumeUploads?.invoke() // Also when the screen closed during the resolution; safe to repeat
-            }
-            progress.visibility = View.GONE
-            showQueue()
-        }
+        conflictScreen.launch(GeniConflictActivity.intent(this, job.treeId, job.id, job.label))
     }
 
     private fun confirmRetryAdds(ids: Set<Long>) {
