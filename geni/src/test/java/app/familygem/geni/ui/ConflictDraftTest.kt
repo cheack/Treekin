@@ -35,6 +35,17 @@ class ConflictDraftTest {
     }
 
     @Test
+    fun aGroupStillToReviewStaysToReviewUntilChosenAgain() {
+        val changed = death.copy(geni = "1962, Kazan")
+        val first = draft(death, mine = setOf("DEATH")).restore(listOf(changed))
+        assertEquals(setOf("DEATH"), first.second)
+        // Deferred with the new values and the warning outstanding
+        val (kept, review) = ConflictDraft(mapOf("DEATH" to changed), emptySet(), first.second).restore(listOf(changed))
+        assertEquals(emptySet<String>(), kept)
+        assertEquals(setOf("DEATH"), review)
+    }
+
+    @Test
     fun aNewGroupStartsOnGeniWithoutReview() {
         val (kept, review) = draft(death, mine = setOf("DEATH")).restore(listOf(death, name))
         assertEquals(setOf("DEATH"), kept)

@@ -67,6 +67,20 @@ class ConflictResolverTest {
     }
 
     @Test
+    fun aConflictWhoseValuesChangedIsNotAppliedUnseen() = runTest {
+        val (resolver, job) = setUpConflict()
+        server.enqueue(ok(geni))
+        val shown = resolver.details(job)
+        server.enqueue(ok(geni.replace("Pilot", "Navigator"))) // Occupation is still the one conflict, with another Geni value
+        val error = runCatching { resolver.resolve(job, keepMine = emptySet(), shown = setOf("OCCUPATION"), reviewed = shown) }.exceptionOrNull()
+        assertEquals("Geni changed again meanwhile; open the conflict again", error?.message)
+        assertEquals("Driver", person.eventsFacts.single { it.tag == "OCCU" }.value)
+        server.enqueue(ok(geni))
+        resolver.resolve(job, keepMine = emptySet(), shown = setOf("OCCUPATION"), reviewed = shown)
+        assertEquals("Pilot", person.eventsFacts.single { it.tag == "OCCU" }.value)
+    }
+
+    @Test
     fun keepMineSendsMineOnly() = runTest {
         val (resolver, job) = setUpConflict()
         server.enqueue(ok(geni))

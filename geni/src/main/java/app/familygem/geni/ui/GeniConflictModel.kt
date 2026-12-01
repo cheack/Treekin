@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 
 /** What the user chose so far for one conflict job: kept while the screen is closed and opened again in the same run of the app. */
-class ConflictDraft(val fields: Map<String, FieldConflict>, val keepMine: Set<String>) {
+class ConflictDraft(val fields: Map<String, FieldConflict>, val keepMine: Set<String>, val review: Set<String> = emptySet()) {
 
     /**
      * The choices for [now]: a group whose two values are still the ones the user saw keeps its choice, a group whose values
@@ -29,7 +29,8 @@ class ConflictDraft(val fields: Map<String, FieldConflict>, val keepMine: Set<St
         for (field in now) {
             val before = fields[field.group] ?: continue
             if (before == field) {
-                if (field.group in keepMine) kept += field.group
+                if (field.group in this.review) review += field.group // Not chosen again yet: still to be looked at
+                else if (field.group in keepMine) kept += field.group
             } else review += field.group
         }
         return kept to review
@@ -76,6 +77,8 @@ class GeniConflictModel(app: Application) : AndroidViewModel(app) {
     private var key: Pair<Int, Long>? = null
     private var job: UploadJob? = null
     private var started = false
+    /** What the last submission was, to repeat exactly that after an error. */
+    private var lastGone: Boolean? = null
 
     fun start(treeId: Int, jobId: Long, label: String?) {
         if (started) return
@@ -130,10 +133,13 @@ class GeniConflictModel(app: Application) : AndroidViewModel(app) {
     /** Remembers the choices for the next visit. */
     fun saveDraft() {
         val ready = _state.value.phase as? Phase.Ready ?: return
-        drafts[key ?: return] = ConflictDraft(ready.fields.associateBy { it.group }, _state.value.keepMine)
+        drafts[key ?: return] = ConflictDraft(ready.fields.associateBy { it.group }, _state.value.keepMine, _state.value.review)
     }
 
-    /** Applies the choices of a profile with field conflicts, or [keepGone] for a deleted or merged profile. */
+    /** Repeats the last submission after an error. */
+    fun retry() = submit(lastGone)
+
+    /** Applies the choices of a profile with field conflicts, or [keepGone] (required then) for a deleted or merged profile. */
     fun submit(keepGone: Boolean? = null) {
         val current = job ?: return
         val state = _state.value
@@ -146,15 +152,18 @@ class GeniConflictModel(app: Application) : AndroidViewModel(app) {
                 keep = state.keepMine.intersect(shown)
             }
             Phase.Gone -> {
+                if (keepGone == null) return // Never a default: removing the person needs its own tap
                 shown = setOf(GONE)
                 keep = if (keepGone == true) setOf(GONE) else emptySet()
             }
             else -> return
         }
+        lastGone = keepGone
+        val reviewed = (state.phase as? Phase.Ready)?.fields
         _state.update { it.copy(submitting = true, error = null) }
         viewModelScope.launch {
             try {
-                Geni.resolver(app).resolve(current, keep, shown)
+                Geni.resolver(app).resolve(current, keep, shown, reviewed)
                 drafts.remove(key)
                 _state.update { it.copy(submitting = false, done = true) }
             } catch (e: CancellationException) {

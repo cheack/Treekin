@@ -123,7 +123,7 @@ class GeniConflictActivity : AppCompatActivity() {
         // Choices are kept for the next visit; a submission in flight cannot be left half way from the screen
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (!model.state.value.submitting) later()
+                later()
             }
         })
         lifecycleScope.launch {
@@ -137,6 +137,7 @@ class GeniConflictActivity : AppCompatActivity() {
     }
 
     private fun later() {
+        if (model.state.value.submitting) return // Leaving would cancel a resolution half way
         model.saveDraft()
         finish()
     }
@@ -404,7 +405,7 @@ class GeniConflictActivity : AppCompatActivity() {
             if (error.offline) getString(R.string.geni_offline) else getString(R.string.geni_conflict_failed, error.message)
         box.findViewWithTag<TextView>("action").apply {
             setText(if (error.offline) R.string.geni_conflict_retry else R.string.geni_conflict_reload)
-            setOnClickListener { if (error.offline) model.submit(keepGone = null) else model.reload() }
+            setOnClickListener { if (error.offline) model.retry() else model.reload() }
         }
         scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
     }
