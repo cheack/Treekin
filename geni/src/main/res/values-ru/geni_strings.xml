@@ -103,9 +103,71 @@
     <string name="geni_appearance_dark">Geni, тёмное</string>
     <string name="geni_menu_sync_backlog">Очередь синхронизации</string>
     <string name="geni_backlog_in_progress">Выполняется</string>
-    <string name="geni_backlog_waiting">Ожидает</string>
+    <string name="geni_backlog_waiting">Ждут отправки</string>
     <string name="geni_backlog_needs_attention">Требует внимания</string>
     <string name="geni_backlog_attention_hint">Нажмите, чтобы повторить, отклонить или решить в «Аккаунт Geni».</string>
+    <string name="geni_backlog_title">Синхронизация с Geni</string>
+    <string name="geni_backlog_back">Назад</string>
+    <string name="geni_backlog_label_sending">Отправка</string>
+    <string name="geni_backlog_label_waiting">Ожидает</string>
+    <string name="geni_backlog_label_on_hold">Отложено</string>
+    <string name="geni_backlog_label_sign_in">Войдите</string>
+    <string name="geni_backlog_label_retry_at">Повтор в %1$s</string>
+    <string name="geni_backlog_label_queued">В очереди</string>
+    <string name="geni_backlog_paused_offline">приостановлено без сети</string>
+    <plurals name="geni_backlog_summary_waiting">
+        <item quantity="one">%d изменение ждёт</item>
+        <item quantity="few">%d изменения ждут</item>
+        <item quantity="many">%d изменений ждут</item>
+        <item quantity="other">%d изменения ждут</item>
+    </plurals>
+    <plurals name="geni_backlog_summary_sending">
+        <item quantity="one">Отправка %d изменения на Geni</item>
+        <item quantity="few">Отправка %d изменений на Geni</item>
+        <item quantity="many">Отправка %d изменений на Geni</item>
+        <item quantity="other">Отправка %d изменения на Geni</item>
+    </plurals>
+    <plurals name="geni_backlog_summary_attention">
+        <item quantity="one">%d изменение требует внимания</item>
+        <item quantity="few">%d изменения требуют внимания</item>
+        <item quantity="many">%d изменений требуют внимания</item>
+        <item quantity="other">%d изменения требуют внимания</item>
+    </plurals>
+    <plurals name="geni_backlog_summary_queued">
+        <item quantity="one">%d загрузка в очереди</item>
+        <item quantity="few">%d загрузки в очереди</item>
+        <item quantity="many">%d загрузок в очереди</item>
+        <item quantity="other">%d загрузки в очереди</item>
+    </plurals>
+    <string name="geni_backlog_summary_downloading">Загрузка с Geni</string>
+    <string name="geni_backlog_summary_offline">Нет сети</string>
+    <string name="geni_backlog_summary_offline_uploads">изменения уйдут на Geni, когда появится сеть</string>
+    <string name="geni_backlog_summary_offline_downloads">загрузки ждут сеть</string>
+    <string name="geni_backlog_summary_sign_in">войдите в Geni, чтобы отправить их</string>
+    <plurals name="geni_backlog_summary_part_sending">
+        <item quantity="one">%d отправляется</item>
+        <item quantity="few">%d отправляются</item>
+        <item quantity="many">%d отправляются</item>
+        <item quantity="other">%d отправляются</item>
+    </plurals>
+    <plurals name="geni_backlog_summary_part_downloading">
+        <item quantity="one">%d загружается</item>
+        <item quantity="few">%d загружаются</item>
+        <item quantity="many">%d загружаются</item>
+        <item quantity="other">%d загружаются</item>
+    </plurals>
+    <plurals name="geni_backlog_summary_part_attention">
+        <item quantity="one">%d требует внимания</item>
+        <item quantity="few">%d требуют внимания</item>
+        <item quantity="many">%d требуют внимания</item>
+        <item quantity="other">%d требуют внимания</item>
+    </plurals>
+    <plurals name="geni_backlog_summary_part_queued">
+        <item quantity="one">%d загрузка в очереди</item>
+        <item quantity="few">%d загрузки в очереди</item>
+        <item quantity="many">%d загрузок в очереди</item>
+        <item quantity="other">%d загрузки в очереди</item>
+    </plurals>
     <string name="geni_backlog_empty">Нет задач синхронизации</string>
     <string name="geni_backlog_unreadable">Не удалось прочитать состояние синхронизации на устройстве.</string>
     <string name="geni_backlog_op_update_profile">Изменение профиля</string>
@@ -166,7 +228,7 @@
     <string name="geni_backlog_op_document_list">Список документов</string>
     <string name="geni_backlog_op_document_download">Загрузка документа</string>
     <string name="geni_backlog_sending">Отправляется на Geni</string>
-    <string name="geni_backlog_downloading">Загружается</string>
+    <string name="geni_backlog_downloading">Загрузка</string>
     <string name="geni_backlog_count_of">%1$d из %2$d</string>
     <string name="geni_backlog_count_done">готово: %1$d</string>
     <string name="geni_backlog_queued_download">Ждёт другую загрузку этого дерева</string>
@@ -175,7 +237,7 @@
     <string name="geni_backlog_crop_hold">Ждёт, пока вы закончите обрезку фото</string>
     <string name="geni_backlog_verifying">Ждёт: не удалось проверить человека на фото; повтор при следующем запуске</string>
     <string name="geni_backlog_needs_login">Ждёт входа в Geni</string>
-    <string name="geni_backlog_retry_at">Geni недоступен; следующая попытка в %1$s или при появлении сети</string>
+    <string name="geni_backlog_retry_at">Geni недоступен; попытка также повторится, когда появится сеть</string>
     <string name="geni_backlog_interrupted">Прервано; проверяется</string>
     <string name="geni_backlog_failed">Не отправлено</string>
     <string name="geni_backlog_failed_interrupted">Остановлено во время отправки: возможно, уже есть на Geni. Проверьте Geni перед повтором.</string>
