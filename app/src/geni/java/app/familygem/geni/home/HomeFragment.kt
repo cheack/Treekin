@@ -409,9 +409,16 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
         val tile = if (onAmber) c.tileOnAmber else c.tiles[(person?.id ?: row.event.personId).hashCode().mod(c.tiles.size)]
         Box(modifier = Modifier.size(size).clip(shape).background(tile), contentAlignment = Alignment.Center) {
             Text(initials(name), color = c.onTile, fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            val shown = remember { arrayOf<String?>(null) } // What the image shows: sync status changes recompose rows, a photo must not flicker for that
             AndroidView(modifier = Modifier.fillMaxSize(), factory = { context ->
                 ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
-            }, update = { image -> showPhoto(image, person) })
+            }, update = { image ->
+                val key = person?.let { it.id + "|" + FileUtil.selectMainMedia(it)?.media?.file }
+                if (key == null || key != shown[0]) {
+                    shown[0] = key
+                    showPhoto(image, person)
+                }
+            })
         }
     }
 
