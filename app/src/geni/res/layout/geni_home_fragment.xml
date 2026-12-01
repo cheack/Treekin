@@ -8,23 +8,9 @@
     android:clickable="true"
     android:focusable="false">
 
-    <androidx.recyclerview.widget.RecyclerView
+    <androidx.compose.ui.platform.ComposeView
         android:id="@+id/geni_home_list"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:clipToPadding="false"
-        android:paddingHorizontal="8dp"
-        android:scrollbars="vertical" />
+        android:layout_height="match_parent" />
 
-    <TextView
-        android:id="@+id/geni_home_empty"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:gravity="center"
-        android:padding="32dp"
-        android:text="@string/geni_home_empty"
-        android:textColor="?attr/geni_textGray"
-        android:textSize="16sp"
-        android:visibility="gone" />
 </FrameLayout>

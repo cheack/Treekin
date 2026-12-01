@@ -182,13 +182,23 @@
     <string name="geni_backlog_conflict">Changed on Geni meanwhile: choose which values to keep</string>
     <!-- Home -->
     <string name="geni_home">Home</string>
-    <string name="geni_home_upcoming">Upcoming events</string>
-    <string name="geni_home_recent">Recent events</string>
+    <string name="geni_home_nav_tree">Tree</string>
+    <string name="geni_home_nav_people">People</string>
+    <string name="geni_home_nav_account">Account</string>
+    <string name="geni_home_upcoming">Coming up</string>
+    <string name="geni_home_recent">Recent changes</string>
     <string name="geni_home_today">Today</string>
     <string name="geni_home_yesterday">Yesterday</string>
     <string name="geni_home_tomorrow">Tomorrow</string>
     <string name="geni_home_birthday">Birthday</string>
     <string name="geni_home_profile_updated">Profile updated</string>
+    <string name="geni_home_all_synced">All synced</string>
+    <string name="geni_home_search">Search people</string>
+    <string name="geni_home_attention_hint">Open the sync list</string>
+    <plurals name="geni_home_attention">
+        <item quantity="one">%d change needs your choice</item>
+        <item quantity="other">%d changes need your choice</item>
+    </plurals>
     <string name="geni_home_empty">Nothing in the next 14 days or in the last 90 days</string>
     <plurals name="geni_home_turns">
         <item quantity="one">Turns %d</item>

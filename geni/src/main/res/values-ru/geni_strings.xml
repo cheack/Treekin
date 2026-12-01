@@ -182,13 +182,25 @@
     <string name="geni_backlog_conflict">Изменено на Geni за это время: выберите, какие значения оставить</string>
     <!-- Home -->
     <string name="geni_home">Главная</string>
-    <string name="geni_home_upcoming">Ближайшие события</string>
-    <string name="geni_home_recent">Недавние события</string>
+    <string name="geni_home_nav_tree">Дерево</string>
+    <string name="geni_home_nav_people">Люди</string>
+    <string name="geni_home_nav_account">Аккаунт</string>
+    <string name="geni_home_upcoming">Скоро</string>
+    <string name="geni_home_recent">Недавние изменения</string>
     <string name="geni_home_today">Сегодня</string>
     <string name="geni_home_yesterday">Вчера</string>
     <string name="geni_home_tomorrow">Завтра</string>
     <string name="geni_home_birthday">День рождения</string>
     <string name="geni_home_profile_updated">Профиль обновлён</string>
+    <string name="geni_home_all_synced">Всё синхронизировано</string>
+    <string name="geni_home_search">Поиск людей</string>
+    <string name="geni_home_attention_hint">Открыть список синхронизации</string>
+    <plurals name="geni_home_attention">
+        <item quantity="one">%d изменение требует выбора</item>
+        <item quantity="few">%d изменения требуют выбора</item>
+        <item quantity="many">%d изменений требуют выбора</item>
+        <item quantity="other">%d изменения требуют выбора</item>
+    </plurals>
     <string name="geni_home_empty">Ничего в ближайшие 14 дней и за последние 90 дней</string>
     <plurals name="geni_home_turns">
         <item quantity="one">Исполнится %d год</item>
