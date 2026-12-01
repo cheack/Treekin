@@ -127,7 +127,7 @@ class GeniSyncBacklogActivity : AppCompatActivity() {
         list.dividerDrawable = gap(14)
         summaryCard = buildSummary()
         attentionSection = Section(R.string.geni_backlog_needs_attention, hint = R.string.geni_backlog_attention_hint, card = false)
-        waitingSection = Section(R.string.geni_backlog_waiting, card = true)
+        waitingSection = Section(R.string.geni_backlog_to_send, card = true)
         downloadSection = Section(R.string.geni_backlog_downloading, card = false)
         listOf(summaryCard, attentionSection.view, waitingSection.view, downloadSection.view).forEach { list.addView(it) }
         // Only observes: the work lives in the app's runners, so a rotation or a new visit shows it as it is
@@ -192,7 +192,7 @@ class GeniSyncBacklogActivity : AppCompatActivity() {
         bindSummary(BacklogSummary.of(items, offline))
         val focusedKey = focusedRowKey()
         // Views are kept by key and filled again in place: a progress update leaves the list and the focus as they are
-        val data = RowData(state.names, offline)
+        val data = RowData(state.names)
         fun rows(wanted: List<BacklogItem>) = wanted.map { item -> rowFor(item).also { it.bind(item, data, host?.treeTitle(item.treeId)) } }
         val attention = rows(items.filter { it.section == BacklogSection.NEEDS_ATTENTION })
         val waiting = rows(items.filter { it.section != BacklogSection.NEEDS_ATTENTION && it.status !is BacklogStatus.Downloading && it.status != BacklogStatus.QueuedDownload })
@@ -310,12 +310,10 @@ class GeniSyncBacklogActivity : AppCompatActivity() {
             BacklogSummary.Headline.NONE -> getString(R.string.geni_backlog_title)
         }
         val parts = mutableListOf<String>()
-        // Offline and the missing login only when the device or the stored state says so
-        if (s.offline) {
-            parts += getString(R.string.geni_backlog_summary_offline)
-            if (s.waitingUploads + s.sending > 0) parts += getString(R.string.geni_backlog_summary_offline_uploads)
-            else if (s.activeDownloads + s.queuedDownloads > 0) parts += getString(R.string.geni_backlog_summary_offline_downloads)
-        } else if (s.needsLogin) parts += getString(R.string.geni_backlog_summary_sign_in)
+        // Connectivity and the missing login are reported apart; the promise to send later only when nothing else holds the changes back
+        if (s.offline) parts += getString(R.string.geni_backlog_summary_offline)
+        if (s.needsLogin) parts += getString(R.string.geni_backlog_summary_sign_in)
+        else if (s.offline && s.waitingUploads + s.sending > 0) parts += getString(R.string.geni_backlog_summary_offline_uploads)
         val h = s.headline
         if (s.sending > 0 && h == BacklogSummary.Headline.WAITING) parts += resources.getQuantityString(R.plurals.geni_backlog_summary_part_sending, s.sending, s.sending)
         if (s.attention > 0 && h != BacklogSummary.Headline.ATTENTION) parts += resources.getQuantityString(R.plurals.geni_backlog_summary_part_attention, s.attention, s.attention)
@@ -364,7 +362,7 @@ class GeniSyncBacklogActivity : AppCompatActivity() {
 
     private enum class RowKind { ATTENTION, WAITING, DOWNLOAD }
 
-    private class RowData(val names: Map<Pair<Int, String>, String>, val offline: Boolean)
+    private class RowData(val names: Map<Pair<Int, String>, String>)
 
     /** The views of one backlog row, kept while its key stays in the list. */
     private abstract inner class Row(val key: String, val kind: RowKind) {
@@ -520,7 +518,6 @@ class GeniSyncBacklogActivity : AppCompatActivity() {
                     item.done != null -> getString(R.string.geni_backlog_count_done, item.done)
                     else -> ""
                 }
-                if (data.offline) parts += getString(R.string.geni_backlog_paused_offline)
                 progress.visibility = View.VISIBLE
                 val total = item.total
                 // A branch pass, a listing or a single file has no known size

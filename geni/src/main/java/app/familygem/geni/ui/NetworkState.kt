@@ -22,13 +22,16 @@ fun offlineState(context: Context): Flow<Boolean> = callbackFlow {
     @Suppress("DEPRECATION") // Other networks than the lost one: the active network is not updated yet inside onLost
     fun offline(without: Network? = null) = manager.allNetworks.none { it != without && hasInternet(it) }
 
+    // Every state is read and sent under one lock: the snapshot taken after the registration and the callbacks cannot overwrite each other with an older state
+    val lock = Any()
     val callback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) { trySend(false) }
-        override fun onLost(network: Network) { trySend(offline(without = network)) }
+        override fun onAvailable(network: Network) { synchronized(lock) { trySend(false) } }
+        override fun onLost(network: Network) { synchronized(lock) { trySend(offline(without = network)) } }
     }
     try {
-        trySend(offline())
+        // Registered first: a network lost after this point reaches the callback, one lost before it is in the snapshot
         manager.registerNetworkCallback(NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), callback)
+        synchronized(lock) { trySend(offline()) }
         awaitClose { manager.unregisterNetworkCallback(callback) }
     } catch (e: SecurityException) {
         trySend(false)

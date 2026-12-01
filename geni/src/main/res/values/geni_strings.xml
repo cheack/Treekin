@@ -135,7 +135,8 @@
     <string name="geni_appearance_dark">Geni Dark</string>
     <string name="geni_menu_sync_backlog">Sync backlog</string>
     <string name="geni_backlog_in_progress">In progress</string>
-    <string name="geni_backlog_waiting">Waiting to send</string>
+    <string name="geni_backlog_waiting">Waiting</string>
+    <string name="geni_backlog_to_send">Changes to send</string>
     <string name="geni_backlog_needs_attention">Needs attention</string>
     <string name="geni_backlog_attention_hint">Tap one to retry, dismiss or resolve it in Geni account.</string>
     <string name="geni_backlog_title">Sync with Geni</string>
@@ -146,7 +147,6 @@
     <string name="geni_backlog_label_sign_in">Sign in</string>
     <string name="geni_backlog_label_retry_at">Retry at %1$s</string>
     <string name="geni_backlog_label_queued">Queued</string>
-    <string name="geni_backlog_paused_offline">paused while offline</string>
     <plurals name="geni_backlog_summary_waiting">
         <item quantity="one">%d change waiting</item>
         <item quantity="other">%d changes waiting</item>
@@ -166,7 +166,6 @@
     <string name="geni_backlog_summary_downloading">Downloading from Geni</string>
     <string name="geni_backlog_summary_offline">Offline</string>
     <string name="geni_backlog_summary_offline_uploads">they go to Geni when you\'re back online</string>
-    <string name="geni_backlog_summary_offline_downloads">downloads wait for the network</string>
     <string name="geni_backlog_summary_sign_in">sign in to Geni to send them</string>
     <plurals name="geni_backlog_summary_part_sending">
         <item quantity="one">%d sending now</item>

@@ -8,8 +8,8 @@
 
 ## 2. Layout in `GeniSyncBacklogActivity`
 
-- [x] Still native Views in `:geni`; the Home and drawer entry points are unchanged and the header's Back button finishes the screen. Header, green summary card, amber attention cards, one grouped card of waiting rows and one card per download, in the design's light colors and Home's dark colors (dark follows the app's Geni Light or Geni Dark appearance).
-- [x] The summary is built from the live rows (`BacklogSummary`): waiting uploads, sending, running downloads, queued downloads and attention items are counted apart. **Offline** appears only when no network is connected (`offlineState`), **sign in** only when a change waits for the login. **Done today** is left out: finished work leaves the backlog.
+- [x] Still native Views in `:geni`; the Home and drawer entry points are unchanged and the header's Back button finishes the screen. Header, green summary card, amber attention cards, one grouped card **Changes to send** (sending and waiting rows) and one card per download, in the design's light colors and Home's dark colors (dark follows the app's Geni Light or Geni Dark appearance).
+- [x] The summary is built from the live rows (`BacklogSummary`): waiting uploads, sending, running downloads, queued downloads and attention items are counted apart. **Offline** appears only when no network is connected (`offlineState`, registered before its first snapshot), **sign in** only when a change waits for the login; the two are shown apart, and "they go to Geni when you're back online" only when no login is missing. Nothing says a download is paused: the runner reports no pause. **Done today** is left out: finished work leaves the backlog.
 
 ## 3. Live queue behavior
 

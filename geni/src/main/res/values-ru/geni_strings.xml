@@ -103,7 +103,8 @@
     <string name="geni_appearance_dark">Geni, тёмное</string>
     <string name="geni_menu_sync_backlog">Очередь синхронизации</string>
     <string name="geni_backlog_in_progress">Выполняется</string>
-    <string name="geni_backlog_waiting">Ждут отправки</string>
+    <string name="geni_backlog_waiting">Ожидает</string>
+    <string name="geni_backlog_to_send">Изменения к отправке</string>
     <string name="geni_backlog_needs_attention">Требует внимания</string>
     <string name="geni_backlog_attention_hint">Нажмите, чтобы повторить, отклонить или решить в «Аккаунт Geni».</string>
     <string name="geni_backlog_title">Синхронизация с Geni</string>
@@ -114,7 +115,6 @@
     <string name="geni_backlog_label_sign_in">Войдите</string>
     <string name="geni_backlog_label_retry_at">Повтор в %1$s</string>
     <string name="geni_backlog_label_queued">В очереди</string>
-    <string name="geni_backlog_paused_offline">приостановлено без сети</string>
     <plurals name="geni_backlog_summary_waiting">
         <item quantity="one">%d изменение ждёт</item>
         <item quantity="few">%d изменения ждут</item>
@@ -142,7 +142,6 @@
     <string name="geni_backlog_summary_downloading">Загрузка с Geni</string>
     <string name="geni_backlog_summary_offline">Нет сети</string>
     <string name="geni_backlog_summary_offline_uploads">изменения уйдут на Geni, когда появится сеть</string>
-    <string name="geni_backlog_summary_offline_downloads">загрузки ждут сеть</string>
     <string name="geni_backlog_summary_sign_in">войдите в Geni, чтобы отправить их</string>
     <plurals name="geni_backlog_summary_part_sending">
         <item quantity="one">%d отправляется</item>

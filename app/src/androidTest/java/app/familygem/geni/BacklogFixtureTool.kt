@@ -18,6 +18,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import java.io.File
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,44 +47,54 @@ class BacklogFixtureTool {
         val treeId = Global.settings.openTree
         assumeTrue("needs an open tree", Global.settings.currentTree != null)
         val store = Geni.store(context)
-        // A run that was force-stopped left its jobs behind
-        runBlocking { store.jobs(treeId).filter { it.key.startsWith("fixture:") }.forEach { store.deleteJob(it.id) } }
-        // Old failed jobs of the emulator would show among the fixture rows: dismissed for the run
-        val others = runBlocking { store.jobs(treeId).filter { !it.key.startsWith("fixture:") && it.state != JobState.DISMISSED } }
-        runBlocking { others.forEach { store.saveJob(it.copy(state = JobState.DISMISSED)) } }
-        val empty = args.getString("backlogEmpty") != null
-        val ids = if (empty) emptyList() else runBlocking {
-            listOf(
-                job(treeId, "conflict", JobKind.UPDATE_PROFILE, "Nikolai Petrov", JobState.CONFLICT),
-                job(treeId, "mary", JobKind.ADD_CHILD, "Mary Ann Petrova"),
-                job(treeId, "anna", JobKind.UPDATE_PROFILE, "Anna Orlova"),
-                job(treeId, "photo", JobKind.TAG_PHOTO, "Photo \"Graduation\"")
-            ).map { store.saveJob(it) }
+        // The jobs of the emulator that the run dismisses, noted in a file before the first change: a run that dies midway is repaired by the next one
+        val marker = File(context.filesDir, "backlog_fixture_dismissed")
+        fun repair() = runBlocking {
+            val noted = if (marker.exists()) marker.readLines().mapNotNull { it.split(':').takeIf { p -> p.size == 2 } }.associate { it[0].toLong() to it[1] } else emptyMap()
+            store.jobs(treeId).forEach { job ->
+                if (job.key.startsWith("fixture:")) store.deleteJob(job.id)
+                else noted[job.id]?.let { state -> if (job.state == JobState.DISMISSED) store.saveJob(job.copy(state = JobState.valueOf(state))) }
+            }
+            marker.delete()
         }
-        if (args.getString("backlogRetry") != null) Geni.uploadWaits.set(treeId, TreeWait.Retry(System.currentTimeMillis() + 30_000))
-        if (args.getString("backlogLogin") != null) Geni.uploadWaits.set(treeId, TreeWait.NeedsLogin)
         val appearance = GeniSettings.appearance(context)
         fun choose(mode: AppearanceMode) {
             GeniSettings.setAppearance(context, mode)
             InstrumentationRegistry.getInstrumentation().runOnMainSync { AppCompatDelegate.setDefaultNightMode(mode.nightMode) }
         }
-        if (args.getString("backlogDark") != null) choose(AppearanceMode.GENI_DARK)
         val scope = CoroutineScope(Dispatchers.Default)
-        if (!empty) scope.launch {
-            Geni.downloads.track(treeId, DownloadKind.KEEP_OFFLINE, null) { progress ->
-                progress.total(120)
-                repeat(42) { progress.step() }
-                val live = args.getString("backlogLive") != null
-                var second = 0
-                while (true) {
-                    delay(1000)
-                    second++
-                    if (live) progress.step()
-                    if (live && second == 5) store.jobs(treeId).firstOrNull { it.key == "fixture:anna" }?.let { store.saveJob(it.copy(state = JobState.FAILED)) }
+        try {
+            repair()
+            // Old failed jobs of the emulator would show among the fixture rows: dismissed for the run
+            val others = runBlocking { store.jobs(treeId).filter { it.state != JobState.DISMISSED } }
+            marker.writeText(others.joinToString("\n") { "${it.id}:${it.state.name}" })
+            runBlocking { others.forEach { store.saveJob(it.copy(state = JobState.DISMISSED)) } }
+            val empty = args.getString("backlogEmpty") != null
+            if (!empty) runBlocking {
+                listOf(
+                    job(treeId, "conflict", JobKind.UPDATE_PROFILE, "Nikolai Petrov", JobState.CONFLICT),
+                    job(treeId, "mary", JobKind.ADD_CHILD, "Mary Ann Petrova"),
+                    job(treeId, "anna", JobKind.UPDATE_PROFILE, "Anna Orlova"),
+                    job(treeId, "photo", JobKind.TAG_PHOTO, "Photo \"Graduation\"")
+                ).forEach { store.saveJob(it) }
+            }
+            if (args.getString("backlogRetry") != null) Geni.uploadWaits.set(treeId, TreeWait.Retry(System.currentTimeMillis() + 30_000))
+            if (args.getString("backlogLogin") != null) Geni.uploadWaits.set(treeId, TreeWait.NeedsLogin)
+            if (args.getString("backlogDark") != null) choose(AppearanceMode.GENI_DARK)
+            if (!empty) scope.launch {
+                Geni.downloads.track(treeId, DownloadKind.KEEP_OFFLINE, null) { progress ->
+                    progress.total(120)
+                    repeat(42) { progress.step() }
+                    val live = args.getString("backlogLive") != null
+                    var second = 0
+                    while (true) {
+                        delay(1000)
+                        second++
+                        if (live) progress.step()
+                        if (live && second == 5) store.jobs(treeId).firstOrNull { it.key == "fixture:anna" }?.let { store.saveJob(it.copy(state = JobState.FAILED)) }
+                    }
                 }
             }
-        }
-        try {
             ActivityScenario.launch<GeniSyncBacklogActivity>(Intent(context, GeniSyncBacklogActivity::class.java)).use {
                 Thread.sleep(seconds!! * 1000)
             }
@@ -91,10 +102,7 @@ class BacklogFixtureTool {
             scope.cancel()
             choose(appearance)
             Geni.uploadWaits.set(treeId, null)
-            runBlocking {
-                store.jobs(treeId).filter { it.key.startsWith("fixture:") }.forEach { store.deleteJob(it.id) }
-                others.forEach { store.saveJob(it) }
-            }
+            repair()
         }
     }
 }
