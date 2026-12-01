@@ -343,6 +343,7 @@ Roadmap: [2026-11-26-modern-ui-roadmap.md](2026-11-26-modern-ui-roadmap.md). Kee
 ## Progress log
 
 One line per merged PR or finished stage, newest first: what now works for the user, and the PR.
+- 2026-12-01: Conflict is a full screen matching the design: both values of each conflicting field as tappable options, one choice per field, **Later** keeps the choices (and marks fields whose values changed for review), **Keep my choices** applies them with retry or reload on errors; opened from the account screen and from a Conflict card in Sync backlog. [#52](https://github.com/cheack/Treekin/pull/52)
 - 2026-12-01: Sign in with Geni matches the design export: a centered Treekin tile, headline and three benefits, a full-width **Log in with Geni** button with the linked official Powered by Geni logo, the independent-app disclaimer and Privacy policy / Terms links, in light and dark. A signed-in visit keeps the account controls under a toolbar. Photo upload switch is hidden until the Account screen. [#51](https://github.com/cheack/Treekin/pull/51)
 
 - 2026-12-01: Sync backlog (**Sync with Geni**) matches the design export in light and dark: a header with Back, a summary card counting waiting changes, sending, downloads and items that need you (with Offline or sign-in notes only when true), amber attention cards that open Geni account, one card of waiting rows and a progress card per download; it stays live and works offline (plan [2026-12-01-treekin-sync-backlog.md](2026-12-01-treekin-sync-backlog.md); PR [#50](https://github.com/cheack/Treekin/pull/50)).
