@@ -63,7 +63,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     )
     private val fragments = listOf<Class<*>>(
         app.familygem.geni.home.HomeFragment::class.java, // GENI-HOOK
-        DiagramFragment::class.java, PersonsFragment::class.java, FamiliesFragment::class.java,
+        DiagramFragment::class.java, app.familygem.geni.people.PeopleFragment::class.java, FamiliesFragment::class.java, // GENI-HOOK People is PeopleFragment, a picker keeps PersonsFragment
         GalleryFragment::class.java, NotesFragment::class.java, SourcesFragment::class.java, RepositoriesFragment::class.java,
         SubmittersFragment::class.java, TreeSettingsFragment::class.java
     )
@@ -161,7 +161,8 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             val openDiagram = Runnable { U.whichParentsToShow(this, Global.gc.getPerson(Global.indi), 1) }
             if (TreeUtil.isGlobalGedcomOk(openDiagram)) openDiagram.run()
         } else {
-            val fragmentClass = fragments[menuIds.indexOf(item.itemId)]
+            var fragmentClass = fragments[menuIds.indexOf(item.itemId)]
+            if (item.itemId == R.id.menu_persons && intent.getBooleanExtra(Choice.PERSON, false)) fragmentClass = PersonsFragment::class.java // GENI-HOOK a picker stays on the upstream list
             val existingFragment = manager.findFragmentByTag(fragmentClass.simpleName) as BaseFragment?
             if (existingFragment != null) { // Recycles a fragment already existing in the back stack
                 manager.beginTransaction().remove(existingFragment).commit()
@@ -190,7 +191,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
 
     /** Highlights one item of the main menu. */
     private fun selectMenuItem() {
-        val fragmentPosition = fragments.indexOf(frontFragment.javaClass)
+        val fragmentPosition = fragments.indexOf(frontFragment.javaClass).let { if (it < 0 && frontFragment is PersonsFragment) menuIds.indexOf(R.id.menu_persons) else it } // GENI-HOOK
         binding.mainMenu.setCheckedItem(menuIds[fragmentPosition])
     }
 

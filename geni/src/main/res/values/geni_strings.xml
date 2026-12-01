@@ -337,4 +337,34 @@
     <string name="geni_merge_login_changed">The Geni login is not the account of this tree. Nothing was sent.</string>
     <string name="geni_merge_not_linked">One of the profiles is no longer in this tree. Nothing was sent.</string>
     <string name="geni_merge_retry">Check again</string>
+    <!-- People screen -->
+    <string name="geni_people_on_device">On this device</string>
+    <string name="geni_people_born">Born</string>
+    <string name="geni_people_born_range">Born %1$s–%2$s</string>
+    <string name="geni_people_born_from">Born from %1$s</string>
+    <string name="geni_people_born_until">Born until %1$s</string>
+    <string name="geni_people_born_title">Born in these years</string>
+    <string name="geni_people_year_from">From year</string>
+    <string name="geni_people_year_to">To year</string>
+    <string name="geni_people_place_value">Place: %1$s</string>
+    <string name="geni_people_place_title">Event place contains</string>
+    <string name="geni_people_sort">Sort</string>
+    <string name="geni_people_sort_by">Sort: %1$s</string>
+    <string name="geni_people_apply">Apply</string>
+    <string name="geni_people_clear">Clear</string>
+    <string name="geni_people_clear_filter">Clear filter: %1$s</string>
+    <string name="geni_people_clear_search">Clear search</string>
+    <string name="geni_people_loading">Loading people…</string>
+    <string name="geni_people_empty">No people in this tree yet</string>
+    <string name="geni_people_no_matches">No people match</string>
+    <string name="geni_people_no_matches_hint">Change the search or clear a filter.</string>
+    <string name="geni_people_conflict">Conflict</string>
+    <string name="geni_people_born_year">born %1$s</string>
+    <string name="geni_people_died_year">died %1$s</string>
+    <string name="geni_people_add">Add person</string>
+    <string name="geni_people_filters">Filters</string>
+    <plurals name="geni_people_birthday_days">
+        <item quantity="one">in %d day</item>
+        <item quantity="other">in %d days</item>
+    </plurals>
 </resources>
