@@ -73,8 +73,9 @@ class PeopleFixtureTool {
         )
         // A run that was force-stopped left its jobs behind
         runBlocking { store.jobs(treeId).filter { it.key.startsWith("fixture:") }.forEach { store.deleteJob(it.id) } }
-        val ids = runBlocking { jobs.map { store.saveJob(it) } }
+        val ids = mutableListOf<Long>()
         try {
+            runBlocking { jobs.forEach { ids.add(store.saveJob(it)) } }
             if (args.getString("peoplePicker") != null) {
                 // A person picker: the upstream list, and a tap on a row returns the person to the caller
                 ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java).putExtra(Choice.PERSON, true)).use {
@@ -85,11 +86,14 @@ class PeopleFixtureTool {
                 Thread.sleep(seconds!! * 1000)
             }
         } finally {
-            runBlocking { ids.forEach { store.deleteJob(it) } }
-            Global.settings.autoSave = autoSave
-            Global.settings.save()
-            Global.gc = null
-            Memory.clear()
+            try {
+                runBlocking { ids.forEach { store.deleteJob(it) } }
+            } finally {
+                Global.settings.autoSave = autoSave
+                Global.settings.save()
+                Global.gc = null
+                Memory.clear()
+            }
         }
     }
 }

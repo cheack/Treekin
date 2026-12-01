@@ -3,7 +3,6 @@ package app.familygem.geni.people
 import app.familygem.DateConverter
 import app.familygem.U
 import app.familygem.constant.Format
-import app.familygem.util.countRelatives
 import app.familygem.util.writeContent
 import org.folg.gedcom.model.Name
 import org.folg.gedcom.model.Person
@@ -19,8 +18,11 @@ class LifeLine(val birth: String?, val death: String?, val place: String?)
 /** Builds what the list needs from a person: the search text and the sort values of the upstream list, and the birth years. */
 object PeopleEntries {
 
-    /** @param now Today, or the date fixed in the tree's settings; @param lifeSpan Years after which a person without a death is no longer alive */
-    fun build(person: Person, expert: Boolean, now: LocalDate, lifeSpan: Int): PersonEntry {
+    /**
+     * @param now Today, or the date fixed in the tree's settings; @param lifeSpan Years after which a person without a death is no longer alive;
+     * @param relatives The person's relative count, read on the main thread because it walks the global tree
+     */
+    fun build(person: Person, expert: Boolean, now: LocalDate, lifeSpan: Int, relatives: Int): PersonEntry {
         // One string with all names and personal events
         val builder = StringBuilder()
         if (expert) builder.append(person.id).append(' ')
@@ -65,7 +67,7 @@ object PeopleEntries {
         val birth = person.eventsFacts.filter { it.tag == "BIRT" }.firstNotNullOfOrNull { BirthYears.of(it.date) }
         val places = person.eventsFacts.mapNotNull { it.place?.trim()?.lowercase()?.takeIf { place -> place.isNotEmpty() } }
         return PersonEntry(person, builder.toString().lowercase(), surnameGivenName(person), date, age, birthday,
-            person.countRelatives(), birth, places.joinToString("\n"))
+            relatives, birth, places.joinToString("\n"))
     }
 
     /** The birth, the death and the place of the person's life; a date keeps its GEDCOM qualifier ("1972?", "←1960", "1850~1860"). */
