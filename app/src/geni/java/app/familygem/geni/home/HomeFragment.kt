@@ -36,9 +36,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
@@ -84,7 +81,7 @@ import app.familygem.geni.ui.GeniSyncBacklogActivity
 import app.familygem.main.BaseFragment
 import app.familygem.main.DiagramFragment
 import app.familygem.main.MainActivity
-import app.familygem.main.PersonsFragment
+import app.familygem.geni.people.PeopleFragment
 import app.familygem.profile.ProfileActivity
 import app.familygem.util.FileUtil
 import app.familygem.util.sex
@@ -320,7 +317,7 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
             }
             Surface(shape = CircleShape, color = c.container, modifier = Modifier.size(48.dp).clickable(
                 onClickLabel = getString(GR.string.geni_home_search)) {
-                (requireActivity() as MainActivity).showFragment(PersonsFragment())
+                (requireActivity() as MainActivity).showFragment(PeopleFragment.withSearchFocus())
             }) {
                 Icon(Icons.Default.Search, contentDescription = getString(GR.string.geni_home_search),
                     tint = c.onBackground, modifier = Modifier.padding(13.dp))
@@ -433,17 +430,14 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
 
     @Composable
     private fun HomeNavigation(c: HomeColors) {
-        NavigationBar(containerColor = if (isSystemInDarkTheme()) Color(0xFF1D211D) else c.container) { // Bar color from the design
-            val navigationColors = NavigationBarItemDefaults.colors(indicatorColor = c.accent, selectedIconColor = c.onBackground,
-                selectedTextColor = c.onBackground, unselectedIconColor = c.variant, unselectedTextColor = c.variant)
-            NavigationBarItem(selected = true, onClick = {}, icon = { Icon(painterResource(GR.drawable.geni_nav_home), null) },
-                label = { Text(getString(GR.string.geni_home), fontSize = 12.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Bold) }, colors = navigationColors)
-            NavigationBarItem(selected = false, onClick = { (requireActivity() as MainActivity).showFragment(DiagramFragment()) },
-                icon = { Icon(painterResource(GR.drawable.geni_nav_tree), null) }, label = { Text(getString(GR.string.geni_home_nav_tree), fontSize = 12.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Medium) }, colors = navigationColors)
-            NavigationBarItem(selected = false, onClick = { (requireActivity() as MainActivity).showFragment(PersonsFragment()) },
-                icon = { Icon(painterResource(GR.drawable.geni_nav_people), null) }, label = { Text(getString(GR.string.geni_home_nav_people), fontSize = 12.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Medium) }, colors = navigationColors)
-            NavigationBarItem(selected = false, onClick = { startActivity(Intent(requireContext(), GeniLoginActivity::class.java)) },
-                icon = { Icon(painterResource(GR.drawable.geni_nav_account), null) }, label = { Text(getString(GR.string.geni_home_nav_account), fontSize = 12.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Medium) }, colors = navigationColors)
+        MainNavigationBar(MainTab.HOME, if (isSystemInDarkTheme()) Color(0xFF1D211D) else c.container, c.accent, c.onBackground, c.variant) { tab -> // Bar color from the design
+            val main = requireActivity() as MainActivity
+            when (tab) {
+                MainTab.HOME -> {}
+                MainTab.TREE -> main.showFragment(DiagramFragment())
+                MainTab.PEOPLE -> main.showFragment(PeopleFragment())
+                MainTab.ACCOUNT -> startActivity(Intent(requireContext(), GeniLoginActivity::class.java))
+            }
         }
     }
 

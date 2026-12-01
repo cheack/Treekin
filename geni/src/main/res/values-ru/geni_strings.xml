@@ -349,4 +349,36 @@
     <string name="geni_merge_login_changed">Вход в Geni не от аккаунта этого дерева. Ничего не отправлено.</string>
     <string name="geni_merge_not_linked">Один из профилей больше не в этом дереве. Ничего не отправлено.</string>
     <string name="geni_merge_retry">Проверить снова</string>
+    <!-- People screen -->
+    <string name="geni_people_on_device">На устройстве</string>
+    <string name="geni_people_born">Рождение</string>
+    <string name="geni_people_born_range">Рождение %1$s–%2$s</string>
+    <string name="geni_people_born_from">Рождение с %1$s</string>
+    <string name="geni_people_born_until">Рождение до %1$s</string>
+    <string name="geni_people_born_title">Годы рождения</string>
+    <string name="geni_people_year_from">С года</string>
+    <string name="geni_people_year_to">По год</string>
+    <string name="geni_people_place_value">Место: %1$s</string>
+    <string name="geni_people_place_title">Место события содержит</string>
+    <string name="geni_people_sort">Порядок</string>
+    <string name="geni_people_sort_by">Порядок: %1$s</string>
+    <string name="geni_people_apply">Применить</string>
+    <string name="geni_people_clear">Сбросить</string>
+    <string name="geni_people_clear_filter">Сбросить фильтр: %1$s</string>
+    <string name="geni_people_clear_search">Очистить поиск</string>
+    <string name="geni_people_loading">Загрузка людей…</string>
+    <string name="geni_people_empty">В этом дереве пока нет людей</string>
+    <string name="geni_people_no_matches">Никого не нашлось</string>
+    <string name="geni_people_no_matches_hint">Измените запрос или сбросьте фильтр.</string>
+    <string name="geni_people_conflict">Конфликт</string>
+    <string name="geni_people_born_year">род. %1$s</string>
+    <string name="geni_people_died_year">ум. %1$s</string>
+    <string name="geni_people_add">Добавить человека</string>
+    <string name="geni_people_filters">Фильтры</string>
+    <plurals name="geni_people_birthday_days">
+        <item quantity="one">через %d день</item>
+        <item quantity="few">через %d дня</item>
+        <item quantity="many">через %d дней</item>
+        <item quantity="other">через %d дня</item>
+    </plurals>
 </resources>
