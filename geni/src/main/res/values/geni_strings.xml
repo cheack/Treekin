@@ -136,8 +136,53 @@
     <string name="geni_menu_sync_backlog">Sync backlog</string>
     <string name="geni_backlog_in_progress">In progress</string>
     <string name="geni_backlog_waiting">Waiting</string>
+    <string name="geni_backlog_to_send">Changes to send</string>
     <string name="geni_backlog_needs_attention">Needs attention</string>
     <string name="geni_backlog_attention_hint">Tap one to retry, dismiss or resolve it in Geni account.</string>
+    <string name="geni_backlog_title">Sync with Geni</string>
+    <string name="geni_backlog_back">Back</string>
+    <string name="geni_backlog_label_sending">Sending</string>
+    <string name="geni_backlog_label_waiting">Waiting</string>
+    <string name="geni_backlog_label_on_hold">On hold</string>
+    <string name="geni_backlog_label_sign_in">Sign in</string>
+    <string name="geni_backlog_label_retry_at">Retry at %1$s</string>
+    <string name="geni_backlog_label_queued">Queued</string>
+    <plurals name="geni_backlog_summary_waiting">
+        <item quantity="one">%d change waiting</item>
+        <item quantity="other">%d changes waiting</item>
+    </plurals>
+    <plurals name="geni_backlog_summary_sending">
+        <item quantity="one">Sending %d change to Geni</item>
+        <item quantity="other">Sending %d changes to Geni</item>
+    </plurals>
+    <plurals name="geni_backlog_summary_attention">
+        <item quantity="one">%d change needs attention</item>
+        <item quantity="other">%d changes need attention</item>
+    </plurals>
+    <plurals name="geni_backlog_summary_queued">
+        <item quantity="one">%d download queued</item>
+        <item quantity="other">%d downloads queued</item>
+    </plurals>
+    <string name="geni_backlog_summary_downloading">Downloading from Geni</string>
+    <string name="geni_backlog_summary_offline">Offline</string>
+    <string name="geni_backlog_summary_offline_uploads">they go to Geni when you\'re back online</string>
+    <string name="geni_backlog_summary_sign_in">sign in to Geni to send them</string>
+    <plurals name="geni_backlog_summary_part_sending">
+        <item quantity="one">%d sending now</item>
+        <item quantity="other">%d sending now</item>
+    </plurals>
+    <plurals name="geni_backlog_summary_part_downloading">
+        <item quantity="one">%d downloading</item>
+        <item quantity="other">%d downloading</item>
+    </plurals>
+    <plurals name="geni_backlog_summary_part_attention">
+        <item quantity="one">%d needs attention</item>
+        <item quantity="other">%d need attention</item>
+    </plurals>
+    <plurals name="geni_backlog_summary_part_queued">
+        <item quantity="one">%d download queued</item>
+        <item quantity="other">%d downloads queued</item>
+    </plurals>
     <string name="geni_backlog_empty">No sync tasks</string>
     <string name="geni_backlog_unreadable">The sync state on this device could not be read.</string>
     <string name="geni_backlog_op_update_profile">Profile update</string>
@@ -175,7 +220,7 @@
     <string name="geni_backlog_crop_hold">Waits until you finish cropping the photo</string>
     <string name="geni_backlog_verifying">Waits: the photo\'s person could not be checked; tried again on the next run</string>
     <string name="geni_backlog_needs_login">Waits for you to sign in to Geni</string>
-    <string name="geni_backlog_retry_at">Geni could not be reached; next try at %1$s or when the network is back</string>
+    <string name="geni_backlog_retry_at">Geni could not be reached; it is also tried again when the network is back</string>
     <string name="geni_backlog_interrupted">Interrupted; being checked</string>
     <string name="geni_backlog_failed">Not uploaded</string>
     <string name="geni_backlog_failed_interrupted">Stopped while sending: it may already be on Geni. Check Geni before you retry it.</string>

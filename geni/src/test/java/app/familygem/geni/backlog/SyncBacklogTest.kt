@@ -95,4 +95,33 @@ class SyncBacklogTest {
     fun nothingToDoGivesNoRows() {
         assertEquals(emptyList<BacklogItem>(), build(listOf(job(1, state = JobState.DISMISSED))))
     }
+
+    private fun item(key: String, section: BacklogSection, status: BacklogStatus) =
+        BacklogItem(key, section, 1, BacklogOperation.UPDATE_PROFILE, null, null, status)
+
+    @Test
+    fun summaryCountsUploadsDownloadsAndAttentionApart() {
+        val items = listOf(
+            item("a", BacklogSection.IN_PROGRESS, BacklogStatus.Sending),
+            item("b", BacklogSection.IN_PROGRESS, BacklogStatus.Downloading(null)),
+            item("c", BacklogSection.WAITING, BacklogStatus.Queued),
+            item("d", BacklogSection.WAITING, BacklogStatus.NeedsLogin),
+            item("e", BacklogSection.WAITING, BacklogStatus.QueuedDownload),
+            item("f", BacklogSection.NEEDS_ATTENTION, BacklogStatus.Conflict)
+        )
+        val summary = BacklogSummary.of(items, offline = true)
+        assertEquals(BacklogSummary(waitingUploads = 2, sending = 1, activeDownloads = 1, queuedDownloads = 1, attention = 1, needsLogin = true, offline = true), summary)
+        assertEquals(BacklogSummary.Headline.WAITING, summary.headline)
+    }
+
+    @Test
+    fun summaryHeadlineFollowsTheMostUrgentWork() {
+        fun headline(vararg items: BacklogItem) = BacklogSummary.of(items.toList(), offline = false).headline
+        assertEquals(BacklogSummary.Headline.SENDING, headline(item("a", BacklogSection.IN_PROGRESS, BacklogStatus.Sending)))
+        assertEquals(BacklogSummary.Headline.ATTENTION, headline(item("a", BacklogSection.NEEDS_ATTENTION, BacklogStatus.Failed),
+            item("b", BacklogSection.IN_PROGRESS, BacklogStatus.Downloading(null))))
+        assertEquals(BacklogSummary.Headline.DOWNLOADING, headline(item("a", BacklogSection.IN_PROGRESS, BacklogStatus.Downloading(null))))
+        assertEquals(BacklogSummary.Headline.QUEUED, headline(item("a", BacklogSection.WAITING, BacklogStatus.QueuedDownload)))
+        assertEquals(BacklogSummary.Headline.NONE, headline())
+    }
 }
