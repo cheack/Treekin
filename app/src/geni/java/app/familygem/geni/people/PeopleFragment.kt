@@ -38,6 +38,7 @@ import app.familygem.main.MainActivity
 import app.familygem.profile.ProfileActivity
 import app.familygem.util.TreeUtil
 import app.familygem.util.Util
+import app.familygem.util.countRelatives
 import app.familygem.util.delete
 import app.familygem.util.getFamilyLabels
 import kotlinx.coroutines.CancellationException
@@ -112,17 +113,25 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
             combine(store.observeJobs(), queue?.status ?: MutableStateFlow(QueueStatus()), Geni.uploadWaits.waits) { jobs, status, waits ->
                 Triple(jobs, status, waits)
             }.collect { (jobs, status, waits) ->
-                val treeId = Global.settings.openTree
-                // A profile update names the person by Geni ID: only then the links are read
-                val links = if (jobs.any { it.treeId == treeId && it.kind == JobKind.UPDATE_PROFILE })
-                    withContext(Dispatchers.IO) { store.links(treeId) }.associate { it.geniId to it.gedcomId } else emptyMap()
-                syncStates = PeopleSync.states(treeId, jobs, status, waits, { queue?.waitReason(it) }, links::get)
+                // A failed emission clears the marks but does not end the collection
+                try {
+                    val treeId = Global.settings.openTree
+                    // A profile update names the person by Geni ID: only then the links are read
+                    val links = if (jobs.any { it.treeId == treeId && it.kind == JobKind.UPDATE_PROFILE })
+                        withContext(Dispatchers.IO) { store.links(treeId) }.associate { it.geniId to it.gedcomId } else emptyMap()
+                    syncStates = PeopleSync.states(treeId, jobs, status, waits, { queue?.waitReason(it) }, links::get)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("GeniPeople", "Sync state not read", e)
+                    syncStates = emptyMap() // No sync marks rather than wrong ones
+                }
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w("GeniPeople", "Sync state not read", e)
-            syncStates = emptyMap() // No sync marks rather than wrong ones
+            syncStates = emptyMap()
         }
     }
 
@@ -148,6 +157,7 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
     override fun showContent() {
         val gedcom = Global.gc ?: return
         val people = gedcom.people.toList()
+        val relatives = people.map { it.countRelatives() } // Walks Global.gc: main thread only
         val expert = Global.settings.expert
         val settings = Global.settings.currentTree.settings
         val now = if (settings.customDate) LocalDate(settings.fixedDate) else LocalDate.now()
@@ -155,9 +165,9 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
         building?.cancel()
         building = viewLifecycleOwner.lifecycleScope.launch {
             val built = withContext(Dispatchers.Default) {
-                people.map {
+                people.mapIndexed { index, person ->
                     ensureActive()
-                    PeopleEntries.build(it, expert, now, lifeSpan)
+                    PeopleEntries.build(person, expert, now, lifeSpan, relatives[index])
                 }
             }
             idsNumeric = PeopleSearch.idsAreNumeric(people.map { it.id })
