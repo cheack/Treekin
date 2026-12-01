@@ -67,6 +67,20 @@ class ConflictResolverTest {
     }
 
     @Test
+    fun aConflictWhoseValuesChangedIsNotAppliedUnseen() = runTest {
+        val (resolver, job) = setUpConflict()
+        server.enqueue(ok(geni))
+        val shown = resolver.details(job)
+        server.enqueue(ok(geni.replace("Pilot", "Navigator"))) // Occupation is still the one conflict, with another Geni value
+        val error = runCatching { resolver.resolve(job, keepMine = emptySet(), shown = setOf("OCCUPATION"), reviewed = shown) }.exceptionOrNull()
+        assertEquals("Geni changed again meanwhile; open the conflict again", error?.message)
+        assertEquals("Driver", person.eventsFacts.single { it.tag == "OCCU" }.value)
+        server.enqueue(ok(geni))
+        resolver.resolve(job, keepMine = emptySet(), shown = setOf("OCCUPATION"), reviewed = shown)
+        assertEquals("Pilot", person.eventsFacts.single { it.tag == "OCCU" }.value)
+    }
+
+    @Test
     fun keepMineSendsMineOnly() = runTest {
         val (resolver, job) = setUpConflict()
         server.enqueue(ok(geni))
@@ -143,7 +157,7 @@ class ConflictResolverTest {
         GeniMapper.setGivenNameParts(person, app.familygem.geni.map.GivenNameParts("Ivan", "Petrovich"))
         val (resolver, job) = setUpConflict()
         server.enqueue(ok(geni.replace("\"Ivan\"", "\"Ivan Petrovich\"")))
-        assertEquals(FieldConflict("NAMES", "Ivan Petrovich (Ivan / Petrovich)", "Ivan Petrovich (Ivan Petrovich / —)"), resolver.details(job).first())
+        assertEquals(FieldConflict("NAMES", "Ivan Petrovich", "Ivan Petrovich", "Ivan" to "Petrovich", "Ivan Petrovich" to null), resolver.details(job).first())
     }
 
     @Test

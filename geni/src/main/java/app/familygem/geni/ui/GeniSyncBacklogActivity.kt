@@ -58,7 +58,7 @@ import java.util.Date
 /**
  * What Treekin is sending to Geni, downloading, holding back and what needs the user, across every Geni tree.
  * Reads only what the device knows: opening it starts no sync and needs no network or login.
- * Failed changes and conflicts are handled in the Geni account screen.
+ * Failed changes are handled in the Geni account screen, conflicts in the Conflict screen.
  * Looks like the Sync backlog artboard of the design (a summary card, then attention cards, grouped waiting rows and download cards).
  */
 class GeniSyncBacklogActivity : AppCompatActivity() {
@@ -373,7 +373,7 @@ class GeniSyncBacklogActivity : AppCompatActivity() {
         fun targetOf(item: BacklogItem, data: RowData) = item.target ?: item.targetGeniId?.let { data.names[item.treeId to it] }
     }
 
-    /** A failed change or a conflict: an amber card that opens the Geni account screen, where retry, dismiss and the choices live. */
+    /** A failed change or a conflict: an amber card that opens the Geni account screen (retry, dismiss) or the Conflict screen. */
     private inner class AttentionRow(key: String) : Row(key, RowKind.ATTENTION) {
         private val initials = text(16, 700, c.onAvatar).apply { gravity = Gravity.CENTER }
         private val mark = icon(R.drawable.geni_attention, 24, c.onAvatar)
@@ -390,7 +390,6 @@ class GeniSyncBacklogActivity : AppCompatActivity() {
             minimumHeight = px(48)
             isClickable = true
             isFocusable = true
-            setOnClickListener { startActivity(Intent(this@GeniSyncBacklogActivity, GeniLoginActivity::class.java)) }
             addView(FrameLayout(context).apply {
                 background = shape(c.avatar, 0, oval = true)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -408,6 +407,14 @@ class GeniSyncBacklogActivity : AppCompatActivity() {
         override fun bind(item: BacklogItem, data: RowData, treeTitle: String?) {
             val target = targetOf(item, data)
             val operation = getString(operationLabel(item.operation))
+            // A conflict opens its own screen; a failed change opens the account screen, where retry and dismiss live
+            val jobId = if (item.status == BacklogStatus.Conflict) item.key.removePrefix("job:").toLongOrNull() else null
+            view.setOnClickListener {
+                startActivity(
+                    if (jobId != null) GeniConflictActivity.intent(this@GeniSyncBacklogActivity, item.treeId, jobId, target)
+                    else Intent(this@GeniSyncBacklogActivity, GeniLoginActivity::class.java)
+                )
+            }
             name.text = target ?: operation
             reason.text = reasonText(item.status)
             val line = listOfNotNull(operation.takeIf { target != null }, treeTitle).joinToString(" · ")

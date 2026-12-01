@@ -24,6 +24,10 @@
             android:name=".ui.GeniSyncBacklogActivity"
             android:exported="false"
             android:label="@string/geni_menu_sync_backlog" />
+        <activity
+            android:name=".ui.GeniConflictActivity"
+            android:exported="false"
+            android:label="@string/geni_people_conflict" />
     </application>
 
 </manifest>

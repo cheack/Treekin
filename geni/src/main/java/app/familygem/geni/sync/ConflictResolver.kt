@@ -22,8 +22,15 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.folg.gedcom.model.Gedcom
 
-/** A field group changed both in the app and on Geni: the two values as the user reads them. */
-data class FieldConflict(val group: String, val mine: String, val geni: String)
+/**
+ * A field group changed both in the app and on Geni: the two values as the user reads them.
+ * [mineSplit] and [geniSplit] are the (first, middle) names of a given name that both sides spell the same
+ * but split differently: shown as a second line so the two versions can be told apart. Null otherwise.
+ */
+data class FieldConflict(
+    val group: String, val mine: String, val geni: String,
+    val mineSplit: Pair<String?, String?>? = null, val geniSplit: Pair<String?, String?>? = null
+)
 
 /**
  * Shows and resolves the conflicts of a job stopped as [JobState.CONFLICT]: Geni's current version is applied to the record
@@ -49,35 +56,43 @@ class ConflictResolver(
         val (link, raw) = fetch(job)
         if (isGone(link, raw)) return listOf(FieldConflict(GONE, "", ""))
         val snapshot = link.snapshot ?: return emptyList()
-        return host.edit(job.treeId) { gedcom ->
-            if (link.geniId.startsWith("profile-")) {
-                val person = gedcom.people.orEmpty().firstOrNull { it.id == link.gedcomId } ?: return@edit emptyList()
-                val base = ProfileFields.ofSnapshot(snapshot) ?: return@edit emptyList()
-                val local = ProfileFields.of(person).resolvedAgainst(base)
-                val geni = ProfileFields.ofSnapshot(raw)?.let { it.resolvedAgainst(it) } ?: return@edit emptyList()
-                // The same given name split differently: the first and middle names tell the two versions apart
-                val split = local.given == geni.given && local.givenParts != geni.givenParts
-                threeWay(base, local, geni).conflicts
-                    .sortedWith(compareBy<FieldGroup>({ (it as? ProfileGroup)?.ordinal ?: Int.MAX_VALUE }, { it.name })).map {
-                        val name = it == ProfileGroup.NAMES
-                        val splitHere = if (it is LocaleGroup) localeSplit(local.locales[it.locale], geni.locales[it.locale]) else split
-                        FieldConflict(it.name, show(local.value(it), name, splitHere), show(geni.value(it), name, splitHere))
-                    }
-            } else {
-                val family = gedcom.families.orEmpty().firstOrNull { it.id == link.gedcomId } ?: return@edit emptyList()
-                val local = UnionFields.of(family)
-                val geni = UnionFields.ofSnapshot(raw) ?: return@edit emptyList()
-                threeWay(UnionFields.ofSnapshot(snapshot) ?: return@edit emptyList(), local, geni).conflicts
-                    .sortedBy { it.ordinal }.map { FieldConflict(it.name, show(local.value(it)), show(geni.value(it))) }
-            }
+        return host.edit(job.treeId) { gedcom -> fieldConflicts(gedcom, link, snapshot, raw) }
+    }
+
+    /** The groups in conflict between the record in [gedcom], the [snapshot] and Geni's [raw] version, as the user reads them. */
+    private fun fieldConflicts(gedcom: Gedcom, link: GeniLink, snapshot: String, raw: String): List<FieldConflict> {
+        return if (link.geniId.startsWith("profile-")) {
+            val person = gedcom.people.orEmpty().firstOrNull { it.id == link.gedcomId } ?: return emptyList()
+            val base = ProfileFields.ofSnapshot(snapshot) ?: return emptyList()
+            val local = ProfileFields.of(person).resolvedAgainst(base)
+            val geni = ProfileFields.ofSnapshot(raw)?.let { it.resolvedAgainst(it) } ?: return emptyList()
+            // The same given name split differently: the first and middle names tell the two versions apart
+            val split = local.given == geni.given && local.givenParts != geni.givenParts
+            threeWay(base, local, geni).conflicts
+                .sortedWith(compareBy<FieldGroup>({ (it as? ProfileGroup)?.ordinal ?: Int.MAX_VALUE }, { it.name })).map {
+                    val name = it == ProfileGroup.NAMES
+                    val localeMine = (it as? LocaleGroup)?.let { group -> local.locales[group.locale] }
+                    val localeGeni = (it as? LocaleGroup)?.let { group -> geni.locales[group.locale] }
+                    val splitHere = if (it is LocaleGroup) localeSplit(localeMine, localeGeni) else split && name
+                    val mineSplit = if (!splitHere) null else if (it is LocaleGroup) localeMine.parts() else local.givenParts.parts()
+                    val geniSplit = if (!splitHere) null else if (it is LocaleGroup) localeGeni.parts() else geni.givenParts.parts()
+                    FieldConflict(it.name, show(local.value(it), name), show(geni.value(it), name), mineSplit, geniSplit)
+                }
+        } else {
+            val family = gedcom.families.orEmpty().firstOrNull { it.id == link.gedcomId } ?: return emptyList()
+            val local = UnionFields.of(family)
+            val geni = UnionFields.ofSnapshot(raw) ?: return emptyList()
+            threeWay(UnionFields.ofSnapshot(snapshot) ?: return emptyList(), local, geni).conflicts
+                .sortedBy { it.ordinal }.map { FieldConflict(it.name, show(local.value(it)), show(geni.value(it))) }
         }
     }
 
     /**
      * Applies Geni's version to the record except the groups in [keepMine], stores it as the snapshot
      * and plans the job again. Throws if Geni or the snapshot changed meanwhile (the user tries again).
+     * With [reviewed] (the values the user saw), also throws when any shown value differs now, not only the group names.
      */
-    suspend fun resolve(job: UploadJob, keepMine: Set<String>, shown: Set<String>? = null): Unit = mutex.withLock {
+    suspend fun resolve(job: UploadJob, keepMine: Set<String>, shown: Set<String>? = null, reviewed: List<FieldConflict>? = null): Unit = mutex.withLock {
         val (link, raw) = fetch(job)
         if (isGone(link, raw)) {
             check(shown == setOf(GONE)) { CHANGED } // Deleted while another dialog was open: never removed by its Apply
@@ -86,7 +101,7 @@ class ConflictResolver(
         val snapshot = link.snapshot ?: error("no snapshot")
         // The snapshot may have moved during the fetch: never apply Geni's version over a newer resolution
         check(store.link(job.treeId, link.geniId)?.snapshot == snapshot) { CHANGED }
-        host.edit(job.treeId) { gedcom -> apply(gedcom, link, snapshot, raw, keepMine, shown) }
+        host.edit(job.treeId) { gedcom -> apply(gedcom, link, snapshot, raw, keepMine, shown, reviewed) }
         val updatedAt = if (link.geniId.startsWith("profile-")) gson.fromJson(raw, GeniProfile::class.java).updatedAt else link.geniUpdatedAt
         check(store.updateSnapshot(job.treeId, link.geniId, snapshot, raw, updatedAt)) { CHANGED }
         // The tree and the snapshot changed: the job must leave the conflict state even if the screen is closed now
@@ -130,7 +145,9 @@ class ConflictResolver(
     }
 
     /** Throws before changing anything if the conflicts are not the [shown] ones (Geni changed again since the dialog). */
-    private fun apply(gedcom: Gedcom, link: GeniLink, snapshot: String, raw: String, keepMine: Set<String>, shown: Set<String>?) {
+    private fun apply(gedcom: Gedcom, link: GeniLink, snapshot: String, raw: String, keepMine: Set<String>, shown: Set<String>?, reviewed: List<FieldConflict>?) {
+        // The same groups may hold other values than the user saw: only what was reviewed is applied
+        if (reviewed != null) check(fieldConflicts(gedcom, link, snapshot, raw) == reviewed) { CHANGED }
         if (link.geniId.startsWith("profile-")) {
             val person = gedcom.people.orEmpty().firstOrNull { it.id == link.gedcomId } ?: error("the person is no longer in the tree")
             // Local edits outside the conflict stay too, also when Geni only reformatted the same field
@@ -169,11 +186,13 @@ class ConflictResolver(
     private fun localeSplit(a: LocaleName?, b: LocaleName?) =
         a?.given == b?.given && (a?.get(LocaleName.FIRST) != b?.get(LocaleName.FIRST) || a?.get(LocaleName.MIDDLE) != b?.get(LocaleName.MIDDLE))
 
+    private fun LocaleName?.parts() = Pair(this?.get(LocaleName.FIRST), this?.get(LocaleName.MIDDLE))
+
+    private fun app.familygem.geni.map.GivenNameParts?.parts() = Pair(this?.first, this?.middle)
+
     /** A name in another language: title, given name, last name and suffix, then the other fields with their meaning. */
-    private fun showLocale(name: LocaleName, split: Boolean): String {
-        // The same given name split differently: the first and middle names tell the two versions apart
-        val given = if (split) "${name.given} (${name[LocaleName.FIRST] ?: "—"} / ${name[LocaleName.MIDDLE] ?: "—"})" else name.given
-        val full = listOfNotNull(name[LocaleName.TITLE], given, name[LocaleName.LAST], name[LocaleName.SUFFIX]).joinToString(" ")
+    private fun showLocale(name: LocaleName): String {
+        val full = listOfNotNull(name[LocaleName.TITLE], name.given, name[LocaleName.LAST], name[LocaleName.SUFFIX]).joinToString(" ")
         val more = listOfNotNull(
             name[LocaleName.MAIDEN]?.let { "born $it" }, name[LocaleName.DISPLAY]?.let { "display name $it" },
             name[LocaleName.NICKNAMES]?.let { "nicknames $it" }
@@ -182,14 +201,14 @@ class ConflictResolver(
     }
 
     /** A group value as text: parts joined (name parts by spaces), an empty value as a dash. */
-    private fun show(value: Any?, name: Boolean = false, split: Boolean = false): String = when (value) {
+    private fun show(value: Any?, name: Boolean = false): String = when (value) {
         null -> "—"
         is EventFields -> showEvent(value)
-        is LocaleName -> showLocale(value, split)
+        is LocaleName -> showLocale(value)
         is Boolean -> if (value) "deceased" else ""
-        is app.familygem.geni.map.GivenNameParts -> if (split) "(${value.first ?: "—"} / ${value.middle ?: "—"})" else "" // Else the given name shows them
+        is app.familygem.geni.map.GivenNameParts -> "" // The given name shows them
         "" -> "—"
-        is List<*> -> value.map { show(it, split = split) }.filter { it.isNotEmpty() && it != "—" }.joinToString(if (name) " " else "; ").ifEmpty { "—" }
+        is List<*> -> value.map { show(it) }.filter { it.isNotEmpty() && it != "—" }.joinToString(if (name) " " else "; ").ifEmpty { "—" }
         else -> value.toString()
     }
 }
