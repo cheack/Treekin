@@ -90,6 +90,28 @@ internal fun blend(from: Int, to: Int, ratio: Float): Int {
 }
 
 /**
+ * A tile that stands out from [card] and keeps [text] readable on it (at least 4.5:1): a step from the card towards the text while the
+ * text stays readable, else a step away from it. For a portrait tile on a colored card (Home's first upcoming card, the Sync list).
+ */
+fun tileOn(card: Int, text: Int): Int {
+    for (ratio in floatArrayOf(0.25f, 0.2f, 0.15f, 0.1f)) blend(card, text, ratio).let { if (contrast(it, text) >= 4.5) return it }
+    return blend(card, if (luminance(text) > luminance(card)) 0xFF000000.toInt() else 0xFFFFFFFF.toInt(), 0.3f)
+}
+
+/** WCAG relative luminance of an opaque color. */
+internal fun luminance(color: Int): Double {
+    fun linear(c: Int) = (c / 255.0).let { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+    return 0.2126 * linear(color shr 16 and 0xFF) + 0.7152 * linear(color shr 8 and 0xFF) + 0.0722 * linear(color and 0xFF)
+}
+
+/** WCAG contrast ratio of two opaque colors, 1 to 21. */
+internal fun contrast(a: Int, b: Int): Double {
+    val la = luminance(a)
+    val lb = luminance(b)
+    return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
+}
+
+/**
  * A View screen that reads [TreekinPalette.current] when it is built. It cannot follow a change of the wallpaper colors option while it
  * lives, so `GeniAppearance` rebuilds it when it comes back after one; Compose screens follow the option live and need no marker.
  */

@@ -85,7 +85,7 @@ class GeniSyncBacklogActivity : AppCompatActivity(), WallpaperPainted {
         val summary = if (dark) p.primaryContainer else p.primary
         val onSummary = if (dark) p.onPrimaryContainer else p.onPrimary
         return Colors(p.background, p.onBackground, p.onSurfaceVariant, p.primary, p.surface, p.container, summary, onSummary,
-            blend(onSummary, summary, 0.15f), p.warningContainer, p.onWarningContainer, blend(p.warningContainer, p.onWarningContainer, 0.25f), p.onWarningContainer)
+            blend(onSummary, summary, 0.15f), p.warningContainer, p.onWarningContainer, tileOn(p.warningContainer, p.onWarningContainer), p.onWarningContainer)
     }
 
     private lateinit var scroll: ScrollView

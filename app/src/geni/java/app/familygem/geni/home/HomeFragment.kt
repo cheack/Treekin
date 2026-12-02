@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.painterResource
@@ -234,7 +235,7 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
 
     // The first upcoming card is amber: its portrait needs a tile that stands out from it
     private val TreekinColors.tileOnAmber get() = when {
-        !isBrand -> androidx.compose.ui.graphics.lerp(warningContainer, onWarningContainer, 0.25f) // Wallpaper colors: a step towards the card's text
+        !isBrand -> Color(app.familygem.geni.ui.tileOn(warningContainer.toArgb(), onWarningContainer.toArgb())) // Wallpaper colors: readable initials on it
         isDark -> Color(0xFF8A5A00)
         else -> Color(0xFFF2B65A)
     }

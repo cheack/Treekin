@@ -77,6 +77,19 @@ class WallpaperPaletteTest {
         assertSame(false, TreekinPalette.wallpaper(tones, false).isBrand)
     }
 
+    @Test fun portraitTilesOnTheWarningCardKeepTheirInitialsReadable() {
+        for (dark in listOf(false, true)) {
+            val p = TreekinPalette.wallpaper(tones, dark)
+            val tile = tileOn(p.warningContainer, p.onWarningContainer)
+            assertTrue("dark=$dark ${contrast(tile, p.onWarningContainer)}", contrast(tile, p.onWarningContainer) >= 4.5)
+            assertTrue("dark=$dark the tile stands out from the card", tile != p.warningContainer)
+        }
+        // A card whose text is already at the limit: the tile steps away from the text instead
+        val card = 0xFF6B6B6B.toInt()
+        val text = 0xFFFFFFFF.toInt()
+        assertTrue(contrast(tileOn(card, text), text) >= contrast(card, text))
+    }
+
     @Test fun blendIsChannelByChannel() {
         assertEquals(0xFF808080.toInt(), blend(0xFF000000.toInt(), 0xFFFFFFFF.toInt(), 0.5f))
         assertEquals(0xFF102030.toInt(), blend(0xFF102030.toInt(), 0xFFFFFFFF.toInt(), 0f))
