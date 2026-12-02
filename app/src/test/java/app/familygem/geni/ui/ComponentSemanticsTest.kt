@@ -4,6 +4,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,6 +20,7 @@ import app.familygem.geni.ui.components.SyncBadge
 import app.familygem.geni.ui.theme.SyncStatus
 import app.familygem.geni.ui.theme.TreekinTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,6 +74,36 @@ class ComponentSemanticsTest {
         rule.onNodeWithText("See all").assertHeightIsAtLeast(48.dp)
         rule.onNodeWithText("See all").performClick()
         assertEquals(1, clicked)
+    }
+
+    @Test fun headerStacksALongActionUnderAVisibleTitle() {
+        var clicked = 0
+        val action = "2 changes need your choice before the next sync"
+        rule.setContent {
+            TreekinTheme(dark = false, reducedMotion = true) {
+                Box(Modifier.width(200.dp)) { SectionHeader("Recent changes", actionLabel = action, onAction = { clicked++ }) }
+            }
+        }
+        val title = rule.onNodeWithText("Recent changes").assertIsDisplayed().fetchSemanticsNode()
+        val button = rule.onNodeWithText(action).assertIsDisplayed().assertHeightIsAtLeast(48.dp).fetchSemanticsNode()
+        // Stacked: the action starts below the title, and the title keeps its whole width
+        assertTrue("action under the title", button.boundsInRoot.top >= title.boundsInRoot.bottom)
+        // Not squeezed by the action: "Recent changes" fits 200 dp on one line (section style, 24 sp line height)
+        assertTrue("title on one line", title.boundsInRoot.height < with(rule.density) { 30.dp.toPx() })
+        rule.onNodeWithText(action).performClick()
+        assertEquals(1, clicked)
+    }
+
+    @Test fun headerKeepsAShortActionBesideTheTitle() {
+        rule.setContent {
+            TreekinTheme(dark = false, reducedMotion = true) {
+                Box(Modifier.width(390.dp)) { SectionHeader("Family", actionLabel = "See all", onAction = {}) }
+            }
+        }
+        val title = rule.onNodeWithText("Family").fetchSemanticsNode().boundsInRoot
+        val button = rule.onNodeWithText("See all").fetchSemanticsNode().boundsInRoot
+        assertTrue("same line", button.top < title.bottom && button.bottom > title.top)
+        assertTrue("at the end", button.left > title.right)
     }
 
     @Test fun emptyStateOffersNoActionWithoutOne() {
