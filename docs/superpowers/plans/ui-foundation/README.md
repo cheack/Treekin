@@ -29,7 +29,7 @@ Home, People, Profile and Account were built before this stage and each carries 
 
 ## Next
 
-1. Move Home, People, Profile and Account onto `TreekinTheme` and the shared components, one screen per change, each with before/after captures (they must stay pixel-identical until the polish pass).
+1. ~~Move Home, People, Profile and Account onto the theme~~ done (commits 1c20ecb People, 0849fb9 Home, 4998afc Profile, 4323d95 Account). They still size texts one by one (`LegacyTextDefaults`) and draw their own rows; replacing those with `PersonRow`, `SectionHeader` and the type scale belongs to the polish pass, because it changes pixels.
 2. Polish pass: fix the issues below, re-record the goldens, review, commit.
 3. Tokens: get the table in [tokens.md](tokens.md) approved, then freeze it.
 

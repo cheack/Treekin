@@ -31,7 +31,7 @@ and the draft value is listed here for review. Nothing is frozen until someone s
 | Spacing | gaps 2/4/8/12/14, padding 10/14/16 | 4 dp steps, 16 margin, 12 row gap, 24 section gap | 14 appears 45 times: kept as `m14` |
 | Motion | not drawn | 150 ms state, 250 ms navigation | draft value used |
 
-Where the theme keeps a deliberate per-screen difference (Profile dark values above), the screens keep their own palettes until they adopt the theme.
+The values live in `geni/.../ui/TreekinPalette.kt` (plain ARGB ints; the View-based Account screen reads them, `TreekinColors` in `:app` is built from them). The Profile card moved to the shared dark values (at most 7/255 per channel from its old ones); its hero, edit button, sheet and photo-tile colors stay Profile's own. The Account's dark onPrimary `003919` became the shared `00391B`.
 
 ## Dark roles not on the draft
 
