@@ -222,7 +222,6 @@ internal class GeniAccountView(private val activity: AppCompatActivity, private 
         card.addView(divider())
         card.addView(row(null, activity.getString(R.string.geni_account_export), exportNote, trailing = null) { callbacks.onExport() })
         card.addView(divider())
-        card.addView(divider())
         card.addView(row(null, activity.getString(R.string.geni_account_language), languageNote, trailing = null) { callbacks.onLanguage() })
         return card
     }
