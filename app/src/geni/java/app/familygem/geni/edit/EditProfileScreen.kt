@@ -157,7 +157,7 @@ private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent
                 FieldPair({ field(ProfileKey.LAST, R.string.geni_last_name, it) }, { field(ProfileKey.BIRTH_SURNAME, R.string.geni_birth_surname, it) })
                 FieldPair({ field(ProfileKey.TITLE, R.string.geni_name_title, it, noSlash = false) },
                     { field(ProfileKey.SUFFIX, AppR.string.suffix, it, stringResource(R.string.geni_edit_suffix_hint), noSlash = false) })
-                field(ProfileKey.NICKNAMES, R.string.geni_edit_also_known, noSlash = false)
+                field(ProfileKey.NICKNAMES, R.string.geni_also_known_as, noSlash = false)
                 val shown = listOf(draft[ProfileKey.FIRST], draft[ProfileKey.MIDDLE], draft[ProfileKey.LAST]).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
                 field(ProfileKey.DISPLAY, R.string.geni_display_name, placeholder = shown.ifEmpty { null }?.let { stringResource(R.string.geni_edit_display_hint, it) }, noSlash = false)
             }
@@ -345,7 +345,7 @@ private fun LocaleEditor(model: EditProfileViewModel, state: EditState, locale: 
                     listOf(
                         LocaleName.FIRST to R.string.geni_first_name, LocaleName.MIDDLE to R.string.geni_middle_name,
                         LocaleName.LAST to R.string.geni_last_name, LocaleName.MAIDEN to R.string.geni_birth_surname,
-                        LocaleName.SUFFIX to AppR.string.suffix, LocaleName.NICKNAMES to R.string.geni_edit_also_known,
+                        LocaleName.SUFFIX to AppR.string.suffix, LocaleName.NICKNAMES to R.string.geni_also_known_as,
                         LocaleName.TITLE to R.string.geni_name_title, LocaleName.DISPLAY to R.string.geni_display_name
                     ).forEach { (key, label) ->
                         val names = key in setOf(LocaleName.FIRST, LocaleName.MIDDLE, LocaleName.LAST, LocaleName.MAIDEN)

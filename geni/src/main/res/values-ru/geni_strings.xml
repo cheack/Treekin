@@ -306,10 +306,6 @@
     <string name="geni_baptism">Крещение</string>
     <string name="geni_birth_surname">Фамилия при рождении</string>
     <string name="geni_also_known_as">Также известен как</string>
-    <string name="geni_baptism_date">Дата крещения</string>
-    <string name="geni_baptism_place">Место крещения</string>
-    <string name="geni_burial_date">Дата захоронения</string>
-    <string name="geni_burial_place">Место захоронения</string>
     <string name="geni_cause_of_death">Причина смерти</string>
     <string name="geni_about_me">О себе</string>
     <string name="geni_public_profile">Публичный профиль</string>
@@ -338,9 +334,7 @@
     <string name="geni_group_DISPLAY_NAME">Отображаемое имя</string>
     <string name="geni_name_title">Титул</string>
     <string name="geni_group_TITLE">Титул</string>
-    <string name="geni_locales_title">Имена на других языках</string>
     <string name="geni_locales_add">Добавить язык</string>
-    <string name="geni_locale_remove">Удалить</string>
     <string name="geni_locale_name_title">Имя (%1$s)</string>
     <string name="geni_group_locale">Имя: %1$s</string>
     <string name="geni_on_geni">На Geni</string>
@@ -556,7 +550,6 @@
     <string name="geni_edit_title">Редактировать профиль</string>
     <string name="geni_edit_title_of">Редактировать: %1$s</string>
     <string name="geni_edit_name">Имя</string>
-    <string name="geni_edit_also_known">Также известен как</string>
     <string name="geni_edit_display_hint">%1$s (если пусто)</string>
     <string name="geni_edit_suffix_hint">мл., III</string>
     <string name="geni_edit_locales">Имя на других языках</string>
