@@ -490,7 +490,7 @@
     </plurals>
     <string name="geni_account_sync_badge">Ждут решения: %d</string>
     <string name="geni_account_wallpaper">Цвета обоев</string>
-    <string name="geni_account_wallpaper_note">Цвета из обоев на главном экране, в списке людей и в профилях</string>
+    <string name="geni_account_wallpaper_note">Использовать цвета ваших обоев</string>
     <string name="geni_account_photos_note">Добавленные вами фото загружаются</string>
     <string name="geni_account_refresh">Ежедневное обновление</string>
     <string name="geni_account_refresh_note">По Wi-Fi, раз в день</string>
