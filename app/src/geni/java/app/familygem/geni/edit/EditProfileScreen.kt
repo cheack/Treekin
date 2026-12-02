@@ -92,6 +92,8 @@ internal fun EditProfileScreen(model: EditProfileViewModel, title: String, actio
     val c = TreekinTheme.colors
     // Another row while an event is open beside the form: the open one is applied first, and stays open with its errors if it cannot be
     val openEvent = { tag: String -> if (model.state?.event == null || actions.applyEvent()) model.openEvent(tag) }
+    // The same for a language: the event open beside the form goes into the draft before the language editor replaces it
+    val openLocale = { code: String? -> if (model.state?.event == null || actions.applyEvent()) model.openLocale(code) }
     BoxWithConstraints(Modifier.fillMaxSize().background(c.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
         val wide = maxWidth >= 840.dp
         val locale = state.locale
@@ -110,7 +112,7 @@ internal fun EditProfileScreen(model: EditProfileViewModel, title: String, actio
                 EditHeader(title, EditIcons.close, stringResource(R.string.geni_edit_close), actions::close,
                     stringResource(AppR.string.save), actions::save, height = 80.dp, modifier = Modifier.padding(horizontal = 12.dp))
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Box(Modifier.weight(1f).fillMaxHeight()) { ProfileForm(model, state, openEvent, selected = event?.tag, gutter = 0.dp) }
+                    Box(Modifier.weight(1f).fillMaxHeight()) { ProfileForm(model, state, openEvent, openLocale, selected = event?.tag, gutter = 0.dp) }
                     if (event != null) Column(
                         Modifier.width(476.dp).fillMaxHeight().verticalScroll(rememberScrollState())
                             .padding(bottom = 24.dp)
@@ -122,7 +124,7 @@ internal fun EditProfileScreen(model: EditProfileViewModel, title: String, actio
             else -> Column(Modifier.fillMaxSize()) {
                 EditHeader(stringResource(R.string.geni_edit_title), EditIcons.close, stringResource(R.string.geni_edit_close), actions::close,
                     stringResource(AppR.string.save), actions::save)
-                ProfileForm(model, state, openEvent, selected = null)
+                ProfileForm(model, state, openEvent, openLocale, selected = null)
             }
         }
         if (state.pickingLocale) LocalePicker(state.draft, state.locale?.code, model::chooseLocale) { model.update { it.copy(pickingLocale = false) } }
@@ -130,7 +132,7 @@ internal fun EditProfileScreen(model: EditProfileViewModel, title: String, actio
 }
 
 @Composable
-private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent: (String) -> Unit, selected: String?, gutter: androidx.compose.ui.unit.Dp = EditDimens.gutter) {
+private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent: (String) -> Unit, openLocale: (String?) -> Unit, selected: String?, gutter: androidx.compose.ui.unit.Dp = EditDimens.gutter) {
     val draft = state.draft
     val c = TreekinTheme.colors
     val t = TreekinTheme.typography
@@ -169,11 +171,11 @@ private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent
                 val parts = locale.name()
                 val full = listOf(LocaleName.FIRST, LocaleName.MIDDLE, LocaleName.LAST).mapNotNull { parts[it] }.joinToString(" ")
                     .ifEmpty { parts[LocaleName.DISPLAY] ?: stringResource(R.string.geni_edit_locale_empty) }
-                EditRow(full, name, { model.openLocale(locale.code) }, leading = { CodeBadge(localeBadge(locale.code)) }, tag = "locale:${locale.code}")
+                EditRow(full, name, { openLocale(locale.code) }, leading = { CodeBadge(localeBadge(locale.code)) }, tag = "locale:${locale.code}")
             }
             if (draft.locales.isNotEmpty()) Divider()
             Spacer(Modifier.height(4.dp))
-            EditTextAction(stringResource(R.string.geni_locales_add), EditIcons.plus, { model.openLocale(null) }, Modifier.testTag("locale:add"))
+            EditTextAction(stringResource(R.string.geni_locales_add), EditIcons.plus, { openLocale(null) }, Modifier.testTag("locale:add"))
         }
         EditCard(stringResource(R.string.geni_edit_sex)) { SexChoice(draft.sex) { sex -> model.updateDraft { it.copy(sex = sex) } } }
         LifeEvents(model, draft, errors, selected, openEvent)
@@ -269,7 +271,7 @@ private fun LifeEvents(model: EditProfileViewModel, draft: ProfileDraft, errors:
                 error = when (error) { is ProfileError.Date -> notSupported; null -> null; else -> wrong })
             if (tag == ProfileDraft.DEATH) {
                 Divider()
-                EditField(stringResource(R.string.geni_cause_of_death), event.cause, { cause -> model.updateDraft { it.withEvent(it.event(tag).copy(cause = cause)) } },
+                EditField(stringResource(R.string.geni_cause_of_death), (model.shownEvent(tag) ?: event).cause, { cause -> model.editEvent(tag) { it.copy(cause = cause) } },
                     Modifier.padding(vertical = 10.dp), tag = "field:cause", capitalization = KeyboardCapitalization.Sentences)
             }
         }

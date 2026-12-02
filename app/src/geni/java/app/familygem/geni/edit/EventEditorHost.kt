@@ -100,7 +100,9 @@ object EventEditorHost {
         holder.back = object : OnBackPressedCallback(false) {
             override fun handleOnBackPressed() = show(activity, model, holder)
         }
-        activity.onBackPressedDispatcher.addCallback(activity, holder.back)
+        // Registered after DetailActivity's own callback (added at the end of its onCreate, after this first format): the last one added runs
+        // first, so Back from "All details" brings the editor back before the activity steps the event out of Memory
+        root.post { if (!activity.isDestroyed) activity.onBackPressedDispatcher.addCallback(activity, holder.back) }
         val family = Memory.getLeaderObject() is Family
         ScreenHost.setContent(view) {
             CompositionLocalProvider(LocalContentColor provides TreekinTheme.colors.onBackground) {
@@ -143,9 +145,9 @@ object EventEditorHost {
         holder.back.isEnabled = false
         holder.view.visibility = View.VISIBLE
         holder.content?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        // The details may have changed the fact: the editor starts again from it
+        // The details may have changed the fact: the editor takes it again, with the user's pending edits over it
         val event = Memory.getLastObject() as? EventFact
-        if (event != null) model.draft = draftOf(activity, event)
+        if (event != null) model.draft = model.draft?.rebasedOn(draftOf(activity, event)) ?: draftOf(activity, event)
         model.errors = emptySet()
     }
 

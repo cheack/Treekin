@@ -37,7 +37,8 @@ class EditProfileViewModel(private val handle: SavedStateHandle) : ViewModel() {
     var saving = false
 
     init {
-        handle.setSavedStateProvider(KEY) { Bundle().apply { state?.let { putString(KEY, gson.toJson(it)) } } }
+        // The errors of the last Save are not kept: they are found again by the next Save (and their sealed type does not survive JSON)
+        handle.setSavedStateProvider(KEY) { Bundle().apply { state?.let { putString(KEY, gson.toJson(it.copy(errors = emptyList()))) } } }
     }
 
     private fun restore(): EditState? = handle.get<Bundle>(KEY)?.getString(KEY)?.let {
@@ -77,6 +78,18 @@ class EditProfileViewModel(private val handle: SavedStateHandle) : ViewModel() {
     fun removeLocale() = update { s ->
         s.copy(draft = s.draft.copy(locales = s.draft.locales.filter { it.code != s.localeOriginal }), locale = null, localeOriginal = null)
     }
+
+    /**
+     * Changes the event [tag] where the user sees it: in the event editor while that event is open (beside the form on a wide window, so
+     * the cause of death typed in the form and the editor's copy cannot overwrite each other), else in the draft.
+     */
+    fun editEvent(tag: String, change: (EventDraft) -> EventDraft) = update { s ->
+        if (s.event?.tag == tag) s.copy(event = change(s.event))
+        else s.copy(draft = s.draft.withEvent(change(s.draft.event(tag))), errors = emptyList())
+    }
+
+    /** The event [tag] as the user sees it: the open editor's copy, else the draft's. */
+    fun shownEvent(tag: String): EventDraft? = state?.let { s -> s.event?.takeIf { it.tag == tag } ?: s.draft.event(tag) }
 
     fun openEvent(tag: String) = update { it.copy(event = it.draft.event(tag), eventErrors = emptySet(), locale = null) }
 

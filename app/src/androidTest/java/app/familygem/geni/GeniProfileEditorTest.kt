@@ -928,4 +928,33 @@ class GeniProfileEditorTest {
         assertEquals("Engineer", occupation.value)
         assertEquals("Pit 5", occupation.place)
     }
+
+    @Test
+    fun doneWorksAfterAllDetailsAndBackAndKeepsThePendingEdit() {
+        GeniTrees.add(treeId)
+        val person = placedPerson()
+        val birth = person.birth()
+        openEvent(person, birth).use {
+            form.type("place:city", "Omsk")
+            form.tapText(string(app.familygem.geni.R.string.geni_edit_all_details))
+            displayed(allOf(withId(R.id.event_title), withText(string(app.familygem.geni.R.string.geni_city))))
+            androidx.test.espresso.Espresso.pressBack() // Back to the editor, not out of the event
+            form.assertText("place:city", "Omsk")
+            form.action()
+        }
+        assertEquals(kazan.with("city", "Omsk"), GeniMapper.getLocation(birth))
+    }
+
+    @Test
+    fun aPersonGoneWhileEditingIsNotSavedAsSomeoneNew() {
+        GeniTrees.add(treeId)
+        val person = geniPerson()
+        openEditor(person).use {
+            form.type("field:occupation", "Driver")
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { Global.gc.people.remove(person); Global.gc.createIndexes() } // Deleted meanwhile
+            form.action()
+        }
+        assertTrue(Global.gc.people.isEmpty())
+        assertEquals("Miner", person.eventsFacts.single { it.tag == "OCCU" }.value)
+    }
 }

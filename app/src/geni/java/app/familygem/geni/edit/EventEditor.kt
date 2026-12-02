@@ -267,7 +267,8 @@ private fun PlaceCard(draft: EventDraft, errors: Set<EventError>, onChange: (Eve
     @Composable
     fun field(key: String, label: Int, modifier: Modifier = Modifier, placeholder: String? = null, error: String? = null, number: Boolean = false) =
         EditField(stringResource(label), draft.part(key), { set(key, it) }, modifier, tag = "place:$key", placeholder = placeholder,
-            error = error, keyboard = if (number) KeyboardType.Decimal else KeyboardType.Text)
+            // Text, not Decimal: Compose has no signed number keyboard, and a decimal one may have no minus for southern or western coordinates
+            error = error, keyboard = if (number) KeyboardType.Ascii else KeyboardType.Text)
     val placeError = when {
         EventError.VERSION_NOT_LOADED in errors -> stringResource(R.string.geni_version_not_loaded)
         EventError.COORDINATES_NEED_PLACE in errors -> stringResource(R.string.geni_coordinates_need_place)
