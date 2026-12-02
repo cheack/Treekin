@@ -131,9 +131,13 @@ class GeniAccountPage(
         view.applyBottomInset(bottom)
     }
 
-    /** Starts the watches of the sync summary, the profile count and (with [recovery]) the queue; the host calls it when it resumes. */
+    /**
+     * Starts the watches of the sync summary, the profile count and (with [recovery]) the queue; the host calls it when the page becomes
+     * visible. Calling it again while they run only refreshes the settings.
+     */
     fun resume() {
         bindSettings()
+        if (watches.isNotEmpty()) return
         watches = listOf(
             scope.launch { AccountBacklog.summary(activity.applicationContext).collect { summary = it; view.bindSync(it) } },
             scope.launch {
