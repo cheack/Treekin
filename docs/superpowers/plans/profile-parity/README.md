@@ -20,7 +20,7 @@ Data and behaviour:
 - A launch with `Extra.PAGE` (a tap on a relative in the Relatives page) shows the old pages without the card. "See all" uncovers the page; Back brings the card again.
 
 Intentional differences:
-- Font: Roboto Flex, bundled as a variable font (opsz stays at its default 14, the browser would set it to the text size). Before Android 8 every weight draws as regular.
+- Font: Roboto Flex, bundled as a variable font (opsz stays at its default 14, the browser would set it to the text size). Before Android 8 the system font is used.
 - Status bar and navigation bar are real; the hero extends under the status bar.
 - Real data: the fixture's birth is a range, so the hero says "about 1938 – before 1990" where the artboard says "about 1938 – 1990"; Managers shows a count, not names (the snapshot holds profile references).
 - Role under a relative: "Daughter – Adopted" (the app's localized role and lineage) instead of "Adopted daughter".
