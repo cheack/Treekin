@@ -11,7 +11,7 @@ Home, People, Profile and Account were built before this stage and each carries 
 - `TreekinTheme(dark, wallpaperColors, reducedMotion)`, `TreekinTheme.colors/typography/spacing/shapes/motion`, Material 3 scheme from the same tokens.
   `TreekinPreferredTheme` reads the stored appearance: `geni_light` Light, `geni_dark` Dark, `original` System, missing or unknown Light.
   `GeniSettings.wallpaperColors` (default off) enables Android 12+ wallpaper colors; the switch is in Account under Appearance (Android 12+ only); fixtures force brand colors.
-  Checked on the emulator (API 36): on and off both ways, Home, People and the Profile card follow at once (the main screen is rebuilt when it comes back); the toolbar, status bar, Account and the Profile hero and family tiles keep the brand colors, as chosen.
+  Checked on the emulator (API 36): on and off both ways, Home, People and the Profile card follow at once (the screens recompose in place: no activity is rebuilt, so Tree keeps its position); the toolbar, status bar, Account and the Profile hero and family tiles keep the brand colors, as chosen.
 - `ScreenHost.setContent` (lifecycle disposal, background behind the inset padding, optional theme) and `ScreenHost.insets` (system bars once, keyboard flag). People uses it with `themed = false`.
 - Components: `PersonRow`, `PersonRowsCard`, `PersonCard`, `FactRow`, `FactDivider`, `SectionHeader`, `PhotoTile`, `SyncBadge`, `EmptyState`, `Portrait`.
 - Tests: Roborazzi + Robolectric (SDK 35, 390 dp x 320 dpi): component gallery, a People fixture of the shared components and the production `PeopleScreen` inside `ScreenHost` with fixture people, each in light, dark, 200% text and RTL (12 images; the 200% gallery has a taller canvas so its empty and loading states are in the image);
@@ -59,6 +59,7 @@ Commits 766eec0 `SectionHeader` icon action and note, `MainPhoto`; f43c53b Peopl
 - Profile: every section starts with a `SectionHeader` ("See all", or the "Edit on Geni" note); Life and On Geni are `FactRow`s (new `strong` option for Life) with `FactDivider`s; hero, buttons, chips, family cards and the More sheet from the type scale; the host gives the text color as the content color.
 - Visible differences, all intended: rows 72 dp; the Conflict badge has its icon; search text 16 sp (was 17); sections 24 dp apart; Profile hero name 34 sp (was 26); the age on an upcoming card 22 sp (was 28) so a two-line date still fits; fact values 16 sp and dividers in the outline color; the Arabic place line no longer makes its row taller; "See all" now centred on its title (gallery goldens).
 - Checked on the emulator (API 36, 390 dp): Home at font scale 1.0 and 2.0, Home, People and Profile in light and dark, the Profile More sheet. People goldens re-recorded and reviewed (light, dark, RTL, 200%).
+- Review follow-ups: Home's recent changes show whole names and events (`PersonRow` takes a `lines` limit, 2 by default); `SectionHeader` puts its action under the title when both do not fit (Home's sync status at large text); wallpaper colors follow live (`rememberWallpaperColors`), so changing them restarts no screen.
 - Left as before: at 2.0 the fixed-size upcoming cards on Home cut off the age; Profile keeps its own hero, buttons, chip colors and family tiles (`ProfileColors`).
 
 ## Checked
