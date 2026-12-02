@@ -59,7 +59,7 @@ class PeopleProductionScreenshotTest {
             person("I2", "Ivan /Petrov/", "12 MAR 1960", "2020", "Moscow"),
             person("I3", "Mary Ann /Petrova/", "1965", null, null),
             person("I4", "Nikolai /Petrov/", "1935", "2001", "Tula"),
-            person("I5", "Yosef יוסף /Al-Qasim القاسم/", "1975", null, "Haifa"),
+            person("I5", "Yosef יוסף /Al-Qasim القاسم/", "1975", null, "حيفا"),
             person("I6", "Maria Alexandra Konstantinovna /von Hohenzollern-Sigmaringen-Wolkonskaya/", "1890", "1962", "Saint Petersburg"),
             Person().apply { id = "I7" }
         )

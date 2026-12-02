@@ -25,6 +25,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import app.familygem.geni.home.MainNavigationBar
 import app.familygem.geni.home.MainTab
+import app.familygem.geni.people.LifeLine
+import app.familygem.geni.people.PeopleEntries
 import app.familygem.geni.ui.components.PersonRow
 import app.familygem.geni.ui.components.PersonRowsCard
 import app.familygem.geni.ui.theme.SyncStatus
@@ -37,8 +39,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * One People screen built from the shared components with local fixture data: a long mixed-script name, a person without a portrait
- * and a conflict badge. The canvas is a 390 x 844 dp phone, as the People artboard.
+ * One People screen built from the shared components with local fixture data: a long mixed-script name, a person without a portrait,
+ * a conflict badge and an Arabic place; the second lines go through the production formatting. The canvas is a 390 x 844 dp phone, as the People artboard.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -52,6 +54,10 @@ class PeopleScreenshotTest {
     @Test fun largeText() = rule.shoot("people", Look.LARGE_TEXT) { PeopleFixture() }
     @Test fun rtl() = rule.shoot("people", Look.RTL) { PeopleFixture() }
 }
+
+/** A row's second line, written by the production People formatting (bidi isolates included). */
+private fun details(birth: String?, death: String?, place: String?) =
+    PeopleEntries.details(LifeLine(birth, death, place), { "born $it" }, { "died $it" })
 
 @Composable
 internal fun PeopleFixture() {
@@ -82,12 +88,12 @@ internal fun PeopleFixture() {
                 }
             }
             PersonRowsCard {
-                PersonRow("Fyodor Petrov", "I1", details = "1905 – 1972? · Tula", onClick = {})
-                PersonRow("Ivan Petrov", "I2", details = "1960 – 2020 · Moscow", onClick = {})
-                PersonRow("Mary Ann Petrova", "I3", details = "born 1965", sync = SyncStatus.WAITING, onClick = {})
-                PersonRow("Nikolai Petrov", "I4", details = "1935 – 2001 · Tula", sync = SyncStatus.CONFLICT, onClick = {})
-                PersonRow("Yosef יוסף Al-Qasim القاسم", "I6", details = "born 1975 · Haifa", onClick = {})
-                PersonRow("Maria Alexandra Konstantinovna von Hohenzollern-Sigmaringen-Wolkonskaya", "I7", details = "1890 – 1962 · Saint Petersburg", onClick = {})
+                PersonRow("Fyodor Petrov", "I1", details = details("1905", "1972?", "Tula"), onClick = {})
+                PersonRow("Ivan Petrov", "I2", details = details("1960", "2020", "Moscow"), onClick = {})
+                PersonRow("Mary Ann Petrova", "I3", details = details("1965", null, null), sync = SyncStatus.WAITING, onClick = {})
+                PersonRow("Nikolai Petrov", "I4", details = details("1935", "2001", "Tula"), sync = SyncStatus.CONFLICT, onClick = {})
+                PersonRow("Yosef יוסף Al-Qasim القاسم", "I6", details = details("1975", null, "حيفا"), onClick = {})
+                PersonRow("Maria Alexandra Konstantinovna von Hohenzollern-Sigmaringen-Wolkonskaya", "I7", details = details("1890", "1962", "Saint Petersburg"), onClick = {})
                 PersonRow("", "I8", details = "no name, no portrait", onClick = {})
             }
         }

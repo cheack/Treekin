@@ -330,13 +330,7 @@ private fun PersonRow(c: TreekinColors, entry: PersonEntry, order: PeopleOrder?,
     var menu by remember { mutableStateOf(false) }
     val name = U.properName(person)
     val life = remember(entry) { PeopleEntries.lifeLine(person) }
-    val dates = when {
-        life.birth != null && life.death != null -> life.birth + " – " + life.death
-        life.birth != null -> stringResource(GR.string.geni_people_born_year, life.birth)
-        life.death != null -> stringResource(GR.string.geni_people_died_year, life.death)
-        else -> null
-    }
-    val details = listOfNotNull(dates, life.place).joinToString(" · ")
+    val details = PeopleEntries.details(life, { context.getString(GR.string.geni_people_born_year, it) }, { context.getString(GR.string.geni_people_died_year, it) })
     // What the chosen sort adds to a row
     val sortValue = when (order?.key) {
         SortKey.ID -> person.id

@@ -71,6 +71,28 @@ object PeopleEntries {
     }
 
     /** The birth, the death and the place of the person's life; a date keeps its GEDCOM qualifier ("1972?", "←1960", "1850~1860"). */
+    /**
+     * The secondary line of a row: dates, then place ("1905 – 1972? · Tula", "born 1965"). Each part is a bidi isolate, so in a right-to-left
+     * row the years keep their order and "?" stays on its year: the range and the years are left-to-right isolates, the "born"/"died" labels
+     * ([born], [died] take the isolated year) and the place take the direction of their own first letter.
+     */
+    fun details(life: LifeLine, born: (String) -> String, died: (String) -> String): String {
+        fun ltr(text: String) = "$LRI$text$PDI"
+        fun own(text: String) = "$FSI$text$PDI"
+        val dates = when {
+            life.birth != null && life.death != null -> ltr(life.birth + " – " + life.death)
+            life.birth != null -> own(born(ltr(life.birth)))
+            life.death != null -> own(died(ltr(life.death)))
+            else -> null
+        }
+        return listOfNotNull(dates, life.place?.let(::own)).joinToString(" · ")
+    }
+
+    /** Unicode bidi controls: left-to-right isolate, first-strong isolate, pop directional isolate. */
+    private const val LRI = '⁦'
+    private const val FSI = '⁨'
+    private const val PDI = '⁩'
+
     fun lifeLine(person: Person): LifeLine {
         fun year(date: String?): String? {
             if (date.isNullOrBlank()) return null

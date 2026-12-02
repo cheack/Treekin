@@ -124,4 +124,21 @@ class PeopleModelTest {
         assertEquals(true, PeopleSearch.idsAreNumeric(listOf("I1", "P22")))
         assertEquals(false, PeopleSearch.idsAreNumeric(listOf("I1", "ABC")))
     }
+
+    private fun details(birth: String?, death: String?, place: String?) =
+        PeopleEntries.details(LifeLine(birth, death, place), { "born $it" }, { "died $it" })
+
+    @Test
+    fun detailsIsolateDatesAndPlaces() {
+        val lri = '\u2066'; val fsi = '\u2068'; val pdi = '\u2069'
+        // A range is one left-to-right run: in a right-to-left row it still reads 1905 – 1972 with "?" on 1972
+        assertEquals("${lri}1905 – 1972?$pdi · ${fsi}Tula$pdi", details("1905", "1972?", "Tula"))
+        // A single date: the label keeps its own direction, the year inside it is left-to-right
+        assertEquals("${fsi}born ${lri}1965$pdi$pdi", details("1965", null, null))
+        assertEquals("${fsi}died ${lri}2001?$pdi$pdi", details(null, "2001?", null))
+        // An Arabic place takes its own direction
+        assertEquals("${fsi}born ${lri}1975$pdi$pdi · ${fsi}حيفا$pdi", details("1975", null, "حيفا"))
+        assertEquals("${fsi}Tula$pdi", details(null, null, "Tula"))
+        assertEquals("", details(null, null, null))
+    }
 }
