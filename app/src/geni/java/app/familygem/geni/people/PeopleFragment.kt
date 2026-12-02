@@ -25,7 +25,6 @@ import app.familygem.geni.GeniGlue
 import app.familygem.geni.home.HomeFragment
 import app.familygem.geni.home.MainTab
 import app.familygem.geni.ui.ScreenHost
-import app.familygem.geni.ui.theme.LegacyTextDefaults
 import app.familygem.geni.sync.JobKind
 import app.familygem.geni.sync.QueueStatus
 import app.familygem.geni.ui.GeniLoginActivity
@@ -82,9 +81,7 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
         val composeView = view.findViewById<ComposeView>(R.id.geni_people_content)
         // The host disposes the view with the fragment's view, sets the background behind the inset padding and pads for the system bars
         ScreenHost.setContent(composeView) {
-            LegacyTextDefaults {
-                PeopleScreen(entries, syncStates, idsNumeric, Global.settings.expert, focusSearch, { focusSearch = false }, keyboardOpen, this)
-            }
+            PeopleScreen(entries, syncStates, idsNumeric, Global.settings.expert, focusSearch, { focusSearch = false }, keyboardOpen, this)
         }
         // Side margins live in the list, so the bottom bar spans the full width; the keyboard hides the bar
         interfacer = ScreenHost.insets(composeView) { keyboardOpen = it }

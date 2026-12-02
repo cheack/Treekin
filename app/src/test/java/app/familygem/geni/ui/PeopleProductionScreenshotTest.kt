@@ -17,7 +17,6 @@ import app.familygem.geni.home.MainTab
 import app.familygem.geni.people.PeopleActions
 import app.familygem.geni.people.PeopleEntries
 import app.familygem.geni.people.PeopleScreen
-import app.familygem.geni.ui.theme.LegacyTextDefaults
 import app.familygem.geni.people.PersonSync
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.folg.gedcom.model.EventFact
@@ -35,7 +34,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The real People screen (`PeopleScreen` in `PeopleTheme`) inside `ScreenHost` and its inset handling, with fixture people, so a change to the
+ * The real People screen (`PeopleScreen`) inside `ScreenHost` and its inset handling, with fixture people, so a change to the
  * production screen or the host shows up here and not only in the component fixture. A bottom inset of 48 px stands for the navigation bar.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -87,7 +86,7 @@ class PeopleProductionScreenshotTest {
             activity.setContentView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             GeniSettings.setAppearance(activity, if (look.dark) AppearanceMode.GENI_DARK else AppearanceMode.GENI_LIGHT) // The host reads the stored appearance
             app.familygem.geni.ui.ScreenHost.setContent(view) {
-                LegacyTextDefaults { PeopleScreen(entries, mapOf("I3" to PersonSync.WAITING, "I4" to PersonSync.CONFLICT), true, false, false, {}, false, actions) }
+                PeopleScreen(entries, mapOf("I3" to PersonSync.WAITING, "I4" to PersonSync.CONFLICT), true, false, false, {}, false, actions)
             }
             app.familygem.geni.ui.ScreenHost.insets(view) {}(Insets.of(0, 0, 0, 48))
         }

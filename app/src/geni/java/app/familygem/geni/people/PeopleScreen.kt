@@ -1,11 +1,8 @@
 package app.familygem.geni.people
 
-import android.widget.ImageView
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,14 +10,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -34,7 +29,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -42,31 +36,25 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
@@ -74,27 +62,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import app.familygem.R
 import app.familygem.U
 import app.familygem.geni.home.MainNavigationBar
 import app.familygem.geni.home.MainTab
-import app.familygem.geni.ui.initialsOf
+import app.familygem.geni.ui.MainPhoto
+import app.familygem.geni.ui.components.PersonRow as SharedPersonRow
+import app.familygem.geni.ui.theme.SyncStatus
 import app.familygem.geni.ui.theme.TreekinColors
 import app.familygem.geni.ui.theme.TreekinTheme
-import app.familygem.util.FileUtil
-import com.bumptech.glide.Glide
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -175,8 +157,8 @@ internal fun PeopleScreen(
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 96.dp)) {
                 item {
-                    Text(stringResource(GR.string.geni_home_nav_people), color = c.onBackground, fontSize = 34.sp, lineHeight = 1.2.em,
-                        letterSpacing = (-0.5).sp, fontWeight = FontWeight(750), modifier = Modifier.semantics { heading() })
+                    Text(stringResource(GR.string.geni_home_nav_people), color = c.onBackground, style = TreekinTheme.typography.display,
+                        modifier = Modifier.semantics { heading() })
                 }
                 item {
                     SearchField(c, filter.query, focusRequester, { filter = filter.copy(query = it) })
@@ -274,13 +256,13 @@ private fun SearchField(c: TreekinColors, query: String, focusRequester: FocusRe
             .padding(horizontal = 18.dp)) {
         Icon(Icons.Default.Search, null, tint = c.onSurfaceVariant)
         BasicTextField(value = query, onValueChange = onChange, singleLine = true,
-            textStyle = TextStyle(fontSize = 17.sp, color = c.onBackground), cursorBrush = SolidColor(c.primary),
+            textStyle = TreekinTheme.typography.body.copy(color = c.onBackground), cursorBrush = SolidColor(c.primary),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); keyboard?.hide() }),
             modifier = Modifier.weight(1f).heightIn(min = 44.dp).focusRequester(focusRequester).semantics { contentDescription = hint },
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) Text(hint, color = c.onSurfaceVariant, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (query.isEmpty()) Text(hint, color = c.onSurfaceVariant, style = TreekinTheme.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()
                 }
             })
@@ -303,7 +285,7 @@ private fun Chip(c: TreekinColors, text: String, selected: Boolean, icon: androi
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier.padding(start = 14.dp, end = if (onClear != null) 4.dp else 14.dp)) {
         if (icon != null) Icon(icon, null, tint = if (selected) c.onPrimaryContainer else c.onBackground, modifier = Modifier.size(18.dp))
-        Text(text, fontSize = 14.sp, fontWeight = if (selected) FontWeight(650) else FontWeight.Normal,
+        Text(text, style = if (selected) TreekinTheme.typography.supportingStrong else TreekinTheme.typography.supporting,
             color = if (selected) c.onPrimaryContainer else c.onBackground, modifier = Modifier.padding(vertical = 8.dp))
         if (onClear != null) Box(contentAlignment = Alignment.Center, modifier = Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onClear)) {
             Icon(Icons.Default.Close, stringResource(GR.string.geni_people_clear_filter, clearLabel), tint = c.onPrimaryContainer, modifier = Modifier.size(18.dp))
@@ -316,19 +298,18 @@ private fun Message(c: TreekinColors, title: String, hint: String?, loading: Boo
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp)) {
         if (loading) CircularProgressIndicator(color = c.primary, modifier = Modifier.size(32.dp))
-        Text(title, color = c.onBackground, fontSize = 16.sp, fontWeight = FontWeight(650))
-        if (hint != null) Text(hint, color = c.onSurfaceVariant, fontSize = 14.sp)
+        Text(title, color = c.onBackground, style = TreekinTheme.typography.bodyStrong)
+        if (hint != null) Text(hint, color = c.onSurfaceVariant, style = TreekinTheme.typography.supporting)
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/** A person of the list: the shared [app.familygem.geni.ui.components.PersonRow] on its slice of the list card, with the long-press menu. */
 @Composable
 private fun PersonRow(c: TreekinColors, entry: PersonEntry, order: PeopleOrder?, sync: PersonSync?, actions: PeopleActions, expert: Boolean,
                       shape: Shape, first: Boolean, last: Boolean) {
     val person = entry.person
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
-    val name = U.properName(person)
     val life = remember(entry) { PeopleEntries.lifeLine(person) }
     val details = PeopleEntries.details(life, { context.getString(GR.string.geni_people_born_year, it) }, { context.getString(GR.string.geni_people_died_year, it) })
     // What the chosen sort adds to a row
@@ -340,36 +321,14 @@ private fun PersonRow(c: TreekinColors, entry: PersonEntry, order: PeopleOrder?,
         else -> null
     }
     Box(modifier = Modifier.fillMaxWidth().background(c.surface, shape).padding(start = 8.dp, end = 8.dp, top = if (first) 10.dp else 2.dp, bottom = if (last) 10.dp else 2.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(20.dp))
-                .combinedClickable(onLongClickLabel = stringResource(R.string.modify), onLongClick = { menu = true }, onClick = { actions.open(person) })
-                .padding(10.dp)) {
-            Avatar(c, person, 48.dp)
-            // Large text leaves the name no room beside the marks: they go under the name
-            val stacked = LocalDensity.current.fontScale > 1.3f
-            val marks = @Composable {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (sortValue != null) Text(sortValue, color = c.onSurfaceVariant, fontSize = 12.sp)
-                    when (sync) {
-                        PersonSync.WAITING -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Default.Refresh, null, tint = c.onSurfaceVariant, modifier = Modifier.size(14.dp))
-                            Text(stringResource(GR.string.geni_backlog_waiting), color = c.onSurfaceVariant, fontSize = 12.sp)
-                        }
-                        PersonSync.CONFLICT -> Badge(c, stringResource(GR.string.geni_people_conflict))
-                        PersonSync.FAILED -> Badge(c, stringResource(GR.string.geni_backlog_failed))
-                        null -> {}
-                    }
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                // Two lines keep the rows even at normal size; large text needs every line it takes, or most names end in "…"
-                val lines = if (stacked) Int.MAX_VALUE else 2
-                Text(name, color = c.onBackground, fontSize = 16.sp, fontWeight = FontWeight(650), maxLines = lines, overflow = TextOverflow.Ellipsis)
-                if (details.isNotEmpty()) Text(details, color = c.onSurfaceVariant, fontSize = 14.sp, maxLines = lines, overflow = TextOverflow.Ellipsis)
-                if (stacked && (sortValue != null || sync != null)) Box(modifier = Modifier.padding(top = 4.dp)) { marks() }
-            }
-            if (!stacked) marks()
-        }
+        SharedPersonRow(U.properName(person), person.id, details = details, trailing = sortValue, photo = { MainPhoto(person) },
+            sync = when (sync) {
+                PersonSync.WAITING -> SyncStatus.WAITING
+                PersonSync.CONFLICT -> SyncStatus.CONFLICT
+                PersonSync.FAILED -> SyncStatus.FAILED
+                null -> null
+            },
+            onClick = { actions.open(person) }, onLongClick = { menu = true }, longClickLabel = stringResource(R.string.modify))
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surface) {
             val families = remember(menu) { if (menu) actions.familyLabels(person) else arrayOfNulls(2) }
             @Composable
@@ -381,39 +340,6 @@ private fun PersonRow(c: TreekinColors, entry: PersonEntry, order: PeopleOrder?,
             if (expert) entryItem(stringResource(R.string.edit_id)) { actions.editId(person) }
             entryItem(stringResource(R.string.delete)) { actions.delete(person) }
         }
-    }
-}
-
-@Composable
-private fun Badge(c: TreekinColors, text: String) {
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.heightIn(min = 24.dp).clip(RoundedCornerShape(12.dp)).background(c.warningContainer).padding(horizontal = 8.dp)) {
-        Text(text, color = c.onWarningContainer, fontSize = 12.sp, fontWeight = FontWeight(650))
-    }
-}
-
-/** The person's main photo over a tile with their initials, which shows when there is no photo. */
-@Composable
-private fun Avatar(c: TreekinColors, person: Person, size: Dp) {
-    val name = U.properName(person)
-    Box(modifier = Modifier.size(size).clip(CircleShape).background(c.portraits[person.id.hashCode().mod(c.portraits.size)]), contentAlignment = Alignment.Center) {
-        val initials = initialsOf(name)
-        if (initials != null) Text(initials, color = c.portraitText, fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        else Icon(Icons.Default.Person, null, tint = c.portraitText, modifier = Modifier.size(size * 0.6f))
-        val shown = remember { arrayOf<String?>(null) } // What the image shows: sync changes recompose rows, a photo must not flicker for that
-        AndroidView(modifier = Modifier.fillMaxSize(), factory = { context ->
-            ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO }
-        }, update = { image ->
-            val key = person.id + "|" + FileUtil.selectMainMedia(person)?.media?.file
-            if (key != shown[0]) {
-                shown[0] = key
-                // A recycled view may still be loading another person's photo, or running the fallback of a failed load
-                (image.getTag(R.id.tag_job) as? Job)?.cancel()
-                image.setTag(R.id.tag_job, null)
-                Glide.with(image).clear(image)
-                image.setImageDrawable(null)
-                FileUtil.showMainMedia(person, image)
-            }
-        })
     }
 }
 
