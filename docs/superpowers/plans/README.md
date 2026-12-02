@@ -314,7 +314,7 @@ Roadmap: [2026-11-26-modern-ui-roadmap.md](2026-11-26-modern-ui-roadmap.md). Kee
 - [ ] 4. Edit profile (takes over the full-editing fields)
 - [ ] 5. Family and adding relatives
 - [x] 6. People and search (PR [#49](https://github.com/cheack/Treekin/pull/49); no Geni-wide search section or tablet layout yet)
-- [ ] 7. App shell (bottom bar), login, account, sync backlog, settings — done: bottom bar on Home, People and Account (the Tree has none), Sign in with Geni (#51), Sync backlog, Conflict (#52), Account with settings (2026-12-02, committed directly). Left: bottom bar and navigation rail on the Tree and on wide screens, About in the new style, the old Settings page (Language, auto save, expert mode) still opens from the drawer
+- [ ] 7. App shell (bottom bar), login, account, sync backlog, settings — done: bottom bar on Home, People and Account (the Tree has none), Sign in with Geni (#51), Sync backlog, Conflict (#52), Account with settings (2026-12-02, committed directly), Account as a page of the main screen under the same bar as Home and People (`AccountFragment` + `GeniAccountPage`; signed out the tab opens Sign in). Left: keyboard focus can reach pages stacked underneath in `MainActivity` (it adds pages with `add()`), bottom bar and navigation rail on the Tree and on wide screens, About in the new style, the old Settings page (Language, auto save, expert mode) still opens from the drawer
 - [ ] 8. Tree view restyle
 
 ## Other tasks
@@ -348,6 +348,7 @@ Roadmap: [2026-11-26-modern-ui-roadmap.md](2026-11-26-modern-ui-roadmap.md). Kee
 ## Progress log
 
 One line per merged PR or finished stage, newest first: what now works for the user, and the PR.
+- 2026-12-02: Account is a page of the main screen: switching between Home, People and Account no longer moves the bottom bar. Signed out, the Account tab still opens Sign in. Committed directly, no PR.
 - 2026-12-02: Wallpaper colors reach every new screen: Sign in, Account, the Sync list and Conflict follow them too, and the Profile header and tiles take the wallpaper's colors instead of the brand green; the switch just says "Use the colors of your wallpaper". Committed directly, no PR.
 - 2026-12-02: Home, People and the Profile card now draw with the shared rows, section headers and type scale: rows are the same 72 dp everywhere, every sync badge has its icon, and text sizes come from one scale. After review: Home shows whole names and events, and a long sync status moves under "Recent changes" at large text. Committed directly, no PR.
 - 2026-12-02: The design tokens are approved and frozen: tests fail if the code and the token table disagree. On Android 12+ a "Wallpaper colors" switch in Account lets Home, People and profiles take their colors from the wallpaper. Fixed a crash when the main screen was rebuilt right after its menu was built, and a doubled line in the Account settings. After review: switching wallpaper colors reloads no screen (the new screens change colors in place, Account and Tree stay as they are), and pull-request CI now also checks the frozen color table. Committed directly, no PR.
