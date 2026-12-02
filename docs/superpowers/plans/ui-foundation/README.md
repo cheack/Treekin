@@ -22,25 +22,33 @@ Home, People, Profile and Account were built before this stage and each carries 
 - Wallpaper colors: `TreekinColors.fromScheme` derives the shared roles from the dynamic scheme, so components and Material widgets share one palette.
 - The production People screen is captured, not only a fixture; this showed two real defects, listed under "Found by the new captures".
 
-## Found by the new captures (not fixed here)
+## Found by the new captures
 
-- RTL: dates in a People row read "?1972 – 1905" (the range is not isolated from the surrounding direction).
-- 200% text: the bottom bar labels "Account" and "People" touch or clip at 390 dp.
+- RTL: dates in a People row read "?1972 – 1905" (the range is not isolated from the surrounding direction). Fixed in the polish pass.
+- 200% text: the bottom bar labels "Account" and "People" touch or clip at 390 dp. Fixed in the polish pass.
 
 ## Next
 
-1. ~~Move Home, People, Profile and Account onto the theme~~ done (commits 1c20ecb People, 0849fb9 Home, 4998afc Profile, 4323d95 Account). They still size texts one by one (`LegacyTextDefaults`) and draw their own rows; replacing those with `PersonRow`, `SectionHeader` and the type scale belongs to the polish pass, because it changes pixels.
-2. Polish pass: fix the issues below, re-record the goldens, review, commit.
+1. ~~Move Home, People, Profile and Account onto the theme~~ done (commits 1c20ecb People, 0849fb9 Home, 4998afc Profile, 4323d95 Account). They still size texts one by one (`LegacyTextDefaults`) and draw their own rows; replacing those with `PersonRow`, `SectionHeader` and the type scale is still open: the polish pass (1b) fixed only the listed issues.
+2. ~~Polish pass~~ done (see "Polish pass (stage 1b)").
 3. Tokens: get the table in [tokens.md](tokens.md) approved, then freeze it.
 
-## Known visual issues, left for the polish pass
+## Polish pass (stage 1b, 2026-12-02)
 
-The goldens record these as they are; fix them together, then re-record (`:app:recordRoborazziDebug`), review the images and commit.
-- RTL: People date ranges are not isolated ("?1972 – 1905").
-- 200% text: bottom bar labels touch or clip; person cards break long names in the middle of a word; a row name ends with an ellipsis after two lines.
-- Mixed-script names: initials take the first and last letter across scripts ("Y" plus an Arabic alef).
-- Sync badges: Conflict, Failed and Synced have an icon the artboard lacks (kept on purpose); text sits up to 2 dp off the artboard.
-- Dark shared components are not compared with the dark artboards.
+Commits 8b1af85 initials, a03db6f RTL dates, a2ea90c 200% text, then the 12 goldens re-recorded.
+- RTL dates: `PeopleEntries.details` writes a row's second line with bidi isolates: the range and a lone year are left-to-right isolates, the "born"/"died" label and the place first-strong isolates. "1905 – 1972?" reads in that order in an Arabic row, "?" on 1972; an Arabic place keeps its own direction. The shared People fixture writes its rows through the same function; both People fixtures have an Arabic place (حيفا). Left-to-right rows draw the same pixels as before.
+- 200% text: the bottom bar switches, only when a label does not fit a quarter of the width, to tabs that share the width in proportion to their labels (whole tab is the target, pill and bold kept, the bar grows, a label with no room wraps). At normal size the Material bar is unchanged. Rows (shared and production) let the name and details take every line at large text. `PersonCardRow` stacks the cards full width when a word of a name (split at spaces and after hyphens) is wider than a card's text column.
+- Initials: Home, People and Profile call `initialsOf`. A mixed-script name takes both letters from the script of its first usable word ("Yosef יוסף Al-Qasim القاسم" gives "YA"); scripts by Unicode block (Latin blocks count as one) because `Character.UnicodeScript` needs API 24. No usable initial: silhouette everywhere (Home, People and Profile showed "?"). `InitialsTest` covers mixed-script, single-script RTL, one word, blank and non-BMP letters.
+- Why each golden changed: listed in the goldens commit message. Only the mixed-script portrait changed in the normal-size gallery; the normal-size People rows 1 to 4 are pixel-identical to the previous goldens, so the fidelity overlay below still holds.
+- Emulator (API 36, 390 dp): Home and Profile at font scale 1.0 and 2.0. Home's bar fits "Account" whole at 2.0 and is unchanged at 1.0; Profile portraits unchanged.
+
+Residual differences:
+- The Arabic place line in a production row is about 3.5 dp taller than a Latin one (the Arabic fallback font has taller line metrics), so that row is taller than its neighbours. Fixture rows use the token line height and do not grow.
+- At 200% the large-text bar is 92 dp tall (Material's is 80 dp).
+- A hyphenated compound wider than any card ("Hohenzollern-Sigmaringen-Wolkonskaya" at 200%) still breaks inside, even stacked. Robolectric also does not break after a hyphen (it breaks at "Sigmaring|en"); a device may break at the hyphen. Not checked on a device.
+- Account (View screen in `:geni`) keeps its own initials helper: `:geni` cannot call `initialsOf` in `:app`.
+- Sync badges: Conflict, Failed and Synced keep their icon (on purpose); text sits up to 2 dp off the artboard.
+- Dark shared components against the dark Profile artboard (the only dark artboard render at hand, Chromium 2x): background, card surface, portrait tiles, primary and warning containers match the token table (within 7/255, as documented in [tokens.md](tokens.md)). Two roles differ: the fact container is `#232B25` (artboard `#1D211D`, the card color) and the fact divider `#3B443C` (artboard `#2E332D`). Left for the token approval. The dark Home artboard was not compared (no render at hand).
 
 ## Checked
 
@@ -58,12 +66,13 @@ Differences left (all visible in the overlay):
 - Conflict, Failed and Synced badges carry an icon; the artboard's Conflict has text only. Kept: the review requires icon plus text, not color alone.
 - Initials: first and last word ("MP"); the artboard shows the first two ("MA"). The shipped People screen uses first and last.
 - Text sits up to 4 px (2 dp) off the artboard vertically: Chromium and Compose place a line box differently at the same line height.
-- Mixed-script name "Yosef יוסף Al-Qasim القاسم": initials show the first and last letter ("Y" and an Arabic alef that renders like "!"). Left as is.
-- A row name wraps to two lines and then ends with an ellipsis (as shipped). Person cards wrap without a limit.
+- Mixed-script name "Yosef יוסף Al-Qasim القاسم": initials were "Y" plus an Arabic alef; "YA" since the polish pass.
+- A row name wraps to two lines and then ends with an ellipsis at normal size (as shipped); at large text it takes every line since the polish pass. Person cards wrap without a limit.
 - Stage 0 draft values (radii 8/16, row 16/12 padding, 32/24 type) were not used; see [tokens.md](tokens.md).
 
 ## Not verified
 
 - Font fallback and system insets on API 24-25 (only an API 36 emulator exists here) and Arabic/Hebrew glyphs on a device: Robolectric draws them with its own fonts, so CI renders could differ from a device.
 - RTL and landscape on a device, wallpaper colors (no UI, no test), reduced motion on a device (the theme reads `ANIMATOR_DURATION_SCALE`; tests force it).
-- Dark artboard comparison for the shared components; the dark goldens are checked only against the token values.
+- Dark Home artboard comparison for the shared components (the dark Profile artboard is compared above).
+- RTL and Arabic place on a device; the large-text bar and stacked cards on a device (hyphen breaks).
