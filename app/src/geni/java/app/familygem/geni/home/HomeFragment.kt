@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -72,6 +73,7 @@ import app.familygem.U
 import app.familygem.detail.FamilyActivity
 import app.familygem.geni.Geni
 import app.familygem.geni.ui.ScreenHost
+import app.familygem.geni.ui.components.initialsOf
 import app.familygem.geni.ui.theme.LegacyTextDefaults
 import app.familygem.geni.ui.theme.TreekinColors
 import app.familygem.geni.ui.theme.TreekinTheme
@@ -387,7 +389,9 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
         val name = person?.let { U.properName(it) } ?: row.event.name ?: ""
         val tile = if (onAmber) c.tileOnAmber else c.tiles[(person?.id ?: row.event.personId).hashCode().mod(c.tiles.size)]
         Box(modifier = Modifier.size(size).clip(shape).background(tile), contentAlignment = Alignment.Center) {
-            Text(initials(name), color = c.portraitText, fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            val initials = initialsOf(name)
+            if (initials != null) Text(initials, color = c.portraitText, fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            else Icon(Icons.Default.Person, null, tint = c.portraitText, modifier = Modifier.size(size * 0.6f))
             val shown = remember { arrayOf<String?>(null) } // What the image shows: sync status changes recompose rows, a photo must not flicker for that
             AndroidView(modifier = Modifier.fillMaxSize(), factory = { context ->
                 ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
@@ -400,15 +404,6 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
             })
         }
     }
-
-    private fun initials(name: String): String =
-        name.split(' ').filter { it.isNotEmpty() && it[0].isLetterOrDigit() && '[' !in it && ']' !in it }.let { words ->
-            when {
-                words.isEmpty() -> "?"
-                words.size == 1 -> words[0].take(1)
-                else -> "" + words.first()[0] + words.last()[0]
-            }
-        }.uppercase()
 
     @Composable
     private fun HomeNavigation(c: TreekinColors) {

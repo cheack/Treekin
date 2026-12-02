@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -87,6 +88,7 @@ import app.familygem.R
 import app.familygem.U
 import app.familygem.geni.home.MainNavigationBar
 import app.familygem.geni.home.MainTab
+import app.familygem.geni.ui.components.initialsOf
 import app.familygem.geni.ui.theme.TreekinColors
 import app.familygem.geni.ui.theme.TreekinTheme
 import app.familygem.util.FileUtil
@@ -398,8 +400,9 @@ private fun Badge(c: TreekinColors, text: String) {
 private fun Avatar(c: TreekinColors, person: Person, size: Dp) {
     val name = U.properName(person)
     Box(modifier = Modifier.size(size).clip(CircleShape).background(c.portraits[person.id.hashCode().mod(c.portraits.size)]), contentAlignment = Alignment.Center) {
-        Text(initials(name), color = c.portraitText, fontSize = (size.value * 0.34f).sp,
-            fontWeight = FontWeight.Bold, maxLines = 1)
+        val initials = initialsOf(name)
+        if (initials != null) Text(initials, color = c.portraitText, fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        else Icon(Icons.Default.Person, null, tint = c.portraitText, modifier = Modifier.size(size * 0.6f))
         val shown = remember { arrayOf<String?>(null) } // What the image shows: sync changes recompose rows, a photo must not flicker for that
         AndroidView(modifier = Modifier.fillMaxSize(), factory = { context ->
             ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO }
@@ -417,15 +420,6 @@ private fun Avatar(c: TreekinColors, person: Person, size: Dp) {
         })
     }
 }
-
-private fun initials(name: String): String =
-    name.split(' ').filter { it.isNotEmpty() && it[0].isLetterOrDigit() && '[' !in it && ']' !in it }.let { words ->
-        when {
-            words.isEmpty() -> "?"
-            words.size == 1 -> words[0].take(1)
-            else -> "" + words.first()[0] + words.last()[0]
-        }
-    }.uppercase()
 
 @Composable
 private fun BornDialog(c: TreekinColors, filter: PeopleFilter, onDismiss: () -> Unit, onApply: (Int?, Int?) -> Unit) {

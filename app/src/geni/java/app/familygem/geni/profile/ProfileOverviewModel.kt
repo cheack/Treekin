@@ -15,6 +15,7 @@ import app.familygem.geni.map.GeniMapper
 import app.familygem.geni.map.ProfileDetails
 import app.familygem.geni.map.ProfileFields
 import app.familygem.geni.sync.GeniLink
+import app.familygem.geni.ui.components.initialsOf
 import app.familygem.geni.people.PersonSync
 import app.familygem.util.PersonUtil
 import app.familygem.util.getSpouses
@@ -57,7 +58,8 @@ class ProfileOverview(
     val name: String,
     val alternateName: String?,
     val lifespan: String?,
-    val initials: String,
+    /** Null when the name gives no initial: the portrait shows a silhouette. */
+    val initials: String?,
     val sync: SyncBadge,
     /** True for private, false for public, null when Geni did not say. */
     val private: Boolean?,
@@ -131,14 +133,7 @@ object ProfileOverviewModel {
     private fun alternateName(person: Person, main: String): String? =
         person.names.orEmpty().drop(1).map { U.firstAndLastName(it, " ") }.firstOrNull { !it.isNullOrBlank() && it != main }
 
-    fun initials(name: String): String {
-        val words = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        return when {
-            words.isEmpty() -> "?"
-            words.size == 1 -> words[0].take(1).uppercase()
-            else -> (words.first().take(1) + words.last().take(1)).uppercase()
-        }
-    }
+    fun initials(name: String): String? = initialsOf(name)
 
     /** The dates written out in the language of the app, with a lowercase qualifier ("between 1937 and 1938", "before March 1990"). */
     fun dateText(gedcomDate: String): String? {

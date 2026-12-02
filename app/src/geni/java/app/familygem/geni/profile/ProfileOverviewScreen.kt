@@ -25,6 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -175,12 +177,13 @@ private fun Hero(o: ProfileOverview, c: ProfileColors, top: Dp, left: Dp, right:
     }
 }
 
-/** The portrait of a person (main media, cropped) over the initials; the initials show while there is no media. */
+/** The portrait of a person (main media, cropped) over the initials, or a silhouette when the name gives none; they show while there is no media. */
 @Composable
-internal fun Portrait(person: Person, initials: String, size: Dp, shape: Shape, textSize: TextUnit, weight: FontWeight,
+internal fun Portrait(person: Person, initials: String?, size: Dp, shape: Shape, textSize: TextUnit, weight: FontWeight,
                       background: Color, onBackground: Color, onClick: (() -> Unit)? = null) {
     Box(Modifier.size(size).clip(shape).background(background).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), contentAlignment = Alignment.Center) {
-        Text(initials, color = onBackground, fontSize = textSize, fontWeight = weight)
+        if (initials != null) Text(initials, color = onBackground, fontSize = textSize, fontWeight = weight)
+        else Icon(Icons.Default.Person, null, tint = onBackground, modifier = Modifier.size(size * 0.6f))
         AndroidView(factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.CENTER_CROP; visibility = View.GONE } },
             modifier = Modifier.size(size), update = { view ->
                 // A media that did not give a picture (missing file) leaves the initials
