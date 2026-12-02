@@ -55,8 +55,23 @@ Values read from the artboards' computed styles and checked on the overlay (left
   the birth's city, region, country and source kept.
 - Emulator: Facts → Baptism opens the event editor; an invalid latitude keeps it open with the error, a corrected one saves and returns.
 - Emulator: the keyboard leaves the header and Save visible (the window resizes).
-- Instrumented: `GeniProfileEditorTest` (39), `GeniLocaleNamesEditorTest`, `GeniLineageEditorTest`, `GeniProfileDetailsTest` on the
-  production Compose screens.
+- Instrumented: `GeniProfileEditorTest` (41), `GeniLocaleNamesEditorTest`, `GeniLineageEditorTest`, `GeniProfileDetailsTest` on the
+  production Compose screens, 70 tests in all; unit: `ProfileDraftTest`, `DateDraftTest`, `EditProfileWideTest` (the two-pane layout).
+
+## Review fixes (965fe46, 01e19c2)
+
+- Save writes Deceased and the death only when the user changed them: a death that sync added or removed meanwhile stays.
+- A person deleted or merged away while the form was open is not saved as a new person; Save stops with a message.
+- The Geni version is read again at save time, also for whether it can be read (no name-only location over unknown parts).
+- Each end of a date needs a year, and a day its month ("12" alone is not the year 12).
+- Back from "All details" returns to the event editor with the event still current, and the editor keeps its pending edits.
+- On a wide window, opening a language applies the event beside the form first; the cause of death in the form and in the pane is one value.
+- The errors of a refused Save are not kept in the saved state (they broke the restore of the draft).
+- Coordinates use a text keyboard, so a minus can be typed.
+- A child added from a family card gets the father's surname again.
+
+Known: an event editor opened from Facts closes after the process is killed, like every upstream detail screen (the open event lives
+only in the in-memory `Memory` stack).
 
 Not checked: TalkBack by ear (the semantics carry labels, selected and toggle states, errors), wallpaper colors on a device, a real
 offline Save through the queue against the sandbox (the fixture tree has auto save off; the save path is the same `TreeUtil.save`).
