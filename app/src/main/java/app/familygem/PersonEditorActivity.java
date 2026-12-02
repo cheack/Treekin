@@ -64,6 +64,7 @@ public class PersonEditorActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (app.familygem.geni.edit.EditProfileHost.attach(this)) return; // GENI-HOOK: a Geni tree edits with the Compose form
         setContent(getLayoutInflater().inflate(R.layout.person_editor_activity, null));
         Intent intent = getIntent();
         personId = intent.getStringExtra(Extra.PERSON_ID);

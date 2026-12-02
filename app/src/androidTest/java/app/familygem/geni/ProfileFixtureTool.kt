@@ -65,12 +65,23 @@ class ProfileFixtureTool {
         val geni = mode != "local"
         val long = mode == "long"
         val anna = person("I1", if (long) "Anna Petrovna Konstantinovna Orlova-Vishnevetskaya of the Lower Volga /Orlova-Vishnevetskaya/" else "Anna Petrovna /Orlova/", "F").apply {
-            if (!long) addName(Name().apply { value = "Анна Петровна /Орлова/" })
-            addEventFact(fact("BIRT", "BET 1937 AND 1938", "Kazan, Tatarstan, Russia"))
+            // The Russian name as Geni's sync stores it (a name in another language), with a birth surname
+            if (!long) app.familygem.geni.map.LocaleNames.set(this, "ru", app.familygem.geni.map.LocaleName.of(mapOf(
+                app.familygem.geni.map.LocaleName.FIRST to "Анна", app.familygem.geni.map.LocaleName.MIDDLE to "Петровна",
+                app.familygem.geni.map.LocaleName.LAST to "Орлова", app.familygem.geni.map.LocaleName.MAIDEN to "Петрова")))
+            if (!long) addName(Name().apply { value = "Anna /Petrova/"; type = "birth" })
+            GeniMapper.setGivenNameParts(this, app.familygem.geni.map.GivenNameParts("Anna", "Petrovna"))
+            GeniMapper.setTag(this, GeniMapper.DISPLAY_NAME_TAG, "")
+            addEventFact(fact("BIRT", "BET 1937 AND 1938").also {
+                // A structured place: the editor shows each part, and editing one keeps the others
+                GeniMapper.setLocation(it, app.familygem.geni.map.LocationParts.of(mapOf("city" to "Kazan", "state" to "Tatarstan", "country" to "Russia")))
+                it.addSourceCitation(org.folg.gedcom.model.SourceCitation().apply { value = "Brother's letter" })
+            })
             addEventFact(fact("BAPM", "1939", "St. Nicholas Church, Tula"))
             addEventFact(fact("DEAT", "BEF MAR 1990", "Tula", cause = "Old age"))
             addEventFact(fact("BURI", "1990", "Vvedenskoye Cemetery, Tula"))
             addEventFact(fact("OCCU", value = "Teacher"))
+            if (!long) names.first { it.type == null && !app.familygem.geni.map.LocaleNames.isLocalized(it) }.nickname = "Anya, Aunt Anya"
             if (mode != "bare" && mode != "local") {
                 GeniMapper.setTag(this, GeniMapper.NAME_TITLE_TAG, "Dr.")
                 GeniMapper.setTag(this, GeniMapper.ABOUT_TAG, "Taught literature in Tula for thirty years. Known in the family as Aunt Anya.")

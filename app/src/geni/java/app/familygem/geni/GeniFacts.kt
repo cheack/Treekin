@@ -106,7 +106,7 @@ object GeniFacts {
         if (existing == null && tag == DEATH) {
             // A living person: "Dead" is switched on in the Modify form, and nothing changes until it is saved
             activity.startActivity(Intent(activity, PersonEditorActivity::class.java)
-                .putExtra(Extra.PERSON_ID, person.id).putExtra(GeniProfileEditor.EXTRA_DEAD, true))
+                .putExtra(Extra.PERSON_ID, person.id).putExtra(app.familygem.geni.edit.EditProfileHost.EXTRA_DEAD, true))
             return true
         }
         val fact = existing ?: EventFact().apply {
@@ -235,6 +235,8 @@ object GeniFacts {
         if (family) {
             if (!isGeniTree() || event.tag !in FAMILY_LOCATIONS) return false
         } else if (!isSynced(event)) return false
+        // The Compose editor covers the screen; these rows stay underneath for "All details" (notes, sources, media, Delete)
+        app.familygem.geni.edit.EventEditorHost.attach(activity, event)
         val occupation = event.tag == OCCUPATION
         fun s(id: Int) = activity.getString(id)
         activity.place(s(AppR.string.value), "Value", occupation, 0)

@@ -1,0 +1,203 @@
+package app.familygem.geni.edit
+
+import android.util.Log
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.ViewModelProvider
+import app.familygem.Global
+import app.familygem.PersonEditorActivity
+import app.familygem.U
+import app.familygem.constant.Extra
+import app.familygem.constant.Gender
+import app.familygem.constant.Relation
+import app.familygem.geni.Geni
+import app.familygem.geni.GeniFacts
+import app.familygem.geni.GeniLocations
+import app.familygem.geni.R
+import app.familygem.geni.map.GeniMapper
+import app.familygem.geni.map.LocationParts
+import app.familygem.geni.map.ProfileFields
+import app.familygem.geni.ui.ScreenHost
+import app.familygem.geni.ui.theme.TreekinTheme
+import app.familygem.util.FamilyUtil
+import app.familygem.util.TreeUtil
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.folg.gedcom.model.Family
+import org.folg.gedcom.model.Person
+
+/**
+ * Puts the Compose Edit profile screen in [PersonEditorActivity] for a person of a Geni tree (one GENI-HOOK at the start of `onCreate`).
+ * The activity keeps its entry points and extras: [Extra.PERSON_ID] (the person, or with [Extra.RELATION] the pivot of a new relative),
+ * [Extra.FAMILY_ID], [Extra.RELATION], [Extra.FROM_FAMILY], [Extra.DESTINATION] and [EXTRA_DEAD]. Saving writes the draft once and ends
+ * with the same `TreeUtil.save(true, modifications)` as upstream's form; Close and Back discard it. Any other tree keeps upstream's form.
+ */
+object EditProfileHost {
+
+    /** Opens the form with Deceased switched on, in the form only: nothing is saved until Save. */
+    const val EXTRA_DEAD = "app.familygem.geni.dead"
+
+    /** True when the activity now shows the Compose form; false leaves upstream's form. */
+    @JvmStatic
+    fun attach(activity: PersonEditorActivity): Boolean {
+        if (!GeniFacts.isGeniTree()) return false
+        val model = ViewModelProvider(activity)[EditProfileViewModel::class.java]
+        val view = ComposeView(activity)
+        activity.setContentView(view)
+        val host = Host(activity, model)
+        activity.onBackPressedDispatcher.addCallback(activity, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = host.back()
+        })
+        ScreenHost.setContent(view) {
+            CompositionLocalProvider(LocalContentColor provides TreekinTheme.colors.onBackground) {
+                EditProfileScreen(model, host.title(), host)
+            }
+        }
+        // The GEDCOM may be still loading after a restart of the process: the form is filled once it is there
+        if (model.state == null && TreeUtil.isGlobalGedcomOk { host.fill() }) host.fill()
+        return true
+    }
+
+    private class Host(val activity: PersonEditorActivity, val model: EditProfileViewModel) : EditProfileActions {
+        private val intent = activity.intent
+        private val personId: String? = intent.getStringExtra(Extra.PERSON_ID)
+        private val familyId: String? = intent.getStringExtra(Extra.FAMILY_ID)
+        private val relation = intent.getSerializableExtra(Extra.RELATION) as Relation?
+        private val fromFamily = intent.getBooleanExtra(Extra.FROM_FAMILY, false)
+        private val creating get() = personId == null || relation != null
+
+        /** The person being edited; a new one is made fresh for each Save, so a refused or failed Save leaves nothing behind. */
+        private fun existing(): Person? = if (creating) null else Global.gc?.getPerson(personId)
+
+        fun title(): String = activity.getString(R.string.geni_edit_title).let { generic ->
+            val person = existing() ?: return generic
+            runCatching { activity.getString(R.string.geni_edit_title_of, U.properName(person)) }.getOrDefault(generic)
+        }
+
+        fun fill() {
+            if (activity.isFinishing || model.state != null) return
+            val gedcom = Global.gc ?: return
+            val person = existing() ?: Person()
+            if (!creating && existing() == null) {
+                activity.finish() // The person is gone (deleted meanwhile)
+                return
+            }
+            val newRelative = creating && (relation != null || fromFamily)
+            val start = ProfileDraft.Companion.Start(
+                lookup = if (creating) GeniLocations.Lookup(false, null) else GeniLocations.lookup(activity, person.id),
+                surname = if (relation != null) proposedSurname(gedcom) else null,
+                newRelative = newRelative,
+                lineageOffered = creating && (relation == Relation.CHILD || relation == Relation.SIBLING),
+                dead = intent.getBooleanExtra(EXTRA_DEAD, false)
+            )
+            model.state = EditState(ProfileDraft.of(person, start))
+        }
+
+        /** Upstream's surname for a new relative: a sibling's, or a child's father's. */
+        private fun proposedSurname(gedcom: org.folg.gedcom.model.Gedcom): String? {
+            val pivot = gedcom.getPerson(personId) ?: return null
+            return when (relation) {
+                Relation.SIBLING -> U.surname(pivot)
+                Relation.CHILD -> if (fromFamily) {
+                    val family: Family? = gedcom.getFamily(familyId)
+                    family?.getHusbands(gedcom)?.firstOrNull()?.let { U.surname(it) } ?: family?.getChildren(gedcom)?.firstOrNull()?.let { U.surname(it) }
+                } else if (Gender.isMale(pivot)) U.surname(pivot)
+                else familyId?.let { gedcom.getFamily(it) }?.getHusbands(gedcom)?.firstOrNull()?.let { U.surname(it) }
+                else -> null
+            }
+        }
+
+        fun back() {
+            val state = model.state
+            if (state != null && (state.locale != null || state.event != null || state.pickingLocale)) model.closeChild() else close()
+        }
+
+        override fun close() {
+            activity.finish()
+        }
+
+        override fun applyEvent(): Boolean {
+            val state = model.state ?: return true
+            val event = state.event ?: return true
+            if (event.tag == ProfileDraft.DEATH && !state.draft.dead) return model.applyEvent(emptySet())
+            val (location, legacy) = current(event.tag)
+            return model.applyEvent(event.errors(location, legacy))
+        }
+
+        /** The location the person's fact has now, and whether its parts are unknown (linked, version unreadable, no parts stored). */
+        private fun current(tag: String): Pair<LocationParts, Boolean> {
+            val draft = model.state?.draft
+            val fact = existing()?.eventsFacts.orEmpty().firstOrNull { it.tag == tag }
+            val lookup = existing()?.let { GeniLocations.lookup(activity, it.id) }
+            val baseline = lookup?.snapshot?.let { ProfileFields.ofSnapshot(it) }?.event(tag)
+            val legacy = (draft?.unavailable == true || lookup?.unavailable == true) && fact != null && GeniMapper.getLocation(fact) == null
+            return GeniLocations.effective(fact, baseline) to legacy
+        }
+
+        override fun save() {
+            if (model.saving) return
+            if (!TreeUtil.isGlobalGedcomOk { save() }) return
+            // An event open beside the form (wide layout) goes into the draft first; its errors keep it open
+            if (model.state?.event != null && !applyEvent()) return
+            val state = model.state ?: return
+            val errors = state.draft.errors(::current)
+            if (errors.isNotEmpty()) {
+                model.update { it.copy(errors = errors) }
+                return
+            }
+            model.saving = true
+            try {
+                if (commit(state.draft)) activity.finish() else model.saving = false
+            } catch (e: Exception) {
+                model.saving = false
+                Log.e("GeniEdit", "Profile not saved", e)
+                Toast.makeText(activity, e.localizedMessage ?: e.toString(), Toast.LENGTH_LONG).show()
+            }
+        }
+
+        /** Writes the draft and saves the tree; false when the form must stay open (the email of a new relative could not be kept). */
+        private fun commit(draft: ProfileDraft): Boolean {
+            val gedcom = Global.gc
+            val person = existing()
+            if (person != null) {
+                val lookup = GeniLocations.lookup(activity, person.id)
+                draft.applyTo(person, lookup.snapshot?.let { ProfileFields.ofSnapshot(it) })
+                Global.indi = person.id // To show the person then in the diagram
+                TreeUtil.save(true, person, null)
+                return true
+            }
+            // Finalization of a new person, as upstream's form does it
+            val newPerson = Person()
+            val newId = U.newID(gedcom, Person::class.java)
+            // The email of a new relative is kept for the Geni add before anything else is written, so the add never goes without it
+            draft.email?.let { email ->
+                try {
+                    runBlocking(Dispatchers.IO) { Geni.store(activity).saveNewEmail(Global.settings.openTree, newId, email) }
+                } catch (e: Exception) {
+                    Log.w("GeniSync", "Email of $newId not stored", e)
+                    Toast.makeText(activity, R.string.geni_email_not_saved, Toast.LENGTH_LONG).show()
+                    return false
+                }
+            }
+            draft.applyTo(newPerson, null)
+            newPerson.id = newId
+            gedcom.addPerson(newPerson)
+            if (Global.settings.currentTree.root == null) Global.settings.currentTree.root = newId
+            Global.settings.save()
+            var modifications: Array<Any?> = arrayOf(newPerson, null)
+            if (fromFamily) {
+                val family = gedcom.getFamily(familyId)
+                FamilyUtil.linkPerson(newPerson, family, relation!!)
+                modifications[1] = family
+            } else if (relation != null) {
+                modifications = PersonEditorActivity.addRelative(personId, newId, familyId, relation, intent.getStringExtra(Extra.DESTINATION))
+            }
+            draft.applyLineage(newPerson) // The adopted or foster link of a new child, before the save
+            TreeUtil.save(true, *modifications)
+            return true
+        }
+    }
+}
