@@ -305,12 +305,12 @@ Roadmap: [2026-11-26-modern-ui-roadmap.md](2026-11-26-modern-ui-roadmap.md). Kee
 
 - [ ] 0. Design direction: research brief, decisions, design system and screen mockups (Claude Design artifacts), approved — direction A chosen; core and app screens drawn with all future fields, dark and tablet (2026-11-26); design system still open
 - [ ] 1. Foundation: Compose, `TreekinTheme` from the tokens, shared components, screenshot tests
-- [ ] 2. Home in Compose
+- [x] 2. Home in Compose (PR [#48](https://github.com/cheack/Treekin/pull/48))
 - [ ] 3. Profile card
 - [ ] 4. Edit profile (takes over the full-editing fields)
 - [ ] 5. Family and adding relatives
-- [ ] 6. People and search
-- [ ] 7. App shell (bottom bar), login, account, sync backlog, settings
+- [x] 6. People and search (PR [#49](https://github.com/cheack/Treekin/pull/49); no Geni-wide search section or tablet layout yet)
+- [ ] 7. App shell (bottom bar), login, account, sync backlog, settings — done: bottom bar on Home, People and Account (the Tree has none), Sign in with Geni (#51), Sync backlog, Conflict (#52), Account with settings (2026-12-02, committed directly). Left: bottom bar and navigation rail on the Tree and on wide screens, wallpaper colors, About in the new style, the old Settings page (Language, auto save, expert mode) still opens from the drawer
 - [ ] 8. Tree view restyle
 
 ## Other tasks
