@@ -305,6 +305,9 @@ Roadmap: [2026-11-26-modern-ui-roadmap.md](2026-11-26-modern-ui-roadmap.md). Kee
 
 - [ ] 0. Design direction: research brief, decisions, design system and screen mockups (Claude Design artifacts), approved — direction A chosen; core and app screens drawn with all future fields, dark and tablet (2026-11-26); design system still open
 - [x] 1. Foundation: Compose, `TreekinTheme` from the tokens, shared components, screenshot tests (2026-12-02, committed directly, no PR; notes and known visual issues in [ui-foundation/README.md](ui-foundation/README.md); the existing screens still use their own palettes)
+- [ ] 1a. Move Home, People, Profile and Account onto `TreekinTheme` and the shared components (each still has its own palette; pixel-identical before/after)
+- [ ] 1b. Polish pass over the new screens: the known visual issues in [ui-foundation/README.md](ui-foundation/README.md) (RTL dates, 200% text, mixed-script initials), then re-record the 12 screenshot goldens
+- [ ] 1c. Approve and freeze the token table ([ui-foundation/tokens.md](ui-foundation/tokens.md)); wallpaper colors setting (the theme supports it, no UI yet)
 - [x] 2. Home in Compose (PR [#48](https://github.com/cheack/Treekin/pull/48))
 - [x] 3. Profile card (2026-12-02, committed directly, no PR; Compose card over `ProfileActivity`, notes in [profile-parity/README.md](profile-parity/README.md); RTL and landscape not checked on a device)
 - [ ] 4. Edit profile (takes over the full-editing fields)

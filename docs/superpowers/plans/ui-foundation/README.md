@@ -1,4 +1,4 @@
-# Stage 1: UI foundation (state 2026-12-02, not committed, no PR)
+# Stage 1: UI foundation (done 2026-12-02, committed on `geni` as 82b4d15, no PR)
 
 Code: `app/src/geni/java/app/familygem/geni/ui/` (`ScreenHost.kt`, `theme/`, `components/`), tests in `app/src/test/java/app/familygem/geni/ui/`,
 reference images in `app/src/test/screenshots/`, token table in [tokens.md](tokens.md), CI in `.github/workflows/screenshots.yml`.
@@ -26,6 +26,12 @@ Home, People, Profile and Account were built before this stage and each carries 
 
 - RTL: dates in a People row read "?1972 – 1905" (the range is not isolated from the surrounding direction).
 - 200% text: the bottom bar labels "Account" and "People" touch or clip at 390 dp.
+
+## Next
+
+1. Move Home, People, Profile and Account onto `TreekinTheme` and the shared components, one screen per change, each with before/after captures (they must stay pixel-identical until the polish pass).
+2. Polish pass: fix the issues below, re-record the goldens, review, commit.
+3. Tokens: get the table in [tokens.md](tokens.md) approved, then freeze it.
 
 ## Known visual issues, left for the polish pass
 
