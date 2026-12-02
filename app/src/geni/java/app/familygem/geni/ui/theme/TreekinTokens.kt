@@ -42,6 +42,9 @@ class TreekinColors(
     val portraitText: Color,
     val isDark: Boolean
 ) {
+    /** True for the brand colors; false for the wallpaper's, from which a screen with colors of its own derives them. */
+    val isBrand: Boolean get() = this === light || this === dark
+
     companion object {
         val light = of(TreekinPalette.LIGHT, false)
         val dark = of(TreekinPalette.DARK, true)

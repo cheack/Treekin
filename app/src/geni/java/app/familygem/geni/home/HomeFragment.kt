@@ -233,7 +233,11 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
     }
 
     // The first upcoming card is amber: its portrait needs a tile that stands out from it
-    private val TreekinColors.tileOnAmber get() = if (isDark) Color(0xFF8A5A00) else Color(0xFFF2B65A)
+    private val TreekinColors.tileOnAmber get() = when {
+        !isBrand -> androidx.compose.ui.graphics.lerp(warningContainer, onWarningContainer, 0.25f) // Wallpaper colors: a step towards the card's text
+        isDark -> Color(0xFF8A5A00)
+        else -> Color(0xFFF2B65A)
+    }
 
     @Composable
     private fun HomeScreen() {

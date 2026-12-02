@@ -65,9 +65,11 @@ internal fun treekinColorScheme(c: TreekinColors): ColorScheme {
  * The Treekin roles of the palette the View screens use too (`TreekinPalette.of`): the wallpaper's when [wallpaperColors] is on (Android 12+),
  * the brand's otherwise. One source for the theme, the Material widgets and the host's background.
  */
-internal fun treekinColors(context: Context, dark: Boolean, wallpaperColors: Boolean): TreekinColors =
-    if (!wallpaperColors) (if (dark) TreekinColors.dark else TreekinColors.light)
-    else TreekinColors.of(TreekinPalette.of(context, dark, true), dark)
+internal fun treekinColors(context: Context, dark: Boolean, wallpaperColors: Boolean): TreekinColors {
+    val palette = TreekinPalette.of(context, dark, wallpaperColors)
+    // The brand objects themselves: screens with colors of their own (Profile) keep those exactly with the brand palette
+    return if (palette.isBrand) (if (dark) TreekinColors.dark else TreekinColors.light) else TreekinColors.of(palette, dark)
+}
 
 /**
  * The Treekin theme for Compose screens.

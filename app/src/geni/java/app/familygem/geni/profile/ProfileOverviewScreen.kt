@@ -75,10 +75,13 @@ internal class ProfileColors(
     val background: Color, val onBackground: Color, val variant: Color, val primary: Color, val container: Color, val card: Color,
     val divider: Color, val hero: Color, val heroText: Color, val heroSub: Color, val heroButton: Color, val heroButtonIcon: Color,
     val edit: Color, val onEdit: Color, val syncedContainer: Color, val onSynced: Color, val amber: Color, val onAmber: Color,
-    val danger: Color, val scrim: Color, val handle: Color, val tiles: List<Pair<Color, Color>>
+    val danger: Color, val scrim: Color, val handle: Color, val tiles: List<Pair<Color, Color>>,
+    /** The tile behind the person's own portrait (hero and More sheet) and its initials. */
+    val portrait: Color = Color(0xFFB7F0C0), val onPortrait: Color = Color(0xFF002110)
 ) {
     companion object {
-        fun of(t: TreekinColors) = if (!t.isDark) ProfileColors(t.background, t.onBackground, t.onSurfaceVariant, t.primary, t.container, t.surface,
+        /** The artboard's own values with the brand colors; with the wallpaper colors, the same parts taken from its roles. */
+        fun of(t: TreekinColors) = if (!t.isBrand) wallpaper(t) else if (!t.isDark) ProfileColors(t.background, t.onBackground, t.onSurfaceVariant, t.primary, t.container, t.surface,
             Color(0xFFE8EEE4), Color(0xFF2E6A3F), Color.White, Color(0xFFDCEFE0), Color(0x29FFFFFF), Color.White,
             t.primary, t.onPrimary, t.primaryContainer, t.onPrimaryContainer, t.warningContainer, t.onWarningContainer,
             t.error, Color(0xFF6B7268), t.outline,
@@ -88,6 +91,18 @@ internal class ProfileColors(
             t.primary, t.onPrimary, t.primaryContainer, t.onPrimaryContainer, t.warningContainer, t.onWarningContainer,
             t.error, Color(0xFF000000), t.outline,
             listOf(Color(0xFF26364D) to Color(0xFFD6E3FF), Color(0xFF12512A) to Color(0xFFB7F0C0), Color(0xFF5C4100) to Color(0xFFFFDDB0), Color(0xFF12512A) to Color(0xFFB7F0C0)))
+
+        /** The hero is the primary color (its container in dark), the portrait tile the reverse pair; tiles are the portrait colors. */
+        private fun wallpaper(t: TreekinColors): ProfileColors {
+            val hero = if (t.isDark) t.primaryContainer else t.primary
+            val onHero = if (t.isDark) t.onPrimaryContainer else t.onPrimary
+            return ProfileColors(t.background, t.onBackground, t.onSurfaceVariant, t.primary, t.container, t.surface,
+                t.outline, hero, onHero, onHero.copy(alpha = 0.85f), onHero.copy(alpha = 0.16f), onHero,
+                t.primary, t.onPrimary, t.primaryContainer, t.onPrimaryContainer, t.warningContainer, t.onWarningContainer,
+                t.error, if (t.isDark) Color.Black else t.onSurfaceVariant, t.outline,
+                t.portraits.map { it to t.portraitText },
+                portrait = if (t.isDark) t.onPrimaryContainer else t.primaryContainer, onPortrait = if (t.isDark) t.primaryContainer else t.onPrimaryContainer)
+        }
     }
 }
 
@@ -161,7 +176,7 @@ private fun Hero(o: ProfileOverview, c: ProfileColors, top: Dp, left: Dp, right:
         }
         Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
-            Portrait(o.person, o.initials, 96.dp, RoundedCornerShape(32.dp), 34.sp, w(800), Color(0xFFB7F0C0), Color(0xFF002110), actions::openPortrait)
+            Portrait(o.person, o.initials, 96.dp, RoundedCornerShape(32.dp), 34.sp, w(800), c.portrait, c.onPortrait, actions::openPortrait)
             Column(Modifier.weight(1f).padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val t = TreekinTheme.typography
                 o.title?.let { Text(it, color = c.heroSub, style = t.supporting) }
@@ -338,7 +353,7 @@ internal fun ProfileMoreSheet(overview: ProfileOverview, main: List<SheetItem>, 
         }) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             Row(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Portrait(overview.person, overview.initials, 44.dp, RoundedCornerShape(16.dp), 16.sp, w(700), Color(0xFFB7F0C0), Color(0xFF002110))
+                Portrait(overview.person, overview.initials, 44.dp, RoundedCornerShape(16.dp), 16.sp, w(700), c.portrait, c.onPortrait)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(overview.name, style = TreekinTheme.typography.bodyStrong)
                     overview.lifespan?.let { Text(it, color = c.variant, style = TreekinTheme.typography.caption) }
