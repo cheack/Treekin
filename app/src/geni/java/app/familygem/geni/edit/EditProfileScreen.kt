@@ -110,7 +110,7 @@ internal fun EditProfileScreen(model: EditProfileViewModel, title: String, actio
                 EditHeader(title, EditIcons.close, stringResource(R.string.geni_edit_close), actions::close,
                     stringResource(AppR.string.save), actions::save, height = 80.dp, modifier = Modifier.padding(horizontal = 12.dp))
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Box(Modifier.weight(1f).fillMaxHeight()) { ProfileForm(model, state, openEvent, selected = event?.tag) }
+                    Box(Modifier.weight(1f).fillMaxHeight()) { ProfileForm(model, state, openEvent, selected = event?.tag, gutter = 0.dp) }
                     if (event != null) Column(
                         Modifier.width(476.dp).fillMaxHeight().verticalScroll(rememberScrollState())
                             .padding(bottom = 24.dp)
@@ -130,7 +130,7 @@ internal fun EditProfileScreen(model: EditProfileViewModel, title: String, actio
 }
 
 @Composable
-private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent: (String) -> Unit, selected: String?) {
+private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent: (String) -> Unit, selected: String?, gutter: androidx.compose.ui.unit.Dp = EditDimens.gutter) {
     val draft = state.draft
     val c = TreekinTheme.colors
     val t = TreekinTheme.typography
@@ -146,7 +146,7 @@ private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent
         EditField(stringResource(label), draft[key], set(key), modifier, tag = "field:$key", placeholder = placeholder, noSlash = noSlash)
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = EditDimens.gutter).padding(top = 8.dp, bottom = 24.dp),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = gutter).padding(top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(EditDimens.cardGap)
     ) {
         if (errors.isNotEmpty()) Text(stringResource(R.string.geni_edit_errors), style = t.supportingStrong, color = c.error,
@@ -221,27 +221,30 @@ private fun Divider() = Box(Modifier.fillMaxWidth().height(1.dp).background(Tree
 @Composable
 private fun SexChoice(sex: String?, onChoose: (String) -> Unit) {
     val c = TreekinTheme.colors
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(c.container).padding(4.dp).selectableGroup()
-    ) {
+    // At very large text the three labels no longer fit side by side: the segments stack
+    val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
+    val segments = @Composable { segment: Modifier ->
         listOf("M" to AppR.string.male, "F" to AppR.string.female, "U" to AppR.string.unknown).forEach { (value, label) ->
             val on = sex == value
             Box(
-                Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(if (on) c.primary else Color.Transparent)
+                segment.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(if (on) c.primary else Color.Transparent)
                     .selectable(on, role = Role.RadioButton) { onChoose(value) }.padding(horizontal = 6.dp).testTag("sex:$value"),
                 contentAlignment = Alignment.Center
             ) {
                 Text(stringResource(label), style = TreekinTheme.typography.body.copy(fontSize = EditText.action.fontSize, fontWeight = if (on) FontWeight(650) else FontWeight.Normal),
-                    color = if (on) c.onPrimary else c.onSurfaceVariant, maxLines = 1)
+                    color = if (on) c.onPrimary else c.onSurfaceVariant)
             }
         }
     }
+    val track = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(c.container).padding(4.dp).selectableGroup()
+    if (stacked) Column(track) { segments(Modifier.fillMaxWidth()) } else Row(track) { segments(Modifier.weight(1f)) }
 }
 
 @Composable
 private fun LifeEvents(model: EditProfileViewModel, draft: ProfileDraft, errors: List<ProfileError>, selected: String?, openEvent: (String) -> Unit) {
     val c = TreekinTheme.colors
-    EditCard(stringResource(R.string.geni_edit_life_events), vertical = 8.dp, trailing = {
+    val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
+    val deceased: @Composable () -> Unit = {
         Row(
             Modifier.defaultMinSize(minHeight = 48.dp).toggleable(draft.dead, role = Role.Switch) { dead -> model.updateDraft { it.copy(dead = dead) } }
                 .testTag("field:dead"),
@@ -251,7 +254,9 @@ private fun LifeEvents(model: EditProfileViewModel, draft: ProfileDraft, errors:
                 modifier = Modifier.padding(end = 12.dp))
             Switch(draft.dead, null, colors = switchColors())
         }
-    }) {
+    }
+    EditCard(stringResource(R.string.geni_edit_life_events), vertical = 8.dp, trailing = if (stacked) null else { { deceased() } }) {
+        if (stacked) deceased()
         val wrong = stringResource(R.string.geni_edit_event_errors)
         val notSupported = stringResource(R.string.geni_date_not_supported)
         for (tag in ProfileDraft.EVENT_TAGS) {

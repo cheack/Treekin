@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -63,6 +64,11 @@ internal object EditDimens {
     val fieldHeight = 48.dp
 }
 
+/** Mirrors a directional icon (back, chevron) in a right-to-left layout. */
+@Composable
+internal fun Modifier.mirrored(): Modifier =
+    if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) this.then(Modifier.graphicsLayer(scaleX = -1f)) else this
+
 internal object EditIcons {
     private fun stroke(name: String, vararg paths: String, width: Float = 2f) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
         for (d in paths) addPath(PathParser().parsePathString(d).toNodes(), stroke = SolidColor(Color.Black), strokeLineWidth = width,
@@ -97,7 +103,7 @@ internal fun EditHeader(
             Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable(role = Role.Button, onClick = onIcon)
                 .semantics { contentDescription = iconLabel }.testTag("edit:back"),
             contentAlignment = Alignment.Center
-        ) { Icon(icon, null, tint = c.onBackground, modifier = Modifier.size(22.dp)) }
+        ) { Icon(icon, null, tint = c.onBackground, modifier = Modifier.size(22.dp).mirrored()) }
         Text(
             title, style = TreekinTheme.typography.title, color = c.onBackground, maxLines = 2,
             modifier = Modifier.weight(1f).padding(start = 8.dp, end = 8.dp).semantics { heading() }
@@ -148,7 +154,9 @@ internal fun EditField(
     val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     Column(modifier) {
         Text(label, style = EditText.fieldLabel, color = c.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
-        val style: TextStyle = t.body.copy(color = if (enabled) c.onBackground else c.onSurfaceVariant, lineHeight = if (lines > 1) 22.4.sp else t.body.lineHeight)
+        // The direction of the text typed, not of the screen: a Latin name stays "Dr." in a right-to-left layout
+        val style: TextStyle = t.body.copy(color = if (enabled) c.onBackground else c.onSurfaceVariant, lineHeight = if (lines > 1) 22.4.sp else t.body.lineHeight,
+            textDirection = androidx.compose.ui.text.style.TextDirection.Content)
         BasicTextField(
             value = value,
             onValueChange = { onChange(if (noSlash) it.replace("/", "") else it) },
@@ -236,7 +244,7 @@ internal fun EditRow(
             if (error != null) Text(error, style = t.caption, color = c.error)
         }
         if (selected && selectedLabel != null) Text(selectedLabel, style = t.supportingStrong, color = c.onPrimaryContainer)
-        else Icon(EditIcons.chevron, null, tint = c.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp).size(20.dp))
+        else Icon(EditIcons.chevron, null, tint = c.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp).size(20.dp).mirrored())
     }
 }
 
