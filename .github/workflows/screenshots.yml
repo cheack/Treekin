@@ -1,6 +1,8 @@
 # Compares the Compose component screenshots with the reference images stored in Git (app/src/test/screenshots).
 # It only verifies: a changed look fails the run and uploads the diff images; baselines are never rewritten here.
 # To accept an intended change, run `gradle :app:recordRoborazziDebug` locally, review the images and commit them.
+# It also runs the :geni unit tests: TreekinPaletteFrozenTest checks the frozen color table (docs/.../ui-foundation/tokens.md),
+# which no :app task covers; the :app unit tests, TreekinTokensFrozenTest included, already run under verifyRoborazziDebug.
 name: Screenshot tests
 
 on:
@@ -32,8 +34,9 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"
 
-      - name: Verify screenshots
-        run: gradle --console=plain :app:verifyRoborazziDebug
+      - name: Verify screenshots and frozen tokens
+        # --continue: a token failure still reports the screenshot result, and the other way round
+        run: gradle --console=plain --continue :app:verifyRoborazziDebug :geni:testDebugUnitTest
 
       - name: Upload the differences
         if: failure()
