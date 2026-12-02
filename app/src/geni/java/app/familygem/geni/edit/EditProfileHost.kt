@@ -47,6 +47,9 @@ object EditProfileHost {
         val model = ViewModelProvider(activity)[EditProfileViewModel::class.java]
         val view = ComposeView(activity)
         activity.setContentView(view)
+        // The form pads itself for the keyboard (safe drawing insets): the window must resize, not pan the header out of sight
+        @Suppress("DEPRECATION")
+        activity.window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         val host = Host(activity, model)
         activity.onBackPressedDispatcher.addCallback(activity, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = host.back()

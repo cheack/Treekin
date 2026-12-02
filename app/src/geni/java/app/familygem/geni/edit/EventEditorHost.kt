@@ -89,6 +89,8 @@ object EventEditorHost {
             elevation = 100f // Above the toolbar and the floating button of the detail screen
         }
         val holder = Holder(view, root.getChildAt(0))
+        @Suppress("DEPRECATION") // The editor pads itself for the keyboard: the window must resize, not pan the header out of sight
+        activity.window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         holders[activity] = holder
         activity.lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
             override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) {
