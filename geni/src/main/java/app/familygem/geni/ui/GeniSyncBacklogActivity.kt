@@ -61,7 +61,7 @@ import java.util.Date
  * Failed changes are handled in the Geni account screen, conflicts in the Conflict screen.
  * Looks like the Sync backlog artboard of the design (a summary card, then attention cards, grouped waiting rows and download cards).
  */
-class GeniSyncBacklogActivity : AppCompatActivity() {
+class GeniSyncBacklogActivity : AppCompatActivity(), WallpaperPainted {
 
     private sealed interface UiState {
         data class Ready(val items: List<BacklogItem>, val names: Map<Pair<Int, String>, String>) : UiState
@@ -79,6 +79,14 @@ class GeniSyncBacklogActivity : AppCompatActivity() {
     private val dark = Colors(0xFF101410.toInt(), 0xFFE1E4DD.toInt(), 0xFFC1C9BE.toInt(), 0xFF9CDDAA.toInt(), 0xFF1A211C.toInt(), 0xFF232B25.toInt(),
         0xFF14522C.toInt(), 0xFFE1E4DD.toInt(), 0xFFC7E3CD.toInt(), 0xFF5A3A00.toInt(), 0xFFFFDDB0.toInt(), 0xFF8A5A00.toInt(), 0xFFE1E4DD.toInt())
     private lateinit var c: Colors
+
+    /** The roles of a wallpaper palette in this screen's colors (the brand sets above are the artboard's own values). */
+    private fun colorsOf(p: TreekinPalette, dark: Boolean): Colors {
+        val summary = if (dark) p.primaryContainer else p.primary
+        val onSummary = if (dark) p.onPrimaryContainer else p.onPrimary
+        return Colors(p.background, p.onBackground, p.onSurfaceVariant, p.primary, p.surface, p.container, summary, onSummary,
+            blend(onSummary, summary, 0.15f), p.warningContainer, p.onWarningContainer, blend(p.warningContainer, p.onWarningContainer, 0.25f), p.onWarningContainer)
+    }
 
     private lateinit var scroll: ScrollView
     private lateinit var list: LinearLayout
@@ -100,7 +108,7 @@ class GeniSyncBacklogActivity : AppCompatActivity() {
                 ColorUtils.calculateLuminance(value.data) < 0.5
             else resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         }
-        c = if (night) dark else light
+        c = TreekinPalette.current(this, night).let { p -> if (p.isBrand) (if (night) dark else light) else colorsOf(p, night) }
         setContentView(R.layout.geni_activity_sync_backlog)
         app.familygem.geni.TreekinTypeface.applyTo(findViewById(android.R.id.content))
         findViewById<View>(R.id.geni_backlog_root).setBackgroundColor(c.background)

@@ -28,13 +28,13 @@ import app.familygem.geni.R
 import app.familygem.geni.Reminder
 import app.familygem.geni.backlog.BacklogSummary
 
-/** The colors of the Account artboard: the Treekin palette, light and dark. */
+/** The colors of the Account artboard, from a Treekin palette ([TreekinPalette.current]: the brand's or the wallpaper's). */
 internal class AccountColors(
     val background: Int, val text: Int, val variant: Int, val primary: Int, val onPrimary: Int, val container: Int, val card: Int,
     val accent: Int, val error: Int, val onError: Int, val outline: Int, val navigation: Int
 ) {
     companion object {
-        private fun of(p: TreekinPalette) = AccountColors(p.background, p.onBackground, p.onSurfaceVariant, p.primary, p.onPrimary, p.container, p.surface,
+        fun of(p: TreekinPalette) = AccountColors(p.background, p.onBackground, p.onSurfaceVariant, p.primary, p.onPrimary, p.container, p.surface,
             p.primaryContainer, p.error, p.onError, p.outlineStrong, p.navigation)
         val LIGHT = of(TreekinPalette.LIGHT)
         val DARK = of(TreekinPalette.DARK)
@@ -114,7 +114,7 @@ internal class GeniAccountView(private val activity: AppCompatActivity, private 
     }
 
     init {
-        val scroll = ScrollView(activity).apply { isFillViewport = false; clipToPadding = false }
+        val scroll = ScrollView(activity).apply { id = R.id.geni_account_scroll; isFillViewport = false; clipToPadding = false }
         scroll.addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(nav, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))

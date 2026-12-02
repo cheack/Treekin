@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Account screen's scroll view: with an ID Android keeps its position when the screen is rebuilt (wallpaper colors) -->
+    <item name="geni_account_scroll" type="id" />
+</resources>

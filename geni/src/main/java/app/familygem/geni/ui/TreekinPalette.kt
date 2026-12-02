@@ -89,6 +89,12 @@ internal fun blend(from: Int, to: Int, ratio: Float): Int {
     return (0xFF shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
 }
 
+/**
+ * A View screen that reads [TreekinPalette.current] when it is built. It cannot follow a change of the wallpaper colors option while it
+ * lives, so `GeniAppearance` rebuilds it when it comes back after one; Compose screens follow the option live and need no marker.
+ */
+interface WallpaperPainted
+
 /** The five tonal palettes of Android 12's dynamic colors. */
 enum class Tone(val resourceName: String) { ACCENT1("accent1"), ACCENT2("accent2"), ACCENT3("accent3"), NEUTRAL1("neutral1"), NEUTRAL2("neutral2") }
 

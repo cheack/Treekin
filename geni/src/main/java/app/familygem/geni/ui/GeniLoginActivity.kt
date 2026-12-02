@@ -54,7 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Logs in to Geni with the OAuth mobile flow and shows the logged-in user. Also receives the OAuth redirect. */
-class GeniLoginActivity : AppCompatActivity() {
+class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
 
     private lateinit var status: TextView
     private lateinit var progress: ProgressBar
@@ -101,8 +101,9 @@ class GeniLoginActivity : AppCompatActivity() {
                 ColorUtils.calculateLuminance(value.data) < 0.5
             else resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         }
-        c = colorsOf(if (night) TreekinPalette.DARK else TreekinPalette.LIGHT, night)
-        accountColors = if (night) AccountColors.DARK else AccountColors.LIGHT
+        val palette = TreekinPalette.current(this, night) // The brand palette, or the wallpaper's when the user chose so
+        c = colorsOf(palette, night)
+        accountColors = AccountColors.of(palette)
         setContentView(R.layout.geni_activity_login)
         app.familygem.geni.TreekinTypeface.applyTo(findViewById(android.R.id.content))
         root = findViewById(R.id.geni_login_root)
@@ -175,7 +176,10 @@ class GeniLoginActivity : AppCompatActivity() {
             Geni.host?.chooseAppearance(this@GeniLoginActivity, mode)
         }
 
-        override fun onWallpaperColors(on: Boolean) = GeniSettings.setWallpaperColors(applicationContext, on) // The Compose screens read it when they are built
+        override fun onWallpaperColors(on: Boolean) {
+            GeniSettings.setWallpaperColors(applicationContext, on) // The Compose screens follow it at once
+            recreate() // This View screen repaints by being rebuilt; its scroll position is kept
+        }
 
         override fun onRemindersOn(on: Boolean) {
             Geni.host?.setBirthdayReminders(this@GeniLoginActivity, on)

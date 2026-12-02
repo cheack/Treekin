@@ -12,6 +12,7 @@ import androidx.annotation.AttrRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import app.familygem.geni.home.AccountActions
+import app.familygem.geni.ui.WallpaperPainted
 import app.familygem.geni.ui.theme.TreekinThemeMode
 import java.util.WeakHashMap
 
@@ -23,6 +24,9 @@ object GeniAppearance {
 
     /** The appearance each live activity was created with: tells which ones are stale after a change. */
     private val applied = WeakHashMap<Activity, AppearanceMode>()
+
+    /** The wallpaper colors option each live [WallpaperPainted] View screen was built with. */
+    private val painted = WeakHashMap<Activity, Boolean>()
 
     /** Applies the stored night mode and the palette to every activity before it inflates its views. */
     fun install(app: Application) {
@@ -46,6 +50,7 @@ object GeniAppearance {
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
             override fun onActivityDestroyed(activity: Activity) {
                 applied.remove(activity)
+                painted.remove(activity)
                 AccountActions.destroyed(activity)
             }
         })
@@ -57,18 +62,20 @@ object GeniAppearance {
     private fun apply(activity: Activity) {
         val mode = GeniSettings.appearance(activity)
         applied[activity] = mode
+        if (activity is WallpaperPainted) painted[activity] = GeniSettings.wallpaperColors(activity)
         val night = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val dark = themeMode(activity).isDark(night)
         activity.theme.applyStyle(if (dark) R.style.Geni_Palette_Dark else R.style.Geni_Palette_Light, true)
     }
 
     /**
-     * An activity left behind in the back stack while the user changed the appearance is rebuilt when it comes back. The wallpaper colors
-     * option needs no rebuild: the Compose screens follow it as state (`rememberWallpaperColors`).
+     * An activity left behind in the back stack while the user changed the appearance is rebuilt when it comes back; a [WallpaperPainted]
+     * View screen also when the wallpaper colors option changed. Compose screens follow that option as state (`rememberWallpaperColors`).
      */
     private fun recreateIfStale(activity: Activity): Boolean {
         val created = applied[activity] ?: return false
-        if (created == GeniSettings.appearance(activity) || activity.isFinishing || activity.isDestroyed) return false
+        val paintStale = painted[activity]?.let { it != GeniSettings.wallpaperColors(activity) } == true
+        if ((created == GeniSettings.appearance(activity) && !paintStale) || activity.isFinishing || activity.isDestroyed) return false
         activity.recreate()
         return true
     }

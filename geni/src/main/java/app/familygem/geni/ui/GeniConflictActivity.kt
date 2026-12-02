@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
  * Looks like the Conflict artboard of the design. The job is read again on opening, so a conflict that is
  * already resolved is reported instead of shown.
  */
-class GeniConflictActivity : AppCompatActivity() {
+class GeniConflictActivity : AppCompatActivity(), WallpaperPainted {
 
     companion object {
         private const val EXTRA_TREE = "treeId"
@@ -69,6 +69,10 @@ class GeniConflictActivity : AppCompatActivity() {
     private val dark = Colors(0xFF101410.toInt(), 0xFFE1E4DD.toInt(), 0xFFC1C9BE.toInt(), 0xFF9CDDAA.toInt(), 0xFF003919.toInt(), 0xFF1A211C.toInt(), 0xFF232B25.toInt(),
         0xFF14522C.toInt(), 0xFFE1E4DD.toInt(), 0xFF3A443C.toInt(), 0xFF8B938A.toInt(), 0xFF5A3A00.toInt(), 0xFFFFDDB0.toInt())
     private lateinit var c: Colors
+
+    /** The roles of a wallpaper palette in this screen's colors (the brand sets above are the artboard's own values). */
+    private fun colorsOf(p: TreekinPalette) = Colors(p.background, p.onBackground, p.onSurfaceVariant, p.primary, p.onPrimary, p.surface, p.container,
+        p.primaryContainer, p.onPrimaryContainer, p.outline, p.outlineStrong, p.warningContainer, p.onWarningContainer)
 
     private lateinit var model: GeniConflictModel
     private lateinit var title: TextView
@@ -94,7 +98,7 @@ class GeniConflictActivity : AppCompatActivity() {
                 ColorUtils.calculateLuminance(value.data) < 0.5
             else resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         }
-        c = if (night) dark else light
+        c = TreekinPalette.current(this, night).let { p -> if (p.isBrand) (if (night) dark else light) else colorsOf(p) }
         setContentView(R.layout.geni_activity_conflict)
         app.familygem.geni.TreekinTypeface.applyTo(findViewById(android.R.id.content))
         findViewById<View>(R.id.geni_conflict_root).setBackgroundColor(c.background)
