@@ -31,7 +31,7 @@ Home, People, Profile and Account were built before this stage and each carries 
 
 1. ~~Move Home, People, Profile and Account onto the theme~~ done (commits 1c20ecb People, 0849fb9 Home, 4998afc Profile, 4323d95 Account). They still size texts one by one (`LegacyTextDefaults`) and draw their own rows; replacing those with `PersonRow`, `SectionHeader` and the type scale is still open: the polish pass (1b) fixed only the listed issues.
 2. ~~Polish pass~~ done (see "Polish pass (stage 1b)").
-3. Tokens: get the table in [tokens.md](tokens.md) approved, then freeze it.
+3. ~~Tokens: get the table in [tokens.md](tokens.md) approved, then freeze it~~ done 2026-12-02: approved as used, frozen, checked against the code by `TreekinPaletteFrozenTest` and `TreekinTokensFrozenTest`.
 
 ## Polish pass (stage 1b, 2026-12-02)
 
@@ -48,7 +48,7 @@ Residual differences:
 - At 200% the large-text bar is 92 dp tall (Material's is 80 dp).
 - A hyphenated compound wider than any card ("Hohenzollern-Sigmaringen-Wolkonskaya" at 200%) still breaks inside, even stacked. Robolectric also does not break after a hyphen (it breaks at "Sigmaring|en"); a device may break at the hyphen. Not checked on a device.
 - Sync badges: Conflict, Failed and Synced keep their icon (on purpose); text sits up to 2 dp off the artboard.
-- Dark shared components against the dark Profile artboard (the only dark artboard render at hand, Chromium 2x): background, card surface, portrait tiles, primary and warning containers match the token table (within 7/255, as documented in [tokens.md](tokens.md)). Two roles differ: the fact container is `#232B25` (artboard `#1D211D`, the card color) and the fact divider `#3B443C` (artboard `#2E332D`). Left for the token approval. The dark Home artboard was not compared (no render at hand).
+- Dark shared components against the dark Profile artboard (the only dark artboard render at hand, Chromium 2x): background, card surface, portrait tiles, primary and warning containers match the token table (within 7/255, as documented in [tokens.md](tokens.md)). Two roles differ: the fact container is `#232B25` (artboard `#1D211D`, the card color) and the fact divider `#3B443C` (artboard `#2E332D`). Kept at the token approval (2026-12-02): the container stays distinct from the card behind it. The dark Home artboard was not compared (no render at hand).
 
 ## Checked
 

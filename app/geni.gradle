@@ -24,6 +24,8 @@ android {
                 // Screenshot references are stored in Git; the JVM must not pick up a host locale or timezone
                 systemProperty 'user.language', 'en'
                 systemProperty 'user.timezone', 'UTC'
+                // TreekinTokensFrozenTest reads the frozen token table: a change to the table alone must rerun the tests
+                inputs.file(rootProject.file('docs/superpowers/plans/ui-foundation/tokens.md'))
             }
         }
     }

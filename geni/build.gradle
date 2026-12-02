@@ -40,6 +40,12 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    testOptions {
+        // TreekinPaletteFrozenTest reads the frozen token table: a change to the table alone must rerun the tests
+        unitTests.all {
+            inputs.file(rootProject.file('docs/superpowers/plans/ui-foundation/tokens.md'))
+        }
+    }
     compileOptions {
         coreLibraryDesugaringEnabled = true
         sourceCompatibility JavaVersion.VERSION_1_8
