@@ -42,6 +42,11 @@ FamilyGem already provides the GEDCOM data model, tree diagram, editors, import/
 GPL-3.0 (inherited from FamilyGem). Distributed builds must ship full source under GPL-3.0, keep the original copyright and mark changes.
 Do not add closed-source or proprietary components.
 
+## UI
+
+- New screens take every color from the shared palette: `TreekinPalette.current(context, dark)` in View screens, `TreekinTheme.colors` in Compose (through `ScreenHost`). That is how they follow Light/Dark and the wallpaper colors option. Colors of a screen's own beyond the palette roles are used only while the palette `isBrand` and derived from the roles otherwise. Details: `docs/superpowers/plans/ui-foundation/tokens.md`.
+- Texts take `TreekinTheme.typography` styles; lists and headers use the shared components (`PersonRow`, `SectionHeader`, `FactRow`, ...).
+
 ## Commits
 
 [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`, from 2026-12-02 on (older commits are plain sentences; do not rewrite them).

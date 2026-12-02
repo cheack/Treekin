@@ -11,7 +11,8 @@ Home, People, Profile and Account were built before this stage and each carries 
 - `TreekinTheme(dark, wallpaperColors, reducedMotion)`, `TreekinTheme.colors/typography/spacing/shapes/motion`, Material 3 scheme from the same tokens.
   `TreekinPreferredTheme` reads the stored appearance: `geni_light` Light, `geni_dark` Dark, `original` System, missing or unknown Light.
   `GeniSettings.wallpaperColors` (default off) enables Android 12+ wallpaper colors; the switch is in Account under Appearance (Android 12+ only); fixtures force brand colors.
-  Checked on the emulator (API 36): on and off both ways, Home, People and the Profile card follow at once (the screens recompose in place: no activity is rebuilt, so Tree keeps its position); the toolbar, status bar, Account and the Profile hero and family tiles keep the brand colors, as chosen.
+  All new screens follow it (Home, People, Profile with its hero, Sign in, Account, Sync list, Conflict) from one palette, `TreekinPalette.current` (see [tokens.md](tokens.md#wallpaper-colors)); Compose screens recompose in place, View screens are rebuilt when they come back, Account repaints itself on the toggle and keeps its scroll. The upstream toolbar, status bar and Tree keep the brand colors.
+  Checked on the emulator (API 36), light and dark: every screen above with the option on and off.
 - `ScreenHost.setContent` (lifecycle disposal, background behind the inset padding, optional theme) and `ScreenHost.insets` (system bars once, keyboard flag). People uses it with `themed = false`.
 - Components: `PersonRow`, `PersonRowsCard`, `PersonCard`, `FactRow`, `FactDivider`, `SectionHeader`, `PhotoTile`, `SyncBadge`, `EmptyState`, `Portrait`.
 - Tests: Roborazzi + Robolectric (SDK 35, 390 dp x 320 dpi): component gallery, a People fixture of the shared components and the production `PeopleScreen` inside `ScreenHost` with fixture people, each in light, dark, 200% text and RTL (12 images; the 200% gallery has a taller canvas so its empty and loading states are in the image);
@@ -20,7 +21,7 @@ Home, People, Profile and Account were built before this stage and each carries 
 ## Review fixes (2026-12-02)
 
 - System mode: `TreekinThemeMode` is now the one reading of the stored value for both layers: `GeniAppearance` takes the AppCompat night mode (`nightMode`) and the palette overlay from it, so `original` follows the device in Views and in Compose. Choosing Light or Dark replaces a stored `original`.
-- Wallpaper colors: `TreekinColors.fromScheme` derives the shared roles from the dynamic scheme, so components and Material widgets share one palette.
+- Wallpaper colors: one palette for components, Material widgets and Views (`TreekinPalette.wallpaper`; Material's scheme is built from the Treekin roles).
 - The production People screen is captured, not only a fixture; this showed two real defects, listed under "Found by the new captures".
 
 ## Found by the new captures

@@ -120,8 +120,16 @@ The Account's dark onPrimary `003919` became the shared `00391B`.
 
 ## Wallpaper colors
 
-On Android 12 and above the user can switch on "Wallpaper colors" (Account, under Appearance). The Compose screens then take Material's
-dynamic scheme and derive the roles above from it (`TreekinColors.fromScheme`); the frozen palette stays the default and the fallback.
+On Android 12 and above the user can switch on "Wallpaper colors" (Account, under Appearance). Every new screen then paints with
+`TreekinPalette.wallpaper`: the roles above built from the system's tonal palettes at the brand palette's tones (primary from the first
+accent, warning from the third, surfaces from the neutrals, blended between system steps; error colors stay the brand's).
+`WallpaperPaletteTest` checks that every text pair stays at least 4.5:1 and the surfaces keep the brand's order. The frozen palette stays
+the default and the fallback (below Android 12, or with the option off).
+
+The rule for new screens: take every color from `TreekinPalette.current(context, dark)` (View screens) or `TreekinTheme.colors` (Compose,
+through `ScreenHost`). A screen with colors of its own beyond these roles keeps them only while the palette `isBrand`, and derives them from
+the roles otherwise (see `ProfileColors`, the Sync list and Conflict). A View screen implements `WallpaperPainted` so it is rebuilt when it
+comes back after the option changed; Compose screens follow it live.
 
 ## Contrast
 
