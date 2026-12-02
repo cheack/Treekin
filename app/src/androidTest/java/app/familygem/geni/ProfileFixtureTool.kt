@@ -50,12 +50,30 @@ class ProfileFixtureTool {
         addEventFact(fact("SEX", value = sex))
     }
 
+    /**
+     * `-e profileMode cleanup` with any hold: removes the rows a run that was killed (an APK reinstalled during the hold) left on the open tree,
+     * only when they are exactly the fixture's (root profile-1, one link of I1 to profile-1).
+     */
+    private fun cleanup() {
+        GeniGlue.install()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val treeId = Global.settings.openTree
+        val store = Geni.store(context)
+        val tree = runBlocking { store.tree(treeId) }
+        val links = runBlocking { store.links(treeId) }
+        android.util.Log.i("ProfileFixture", "cleanup: tree=$tree links=${links.map { it.gedcomId to it.geniId }}")
+        assumeTrue("not the fixture's rows", tree?.rootGeniId == "profile-1" && links.all { it.geniId == "profile-1" && it.gedcomId == "I1" })
+        runBlocking { store.deleteTree(treeId) }
+        GeniTrees.remove(treeId)
+    }
+
     @Test
     fun hold() {
         val args = InstrumentationRegistry.getArguments()
         val seconds = args.getString("profileHold")?.toLongOrNull()
         assumeTrue("not requested", seconds != null)
         val mode = args.getString("profileMode") ?: ""
+        if (mode == "cleanup") return cleanup()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         GeniGlue.install()
         assumeTrue("needs an open tree", Global.settings.currentTree != null)
