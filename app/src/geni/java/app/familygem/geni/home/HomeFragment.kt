@@ -7,7 +7,6 @@ import android.util.Log
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.View
-import android.widget.ImageView
 import androidx.appcompat.app.ActionBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,14 +33,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.em
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,18 +45,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.ViewCompat
-import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import app.familygem.Global
 import app.familygem.Memory
@@ -72,9 +60,12 @@ import app.familygem.R
 import app.familygem.U
 import app.familygem.detail.FamilyActivity
 import app.familygem.geni.Geni
+import app.familygem.geni.ui.MainPhoto
 import app.familygem.geni.ui.ScreenHost
+import app.familygem.geni.ui.components.PersonRow
+import app.familygem.geni.ui.components.PersonRowsCard
+import app.familygem.geni.ui.components.SectionHeader
 import app.familygem.geni.ui.initialsOf
-import app.familygem.geni.ui.theme.LegacyTextDefaults
 import app.familygem.geni.ui.theme.TreekinColors
 import app.familygem.geni.ui.theme.TreekinTheme
 import app.familygem.geni.backlog.BacklogSection
@@ -90,9 +81,6 @@ import app.familygem.main.PersonsFragment
 import app.familygem.constant.Choice
 import app.familygem.geni.people.PeopleFragment
 import app.familygem.profile.ProfileActivity
-import app.familygem.util.FileUtil
-import app.familygem.util.sex
-import com.bumptech.glide.Glide
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -134,7 +122,7 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val composeView = view.findViewById<ComposeView>(R.id.geni_home_list)
-        ScreenHost.setContent(composeView) { LegacyTextDefaults { HomeScreen() } }
+        ScreenHost.setContent(composeView) { HomeScreen() }
         interfacer = ScreenHost.insets(composeView) {} // Side margins live in the list, so the bottom bar spans the full width
         ViewCompat.requestApplyInsets(view)
         viewLifecycleOwner.lifecycleScope.launch {
@@ -244,36 +232,20 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
         startActivity(Intent(requireContext(), FamilyActivity::class.java))
     }
 
-    /** The person's main photo; without one the image stays hidden and the initials tile behind it shows. */
-    private fun showPhoto(image: ImageView, person: Person?) {
-        // A recycled row may still be loading another person's photo, or running the fallback of a failed load
-        (image.getTag(R.id.tag_job) as? Job)?.cancel()
-        image.setTag(R.id.tag_job, null)
-        Glide.with(image).clear(image)
-        image.setImageDrawable(null)
-        if (person == null) {
-            image.visibility = View.GONE
-            return
-        }
-        FileUtil.showMainMedia(person, image)
-    }
-
-    // Home's own tile order and the amber tile are kept as shipped; the polish pass unifies them with the portrait colors
-    private val TreekinColors.tiles get() = listOf(portraits[3], portraits[2], portraits[0], portraits[1])
+    // The first upcoming card is amber: its portrait needs a tile that stands out from it
     private val TreekinColors.tileOnAmber get() = if (isDark) Color(0xFF8A5A00) else Color(0xFFF2B65A)
 
     @Composable
     private fun HomeScreen() {
         val c = TreekinTheme.colors
         Column(modifier = Modifier.fillMaxSize().background(c.background)) {
-            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp),
-                contentPadding = PaddingValues(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 16.dp)) {
+            // No spacing of the list itself: the section headers bring their own space above and below
+            LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 16.dp)) {
                 item { HomeHeader(c) }
-                if (attention > 0) item { AttentionBanner(c) }
+                if (attention > 0) item { AttentionBanner(c, Modifier.padding(top = 20.dp)) }
                 if (upcoming.isNotEmpty()) item {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(getString(GR.string.geni_home_upcoming), color = c.onBackground,
-                            fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Column {
+                        SectionHeader(getString(GR.string.geni_home_upcoming))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             itemsIndexed(upcoming) { index, row -> UpcomingCard(c, row, index == 0) }
                         }
@@ -287,15 +259,15 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
 
     @Composable
     private fun HomeHeader(c: TreekinColors) {
+        val t = TreekinTheme.typography
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 val today = remember {
                     DateUtils.formatDateTime(requireContext(), System.currentTimeMillis(),
                         DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_YEAR)
                 }
-                Text(today, color = c.onSurfaceVariant, fontSize = 14.sp)
-                Text(Global.settings.currentTree.title ?: getString(GR.string.geni_home), color = c.onBackground,
-                    fontSize = 34.sp, lineHeight = 1.2.em, letterSpacing = (-0.5).sp, fontWeight = FontWeight(750))
+                Text(today, color = c.onSurfaceVariant, style = t.supporting)
+                Text(Global.settings.currentTree.title ?: getString(GR.string.geni_home), color = c.onBackground, style = t.display)
             }
             Surface(shape = CircleShape, color = c.container, modifier = Modifier.size(48.dp).clickable(
                 onClickLabel = getString(GR.string.geni_home_search)) {
@@ -310,16 +282,17 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
     }
 
     @Composable
-    private fun AttentionBanner(c: TreekinColors) {
-        Surface(shape = RoundedCornerShape(24.dp), color = c.warningContainer, contentColor = c.onWarningContainer, modifier = Modifier.fillMaxWidth().clickable {
+    private fun AttentionBanner(c: TreekinColors, modifier: Modifier) {
+        val t = TreekinTheme.typography
+        Surface(shape = RoundedCornerShape(24.dp), color = c.warningContainer, contentColor = c.onWarningContainer, modifier = modifier.fillMaxWidth().clickable {
             startActivity(Intent(requireContext(), GeniSyncBacklogActivity::class.java))
         }) {
             Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Icon(painterResource(GR.drawable.geni_attention), null)
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(resources.getQuantityString(GR.plurals.geni_home_attention, attention, attention), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(getString(GR.string.geni_home_attention_hint), fontSize = 14.sp)
+                    Text(resources.getQuantityString(GR.plurals.geni_home_attention, attention, attention), style = t.bodyStrong)
+                    Text(getString(GR.string.geni_home_attention_hint), style = t.supporting)
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
             }
@@ -328,80 +301,54 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
 
     @Composable
     private fun UpcomingCard(c: TreekinColors, row: Row, first: Boolean) {
+        val t = TreekinTheme.typography
         val background = if (first) c.warningContainer else c.container
         val foreground = if (first) c.onWarningContainer else c.onBackground
         Surface(shape = RoundedCornerShape(28.dp), color = background, contentColor = foreground,
             modifier = Modifier.size(173.dp, 208.dp).clickable { open(row) }) { // One size for all cards (the design width), tall enough for a two-line date such as a wedding anniversary
-            Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Avatar(c, row, 56.dp, RoundedCornerShape(18.dp), first)
-                Text(names(row), fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(dayText(row.event.date, LocalDate.now(), ZoneId.systemDefault(), true) + " · " + kindText(row), fontSize = 14.sp, color = if (first) c.onWarningContainer else c.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(names(row), style = t.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(dayText(row.event.date, LocalDate.now(), ZoneId.systemDefault(), true) + " · " + kindText(row), style = t.supporting,
+                    color = if (first) c.onWarningContainer else c.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.weight(1f))
-                Text(row.event.years.toString(), fontSize = 28.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Text(row.event.years.toString(), style = t.title)
             }
         }
     }
 
     @Composable
     private fun RecentSection(c: TreekinColors) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(getString(GR.string.geni_home_recent), color = c.onBackground, modifier = Modifier.weight(1f),
-                    fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                syncText?.let { status ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.clickable { startActivity(Intent(requireContext(), GeniSyncBacklogActivity::class.java)) }) {
-                        Icon(if (attention > 0) painterResource(GR.drawable.geni_attention) else rememberVectorPainter(Icons.Default.Check), null, tint = c.primary, modifier = Modifier.size(15.dp))
-                        Text(status, color = c.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
+        Column {
+            val status = syncText
+            SectionHeader(getString(GR.string.geni_home_recent), actionLabel = status,
+                actionIcon = if (attention > 0) painterResource(GR.drawable.geni_attention) else rememberVectorPainter(Icons.Default.Check),
+                onAction = if (status != null) ({ startActivity(Intent(requireContext(), GeniSyncBacklogActivity::class.java)) }) else null)
             if (feedLoaded && recent.isEmpty() && upcoming.isEmpty()) {
-                Text(getString(GR.string.geni_home_empty), color = c.onSurfaceVariant, modifier = Modifier.padding(vertical = 32.dp))
+                Text(getString(GR.string.geni_home_empty), color = c.onSurfaceVariant, style = TreekinTheme.typography.body, modifier = Modifier.padding(vertical = 32.dp))
             } else if (recent.isNotEmpty()) {
-                Surface(shape = RoundedCornerShape(28.dp), color = c.surface, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        recent.forEach { RecentRow(c, it) }
+                PersonRowsCard {
+                    recent.forEach { row ->
+                        PersonRow(names(row), row.person?.id ?: row.event.personId, details = kindText(row),
+                            trailing = dayText(row.event.date, LocalDate.now(), ZoneId.systemDefault(), true), photo = { MainPhoto(row.person) },
+                            onClick = if (row.person != null) ({ open(row) }) else null) // A person who left the tree has nothing to open
                     }
                 }
             }
         }
     }
 
-    @Composable
-    private fun RecentRow(c: TreekinColors, row: Row) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).clickable(enabled = row.person != null) { open(row) }.padding(10.dp)) {
-            Avatar(c, row, 48.dp, CircleShape)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(names(row), color = c.onBackground, fontSize = 16.sp, fontWeight = FontWeight(650))
-                Text(kindText(row), color = c.onSurfaceVariant, fontSize = 14.sp)
-            }
-            Text(dayText(row.event.date, LocalDate.now(), ZoneId.systemDefault(), true), color = c.onSurfaceVariant,
-                fontSize = 13.sp)
-        }
-    }
-
-    /** The person's main photo over a tile with their initials, which shows when there is no photo (the design's monogram). */
+    /** The portrait of an upcoming card: a rounded tile in the portrait colors (amber on the first card) under the person's main photo. */
     @Composable
     private fun Avatar(c: TreekinColors, row: Row, size: Dp, shape: Shape, onAmber: Boolean = false) {
         val person = row.person
         val name = person?.let { U.properName(it) } ?: row.event.name ?: ""
-        val tile = if (onAmber) c.tileOnAmber else c.tiles[(person?.id ?: row.event.personId).hashCode().mod(c.tiles.size)]
+        val tile = if (onAmber) c.tileOnAmber else c.portraits[(person?.id ?: row.event.personId).hashCode().mod(c.portraits.size)]
         Box(modifier = Modifier.size(size).clip(shape).background(tile), contentAlignment = Alignment.Center) {
             val initials = initialsOf(name)
             if (initials != null) Text(initials, color = c.portraitText, fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
             else Icon(Icons.Default.Person, null, tint = c.portraitText, modifier = Modifier.size(size * 0.6f))
-            val shown = remember { arrayOf<String?>(null) } // What the image shows: sync status changes recompose rows, a photo must not flicker for that
-            AndroidView(modifier = Modifier.fillMaxSize(), factory = { context ->
-                ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
-            }, update = { image ->
-                val key = person?.let { it.id + "|" + FileUtil.selectMainMedia(it)?.media?.file }
-                if (key == null || key != shown[0]) {
-                    shown[0] = key
-                    showPhoto(image, person)
-                }
-            })
+            MainPhoto(person)
         }
     }
 
