@@ -10,7 +10,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import app.familygem.geni.GeniSettings
-import app.familygem.geni.ui.theme.TreekinColors
+import app.familygem.geni.ui.theme.resolveColors
+import app.familygem.geni.ui.theme.wallpaperScheme
 import app.familygem.geni.ui.theme.TreekinPreferredTheme
 import app.familygem.geni.ui.theme.TreekinThemeMode
 
@@ -36,7 +37,10 @@ object ScreenHost {
         view.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         val night = (view.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val mode = TreekinThemeMode.fromStored(GeniSettings.storedAppearance(view.context))
-        view.setBackgroundColor((if (mode.isDark(night)) TreekinColors.dark else TreekinColors.light).background.toArgb())
+        // The same resolution as TreekinPreferredTheme, wallpaper colors included, so no brand strip is left around the content
+        val dark = mode.isDark(night)
+        val wallpaper = if (themed) wallpaperScheme(view.context, dark, GeniSettings.wallpaperColors(view.context)) else null
+        view.setBackgroundColor(resolveColors(wallpaper, dark).background.toArgb())
         view.setContent { if (themed) TreekinPreferredTheme(content) else content() }
     }
 

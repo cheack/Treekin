@@ -29,4 +29,12 @@ class TreekinSchemeTest {
         assertTrue(colors.isDark)
         assertEquals(4, colors.portraits.size)
     }
+
+    @Test fun hostBackgroundFollowsTheSameResolution() {
+        // The host paints the window behind the content from resolveColors: the wallpaper scheme when there is one, the brand palette otherwise
+        val scheme = lightColorScheme(background = Color(0xFFABCDEF))
+        assertEquals(Color(0xFFABCDEF), app.familygem.geni.ui.theme.resolveColors(scheme, false).background)
+        assertEquals(TreekinColors.light.background, app.familygem.geni.ui.theme.resolveColors(null, false).background)
+        assertEquals(TreekinColors.dark.background, app.familygem.geni.ui.theme.resolveColors(null, true).background)
+    }
 }
