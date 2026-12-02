@@ -8,11 +8,13 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.core.graphics.Insets
 import app.familygem.Global
+import app.familygem.geni.AppearanceMode
+import app.familygem.geni.GeniSettings
 import app.familygem.geni.home.MainTab
 import app.familygem.geni.people.PeopleActions
 import app.familygem.geni.people.PeopleEntries
 import app.familygem.geni.people.PeopleScreen
-import app.familygem.geni.people.PeopleTheme
+import app.familygem.geni.ui.theme.LegacyTextDefaults
 import app.familygem.geni.people.PersonSync
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.folg.gedcom.model.EventFact
@@ -80,8 +82,9 @@ class PeopleProductionScreenshotTest {
         rule.activityRule.scenario.onActivity { activity ->
             val view = ComposeView(activity)
             activity.setContentView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-            app.familygem.geni.ui.ScreenHost.setContent(view, themed = false) {
-                PeopleTheme { PeopleScreen(entries, mapOf("I3" to PersonSync.WAITING, "I4" to PersonSync.CONFLICT), true, false, false, {}, false, actions) }
+            GeniSettings.setAppearance(activity, if (look.dark) AppearanceMode.GENI_DARK else AppearanceMode.GENI_LIGHT) // The host reads the stored appearance
+            app.familygem.geni.ui.ScreenHost.setContent(view) {
+                LegacyTextDefaults { PeopleScreen(entries, mapOf("I3" to PersonSync.WAITING, "I4" to PersonSync.CONFLICT), true, false, false, {}, false, actions) }
             }
             app.familygem.geni.ui.ScreenHost.insets(view) {}(Insets.of(0, 0, 0, 48))
         }

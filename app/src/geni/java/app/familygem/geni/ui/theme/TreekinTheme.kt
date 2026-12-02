@@ -85,7 +85,8 @@ fun TreekinTheme(
     val scheme = wallpaper ?: treekinColorScheme(colors)
     val typography = remember(context) { TreekinTypography.of(context) }
     val shapes = remember {
-        Shapes(extraSmall = RoundedCornerShape(8.dp), small = TreekinShapes.field, medium = TreekinShapes.row, large = RoundedCornerShape(16.dp), extraLarge = TreekinShapes.card)
+        // Material's own corner sizes: widgets keep their shape; Treekin shapes come from TreekinShapes
+        Shapes()
     }
     CompositionLocalProvider(LocalColors provides colors, LocalTypography provides typography, LocalMotion provides TreekinMotion(reducedMotion)) {
         MaterialTheme(colorScheme = scheme, typography = typography.material(), shapes = shapes, content = content)
