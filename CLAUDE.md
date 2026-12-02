@@ -45,6 +45,8 @@ Do not add closed-source or proprietary components.
 ## Commits
 
 [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`, from 2026-12-02 on (older commits are plain sentences; do not rewrite them).
+The point is releases built from the history: `feat` bumps the minor version, `fix` the patch, `!` the major, and the `feat`/`fix` summaries become the release notes.
+So pick the type by what the user gets (a UI defect is `fix`, not `style` or `chore`), and write those summaries for users.
 
 - Types: `feat` (something new for the user), `fix` (a bug or visual defect), `refactor` (same behavior), `perf`, `test` (tests, fixtures, screenshot goldens), `docs` (plans, roadmap, READMEs), `build` (Gradle, dependencies), `ci`, `chore` (anything else), `revert`.
 - Scope (optional, one word): the area touched, e.g. `api`, `auth`, `sync`, `map`, `backlog`, `photos`, `editor`, `home`, `people`, `profile`, `account`, `ui` (theme and shared components), `upstream` (a GENI-HOOK in upstream code), `roadmap`.
