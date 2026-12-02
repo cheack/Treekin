@@ -110,6 +110,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
                 binding.mainToolbar.apply {
                     visibility = if (frontFragment is DiagramFragment) View.GONE else View.VISIBLE
                     post { // Because sometimes onCreateMenu() is called before the fragment creation
+                        if (isDestroyed) return@post // GENI-HOOK a screen rebuilt meanwhile (appearance, wallpaper colors) has no fragment any more
                         menu.clear()
                         if (Global.gc != null) frontFragment.updateToolbar(supportActionBar!!, menu, inflater)
                         if (Global.gc != null) app.familygem.geni.home.TreeMenu.addToolbarItems(this@MainActivity, frontFragment, menu) // GENI-HOOK
