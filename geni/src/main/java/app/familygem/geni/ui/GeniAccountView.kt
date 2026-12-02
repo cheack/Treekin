@@ -208,6 +208,7 @@ internal class GeniAccountView(private val activity: AppCompatActivity, private 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val wallpaper = row(null, activity.getString(R.string.geni_account_wallpaper),
                 text(14, 400, c.variant).apply { setText(R.string.geni_account_wallpaper_note) }, trailing = wallpaperSwitch) { wallpaperSwitch.toggle() }
+            wallpaper.id = R.id.geni_account_wallpaper
             asSwitchRow(wallpaper, wallpaperSwitch)
             wallpaperSwitch.setOnCheckedChangeListener { _, on -> callbacks.onWallpaperColors(on) }
             card.addView(wallpaper)

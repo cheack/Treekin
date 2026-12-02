@@ -2,4 +2,6 @@
 <resources>
     <!-- The Account screen's scroll view: with an ID Android keeps its position when the screen is rebuilt (wallpaper colors) -->
     <item name="geni_account_scroll" type="id" />
+    <!-- The wallpaper colors row: toggling it rebuilds the screen, and with an ID the keyboard focus comes back to it -->
+    <item name="geni_account_wallpaper" type="id" />
 </resources>
