@@ -193,7 +193,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     /** Highlights one item of the main menu. */
     private fun selectMenuItem() {
         val fragmentPosition = fragments.indexOf(frontFragment.javaClass).let { if (it < 0 && frontFragment is PersonsFragment) menuIds.indexOf(R.id.menu_persons) else it } // GENI-HOOK
-        binding.mainMenu.setCheckedItem(menuIds[fragmentPosition])
+        if (fragmentPosition >= 0) binding.mainMenu.setCheckedItem(menuIds[fragmentPosition]) // GENI-HOOK a page without a drawer entry (Account)
     }
 
     private fun refreshToolbar() {

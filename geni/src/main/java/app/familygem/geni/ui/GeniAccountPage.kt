@@ -67,6 +67,9 @@ class GeniAccountPage(
     private var status: TextView? = null
     private var failed: TextView? = null
     private var conflicts: TextView? = null
+    private var action: TextView? = null
+    private var actionText: String? = null
+    private var actionClick: () -> Unit = {}
 
     /** The background of the page, which a host also paints behind its bars. */
     var background: Int = 0
@@ -92,7 +95,8 @@ class GeniAccountPage(
             status = view.statusText().apply { visibility = View.GONE }
             failed = view.actionButton { SyncRecovery.showFailed(activity, scope, ::refreshQueue) }.apply { visibility = View.GONE }
             conflicts = view.actionButton { SyncRecovery.chooseConflict(activity, scope, events::openConflict, ::refreshQueue) }.apply { visibility = View.GONE }
-            for (v in listOf(status, failed, conflicts)) view.stateSlot.addView(v, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            action = view.actionButton { actionClick() }.apply { text = actionText; visibility = if (actionText == null) View.GONE else View.VISIBLE }
+            for (v in listOf(status, failed, conflicts, action)) view.stateSlot.addView(v, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { topMargin = (8 * activity.resources.displayMetrics.density).toInt() })
         }
     }
@@ -108,6 +112,16 @@ class GeniAccountPage(
         status?.apply {
             this.text = text
             visibility = if (text.isNullOrEmpty()) View.GONE else View.VISIBLE
+        }
+    }
+
+    /** One extra action under the account card ([text] null hides it), such as Create Geni tree. Only with [recovery]. */
+    fun showAction(text: String?, onClick: () -> Unit) {
+        actionText = text
+        actionClick = onClick
+        action?.apply {
+            this.text = text
+            visibility = if (text == null) View.GONE else View.VISIBLE
         }
     }
 

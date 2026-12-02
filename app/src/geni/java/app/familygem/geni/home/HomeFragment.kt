@@ -73,7 +73,6 @@ import app.familygem.geni.backlog.BacklogSection
 import app.familygem.geni.backlog.SyncBacklog
 import app.familygem.geni.sync.FeedRecord
 import app.familygem.geni.sync.QueueStatus
-import app.familygem.geni.ui.GeniLoginActivity
 import app.familygem.geni.ui.GeniSyncBacklogActivity
 import app.familygem.main.BaseFragment
 import app.familygem.main.DiagramFragment
@@ -361,13 +360,7 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
     @Composable
     private fun HomeNavigation(c: TreekinColors) {
         MainNavigationBar(MainTab.HOME, c.navigation, c.primaryContainer, c.onBackground, c.onSurfaceVariant) { tab -> // Bar color from the design
-            val main = requireActivity() as MainActivity
-            when (tab) {
-                MainTab.HOME -> {}
-                MainTab.TREE -> main.showFragment(DiagramFragment())
-                MainTab.PEOPLE -> main.showFragment(if (main.intent.getBooleanExtra(Choice.PERSON, false)) PersonsFragment() else PeopleFragment())
-                MainTab.ACCOUNT -> startActivity(Intent(requireContext(), GeniLoginActivity::class.java))
-            }
+            MainTabs.show(requireActivity() as MainActivity, tab)
         }
     }
 

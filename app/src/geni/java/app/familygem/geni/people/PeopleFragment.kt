@@ -22,14 +22,12 @@ import app.familygem.U
 import app.familygem.constant.Extra
 import app.familygem.geni.Geni
 import app.familygem.geni.GeniGlue
-import app.familygem.geni.home.HomeFragment
 import app.familygem.geni.home.MainTab
+import app.familygem.geni.home.MainTabs
 import app.familygem.geni.ui.ScreenHost
 import app.familygem.geni.sync.JobKind
 import app.familygem.geni.sync.QueueStatus
-import app.familygem.geni.ui.GeniLoginActivity
 import app.familygem.main.BaseFragment
-import app.familygem.main.DiagramFragment
 import app.familygem.main.MainActivity
 import app.familygem.profile.ProfileActivity
 import app.familygem.util.TreeUtil
@@ -202,19 +200,6 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
     }
 
     override fun select(tab: MainTab) {
-        val main = requireActivity() as MainActivity
-        when (tab) {
-            MainTab.PEOPLE -> {}
-            MainTab.TREE -> main.showFragment(DiagramFragment())
-            MainTab.ACCOUNT -> startActivity(Intent(requireContext(), GeniLoginActivity::class.java))
-            MainTab.HOME -> {
-                // As the drawer does: an existing Home in the back stack comes to the front
-                val existing = main.manager.findFragmentByTag(HomeFragment::class.java.simpleName) as BaseFragment?
-                if (existing != null) {
-                    main.manager.beginTransaction().remove(existing).commit()
-                    main.showFragment(existing)
-                } else main.showFragment(HomeFragment())
-            }
-        }
+        if (tab != MainTab.PEOPLE) MainTabs.show(requireActivity() as MainActivity, tab)
     }
 }

@@ -27,7 +27,6 @@ import app.familygem.main.TreeSettingsFragment
 import app.familygem.util.FileUtil
 import app.familygem.util.TreeUtil
 import app.familygem.util.Util
-import app.familygem.geni.ui.GeniLoginActivity
 import app.familygem.geni.ui.GeniSyncBacklogActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,9 +50,7 @@ object TreeMenu {
                 open()
                 true
             }
-        add(0, GR.string.geni_menu_account, GR.drawable.geni_menu_account) {
-            activity.startActivity(Intent(activity, GeniLoginActivity::class.java))
-        }
+        add(0, GR.string.geni_menu_account, GR.drawable.geni_menu_account) { MainTabs.show(activity, MainTab.ACCOUNT) }
         add(1, GR.string.geni_menu_sync_backlog, GR.drawable.geni_menu_sync) {
             activity.startActivity(Intent(activity, GeniSyncBacklogActivity::class.java))
         }
