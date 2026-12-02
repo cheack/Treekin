@@ -573,4 +573,11 @@
     <string name="geni_family_all_details">All details</string>
     <string name="geni_family_all_details_hint">Notes, sources, media, other events and options</string>
     <string name="geni_family_open">Open %1$s</string>
+    <string name="geni_edit_add_person">Add a person</string>
+    <string name="geni_edit_add_sibling">Add a sibling</string>
+    <string name="geni_edit_add_of">of %1$s</string>
+    <string name="geni_edit_relationship">Relationship</string>
+    <string name="geni_lineage_biological">Biological</string>
+    <string name="geni_edit_invite_privacy">Invite and privacy</string>
+    <string name="geni_edit_more_names">More name fields</string>
 </resources>

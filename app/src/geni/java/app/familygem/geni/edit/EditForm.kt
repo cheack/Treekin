@@ -91,11 +91,11 @@ internal object EditText {
     val action @Composable get() = TreekinTheme.typography.supportingStrong.copy(fontSize = 15.sp, fontWeight = FontWeight(650))
 }
 
-/** The 64 dp bar: close or back at the start, the title, and the action pill (Save, Done) at the end. */
+/** The 64 dp bar: close or back at the start, the title with an optional [subtitle] under it, and the action pill (Save, Done) at the end. */
 @Composable
 internal fun EditHeader(
     title: String, icon: ImageVector, iconLabel: String, onIcon: () -> Unit, action: String?, onAction: () -> Unit,
-    modifier: Modifier = Modifier, height: Dp = 64.dp, actionEnabled: Boolean = true
+    modifier: Modifier = Modifier, height: Dp = 64.dp, actionEnabled: Boolean = true, subtitle: String? = null
 ) {
     val c = TreekinTheme.colors
     Row(modifier.fillMaxWidth().heightIn(min = height).padding(start = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -104,10 +104,10 @@ internal fun EditHeader(
                 .semantics { contentDescription = iconLabel }.testTag("edit:back"),
             contentAlignment = Alignment.Center
         ) { Icon(icon, null, tint = c.onBackground, modifier = Modifier.size(22.dp).mirrored()) }
-        Text(
-            title, style = TreekinTheme.typography.title, color = c.onBackground, maxLines = 2,
-            modifier = Modifier.weight(1f).padding(start = 8.dp, end = 8.dp).semantics { heading() }
-        )
+        Column(Modifier.weight(1f).padding(start = 8.dp, end = 8.dp)) {
+            Text(title, style = TreekinTheme.typography.title, color = c.onBackground, maxLines = 2, modifier = Modifier.semantics { heading() })
+            if (subtitle != null) Text(subtitle, style = TreekinTheme.typography.supporting, color = c.onSurfaceVariant, maxLines = 2, modifier = Modifier.testTag("edit:subtitle"))
+        }
         if (action != null) Box(
             Modifier.defaultMinSize(minWidth = 64.dp, minHeight = 48.dp).padding(vertical = 2.dp).clip(RoundedCornerShape(22.dp))
                 .background(if (actionEnabled) c.primary else c.container)

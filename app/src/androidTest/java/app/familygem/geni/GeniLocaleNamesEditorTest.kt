@@ -335,6 +335,7 @@ class GeniLocaleNamesEditorTest {
     private fun draftNewChild() {
         form.type("field:first", "Mary")
         form.type("field:last", "Test")
+        form.tap("name:more") // The languages of a new relative follow "More name fields"
     }
 
     @Test

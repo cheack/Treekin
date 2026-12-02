@@ -28,15 +28,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,7 +89,7 @@ internal fun localeBadge(code: String) = code.uppercase()
  * values stay when the window changes between the layouts.
  */
 @Composable
-internal fun EditProfileScreen(model: EditProfileViewModel, title: String, actions: EditProfileActions) {
+internal fun EditProfileScreen(model: EditProfileViewModel, title: String, actions: EditProfileActions, subtitle: String? = null) {
     val state = model.state ?: return
     val c = TreekinTheme.colors
     // Another row while an event is open beside the form: the open one is applied first, and stays open with its errors if it cannot be
@@ -110,7 +112,8 @@ internal fun EditProfileScreen(model: EditProfileViewModel, title: String, actio
             }
             wide -> Column(Modifier.fillMaxSize()) {
                 EditHeader(title, EditIcons.close, stringResource(R.string.geni_edit_close), actions::close,
-                    stringResource(AppR.string.save), actions::save, height = 80.dp, modifier = Modifier.padding(horizontal = 12.dp))
+                    stringResource(if (state.draft.isNew) AppR.string.add else AppR.string.save), actions::save, height = 80.dp,
+                    modifier = Modifier.padding(horizontal = 12.dp), subtitle = subtitle)
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                     Box(Modifier.weight(1f).fillMaxHeight()) { ProfileForm(model, state, openEvent, openLocale, selected = event?.tag, gutter = 0.dp) }
                     if (event != null) Column(
@@ -122,8 +125,8 @@ internal fun EditProfileScreen(model: EditProfileViewModel, title: String, actio
                 }
             }
             else -> Column(Modifier.fillMaxSize()) {
-                EditHeader(stringResource(R.string.geni_edit_title), EditIcons.close, stringResource(R.string.geni_edit_close), actions::close,
-                    stringResource(AppR.string.save), actions::save)
+                EditHeader(if (state.draft.isNew) title else stringResource(R.string.geni_edit_title), EditIcons.close, stringResource(R.string.geni_edit_close), actions::close,
+                    stringResource(if (state.draft.isNew) AppR.string.add else AppR.string.save), actions::save, subtitle = subtitle)
                 ProfileForm(model, state, openEvent, openLocale, selected = null)
             }
         }
@@ -153,18 +156,42 @@ private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent
     ) {
         if (errors.isNotEmpty()) Text(stringResource(R.string.geni_edit_errors), style = t.supportingStrong, color = c.error,
             modifier = Modifier.padding(horizontal = 4.dp).testTag("edit:errors"))
+        val adding = draft.newRelative
+        if (adding && draft.lineageOffered) EditCard(stringResource(R.string.geni_edit_relationship)) {
+            SegmentedChoice(
+                listOf(Triple<String?, Int, String>(null, R.string.geni_lineage_biological, "lineage:birth"), Triple("adopted", AppR.string.adopted, "lineage:adopted"),
+                    Triple("foster", AppR.string.foster, "lineage:foster")), draft.lineage
+            ) { value -> model.updateDraft { it.copy(lineage = value) } }
+            Text(stringResource(R.string.geni_lineage_note), style = t.caption, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+        }
+        // A new relative starts with the three names; the rest of the name fields and the languages follow "More name fields"
+        val extraNames = listOf(ProfileKey.BIRTH_SURNAME, ProfileKey.TITLE, ProfileKey.SUFFIX, ProfileKey.NICKNAMES, ProfileKey.DISPLAY).any { draft[it].isNotBlank() } || draft.locales.isNotEmpty()
+        var moreNames by rememberSaveable { mutableStateOf(false) }
+        val allNames = !adding || moreNames || extraNames
         EditCard(stringResource(R.string.geni_edit_name)) {
             Column(verticalArrangement = Arrangement.spacedBy(EditDimens.fieldGap)) {
-                FieldPair({ field(ProfileKey.FIRST, R.string.geni_first_name, it) }, { field(ProfileKey.MIDDLE, R.string.geni_middle_name, it) })
-                FieldPair({ field(ProfileKey.LAST, R.string.geni_last_name, it) }, { field(ProfileKey.BIRTH_SURNAME, R.string.geni_birth_surname, it) })
-                FieldPair({ field(ProfileKey.TITLE, R.string.geni_name_title, it, noSlash = false) },
-                    { field(ProfileKey.SUFFIX, AppR.string.suffix, it, stringResource(R.string.geni_edit_suffix_hint), noSlash = false) })
-                field(ProfileKey.NICKNAMES, R.string.geni_also_known_as, noSlash = false)
-                val shown = listOf(draft[ProfileKey.FIRST], draft[ProfileKey.MIDDLE], draft[ProfileKey.LAST]).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
-                field(ProfileKey.DISPLAY, R.string.geni_display_name, placeholder = shown.ifEmpty { null }?.let { stringResource(R.string.geni_edit_display_hint, it) }, noSlash = false)
+                if (!adding) {
+                    FieldPair({ field(ProfileKey.FIRST, R.string.geni_first_name, it) }, { field(ProfileKey.MIDDLE, R.string.geni_middle_name, it) })
+                    FieldPair({ field(ProfileKey.LAST, R.string.geni_last_name, it) }, { field(ProfileKey.BIRTH_SURNAME, R.string.geni_birth_surname, it) })
+                    FieldPair({ field(ProfileKey.TITLE, R.string.geni_name_title, it, noSlash = false) },
+                        { field(ProfileKey.SUFFIX, AppR.string.suffix, it, stringResource(R.string.geni_edit_suffix_hint), noSlash = false) })
+                } else {
+                    FieldPair({ field(ProfileKey.FIRST, R.string.geni_first_name, it) }, { field(ProfileKey.MIDDLE, R.string.geni_middle_name, it) })
+                    field(ProfileKey.LAST, R.string.geni_last_name)
+                    if (allNames) {
+                        FieldPair({ field(ProfileKey.BIRTH_SURNAME, R.string.geni_birth_surname, it) }, { field(ProfileKey.TITLE, R.string.geni_name_title, it, noSlash = false) })
+                        field(ProfileKey.SUFFIX, AppR.string.suffix, placeholder = stringResource(R.string.geni_edit_suffix_hint), noSlash = false)
+                    }
+                }
+                if (allNames) {
+                    field(ProfileKey.NICKNAMES, R.string.geni_also_known_as, noSlash = false)
+                    val shown = listOf(draft[ProfileKey.FIRST], draft[ProfileKey.MIDDLE], draft[ProfileKey.LAST]).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
+                    field(ProfileKey.DISPLAY, R.string.geni_display_name, placeholder = shown.ifEmpty { null }?.let { stringResource(R.string.geni_edit_display_hint, it) }, noSlash = false)
+                }
             }
+            if (!allNames) EditTextAction(stringResource(R.string.geni_edit_more_names), EditIcons.plus, { moreNames = true }, Modifier.testTag("name:more"))
         }
-        if (draft.localesShown) EditCard(stringResource(R.string.geni_edit_locales)) {
+        if (draft.localesShown && allNames) EditCard(stringResource(R.string.geni_edit_locales)) {
             draft.locales.forEachIndexed { i, locale ->
                 if (i > 0) Divider()
                 val (name, _) = localeNames(locale.code)
@@ -177,9 +204,13 @@ private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent
             Spacer(Modifier.height(4.dp))
             EditTextAction(stringResource(R.string.geni_locales_add), EditIcons.plus, { openLocale(null) }, Modifier.testTag("locale:add"))
         }
-        EditCard(stringResource(R.string.geni_edit_sex)) { SexChoice(draft.sex) { sex -> model.updateDraft { it.copy(sex = sex) } } }
+        EditCard(stringResource(R.string.geni_edit_sex)) {
+            SegmentedChoice(listOf(Triple("M", AppR.string.male, "sex:M"), Triple("F", AppR.string.female, "sex:F"), Triple("U", AppR.string.unknown, "sex:U")), draft.sex) { sex ->
+                model.updateDraft { it.copy(sex = sex) }
+            }
+        }
         LifeEvents(model, draft, errors, selected, openEvent)
-        EditCard(stringResource(R.string.geni_edit_about)) {
+        if (!adding) EditCard(stringResource(R.string.geni_edit_about)) {
             Column(verticalArrangement = Arrangement.spacedBy(EditDimens.fieldGap)) {
                 EditField(stringResource(AppR.string.occupation), draft[ProfileKey.OCCUPATION], set(ProfileKey.OCCUPATION), tag = "field:${ProfileKey.OCCUPATION}",
                     capitalization = KeyboardCapitalization.Sentences)
@@ -187,31 +218,14 @@ private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent
                     lines = 4, capitalization = KeyboardCapitalization.Sentences)
             }
         }
-        PrivacyCard(draft) { checked -> model.updateDraft { it.withPublic(checked) } }
-        if (draft.newRelative || draft.lineageOffered) EditCard(stringResource(R.string.geni_edit_email)) {
-            if (draft.newRelative) {
-                EditField(stringResource(R.string.geni_new_email), draft[ProfileKey.EMAIL], set(ProfileKey.EMAIL), tag = "field:${ProfileKey.EMAIL}",
-                    keyboard = KeyboardType.Email, focus = emailFocus,
-                    error = if (ProfileError.Email in errors) stringResource(R.string.geni_email_invalid) else null)
-                Text(stringResource(R.string.geni_new_email_note), style = t.caption, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
-            }
-            if (draft.lineageOffered) {
-                Text(stringResource(AppR.string.lineage), style = t.bodyStrong, color = c.onBackground, modifier = Modifier.padding(top = 12.dp))
-                Column(Modifier.selectableGroup()) {
-                    listOf(null to AppR.string.birth, "adopted" to AppR.string.adopted, "foster" to AppR.string.foster).forEach { (value, label) ->
-                        Row(
-                            Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
-                                .selectable(draft.lineage == value, role = Role.RadioButton) { model.updateDraft { it.copy(lineage = value) } }
-                                .testTag("lineage:${value ?: "birth"}"),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(draft.lineage == value, null, colors = RadioButtonDefaults.colors(selectedColor = c.primary, unselectedColor = c.outlineStrong))
-                            Text(stringResource(label), style = t.body, color = c.onBackground, modifier = Modifier.padding(start = 12.dp))
-                        }
-                    }
-                }
-                Text(stringResource(R.string.geni_lineage_note), style = t.caption, color = c.onSurfaceVariant)
-            }
+        if (adding) EditCard(stringResource(R.string.geni_edit_invite_privacy), vertical = 16.dp) {
+            EditField(stringResource(R.string.geni_new_email), draft[ProfileKey.EMAIL], set(ProfileKey.EMAIL), tag = "field:${ProfileKey.EMAIL}",
+                keyboard = KeyboardType.Email, focus = emailFocus,
+                error = if (ProfileError.Email in errors) stringResource(R.string.geni_email_invalid) else null)
+            Text(stringResource(R.string.geni_new_email_note), style = t.caption, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
+            PrivacyRow(draft) { checked -> model.updateDraft { it.withPublic(checked) } }
+        } else {
+            PrivacyCard(draft) { checked -> model.updateDraft { it.withPublic(checked) } }
         }
     }
 }
@@ -219,18 +233,21 @@ private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent
 @Composable
 private fun Divider() = Box(Modifier.fillMaxWidth().height(1.dp).background(TreekinTheme.colors.outline))
 
-/** Male, Female, Unknown as one segmented control: 48 dp track, 40 dp segments. No segment for "none": it is not a state Geni has. */
+/**
+ * Options as one segmented control: 48 dp track, 40 dp segments, the chosen one in the primary color. Each option is a value, a label and a
+ * test tag. Used for the sex (no segment for "none": it is not a state Geni has) and the relationship of a new child.
+ */
 @Composable
-private fun SexChoice(sex: String?, onChoose: (String) -> Unit) {
+private fun <T> SegmentedChoice(options: List<Triple<T, Int, String>>, selected: T?, onChoose: (T) -> Unit) {
     val c = TreekinTheme.colors
-    // At very large text the three labels no longer fit side by side: the segments stack
+    // At very large text the labels no longer fit side by side: the segments stack
     val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
     val segments = @Composable { segment: Modifier ->
-        listOf("M" to AppR.string.male, "F" to AppR.string.female, "U" to AppR.string.unknown).forEach { (value, label) ->
-            val on = sex == value
+        options.forEach { (value, label, tag) ->
+            val on = selected == value
             Box(
                 segment.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(if (on) c.primary else Color.Transparent)
-                    .selectable(on, role = Role.RadioButton) { onChoose(value) }.padding(horizontal = 6.dp).testTag("sex:$value"),
+                    .selectable(on, role = Role.RadioButton) { onChoose(value) }.padding(horizontal = 6.dp).testTag(tag),
                 contentAlignment = Alignment.Center
             ) {
                 Text(stringResource(label), style = TreekinTheme.typography.body.copy(fontSize = EditText.action.fontSize, fontWeight = if (on) FontWeight(650) else FontWeight.Normal),
@@ -263,6 +280,8 @@ private fun LifeEvents(model: EditProfileViewModel, draft: ProfileDraft, errors:
         val notSupported = stringResource(R.string.geni_date_not_supported)
         for (tag in ProfileDraft.EVENT_TAGS) {
             if (tag == ProfileDraft.DEATH && !draft.dead) continue
+            // A new relative starts with the birth; the burial follows a death, the baptism is added on the profile
+            if (draft.newRelative && (tag == "BAPM" || (tag == "BURI" && !draft.dead))) continue
             Divider()
             val event = draft.event(tag)
             val error = errors.firstOrNull { (it is ProfileError.Date && it.tag == tag) || (it is ProfileError.Event && it.tag == tag) }
@@ -288,6 +307,12 @@ private fun switchColors() = TreekinTheme.colors.let { c ->
 
 @Composable
 private fun PrivacyCard(draft: ProfileDraft, onChange: (Boolean) -> Unit) {
+    EditCard(stringResource(R.string.geni_edit_privacy), vertical = 8.dp + 10.dp) { PrivacyRow(draft, onChange) }
+}
+
+/** The Public profile switch with what it means for this person now. */
+@Composable
+private fun PrivacyRow(draft: ProfileDraft, onChange: (Boolean) -> Unit) {
     val c = TreekinTheme.colors
     val t = TreekinTheme.typography
     val note = stringResource(
@@ -298,19 +323,17 @@ private fun PrivacyCard(draft: ProfileDraft, onChange: (Boolean) -> Unit) {
             else -> R.string.geni_privacy_private
         }
     )
-    EditCard(stringResource(R.string.geni_edit_privacy), vertical = 8.dp + 10.dp) {
-        Row(
-            Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp)
-                .toggleable(draft.publicShown, enabled = draft.publicEnabled, role = Role.Switch, onValueChange = onChange)
-                .semantics { stateDescription = note }.testTag("field:public"),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.geni_public_profile), style = t.bodyStrong, color = if (draft.publicEnabled) c.onBackground else c.onSurfaceVariant)
-                Text(note, style = t.supporting, color = c.onSurfaceVariant, modifier = Modifier.testTag("field:publicNote"))
-            }
-            Switch(draft.publicShown, null, enabled = draft.publicEnabled, colors = switchColors())
+    Row(
+        Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp)
+            .toggleable(draft.publicShown, enabled = draft.publicEnabled, role = Role.Switch, onValueChange = onChange)
+            .semantics { stateDescription = note }.testTag("field:public"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.geni_public_profile), style = t.bodyStrong, color = if (draft.publicEnabled) c.onBackground else c.onSurfaceVariant)
+            Text(note, style = t.supporting, color = c.onSurfaceVariant, modifier = Modifier.testTag("field:publicNote"))
         }
+        Switch(draft.publicShown, null, enabled = draft.publicEnabled, colors = switchColors())
     }
 }
 

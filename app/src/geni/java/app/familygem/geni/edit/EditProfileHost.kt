@@ -56,7 +56,7 @@ object EditProfileHost {
         })
         ScreenHost.setContent(view) {
             CompositionLocalProvider(LocalContentColor provides TreekinTheme.colors.onBackground) {
-                EditProfileScreen(model, host.title(), host)
+                EditProfileScreen(model, host.title(), host, host.subtitle())
             }
         }
         // The GEDCOM may be still loading after a restart of the process: the form is filled once it is there
@@ -75,9 +75,35 @@ object EditProfileHost {
         /** The person being edited; a new one is made fresh for each Save, so a refused or failed Save leaves nothing behind. */
         private fun existing(): Person? = if (creating) null else Global.gc?.getPerson(personId)
 
+        /** "Add a child" and the like for a new relative, "Add a person" for a new one alone, else "Edit <name>". */
         fun title(): String = activity.getString(R.string.geni_edit_title).let { generic ->
+            if (creating) return activity.getString(
+                when (relation) {
+                    Relation.CHILD -> R.string.geni_family_add_child
+                    Relation.PARENT -> R.string.geni_family_add_parent
+                    Relation.PARTNER -> R.string.geni_family_add_partner
+                    Relation.SIBLING -> R.string.geni_edit_add_sibling
+                    else -> R.string.geni_edit_add_person
+                }
+            )
             val person = existing() ?: return generic
             runCatching { activity.getString(R.string.geni_edit_title_of, U.properName(person)) }.getOrDefault(generic)
+        }
+
+        /** "of Nikolai and Anna" under the title of a relative added to a family, "of Anna" for one added to a person. */
+        fun subtitle(): String? {
+            val gedcom = Global.gc ?: return null
+            if (relation == null) return null
+            fun given(person: Person) = person.names.orEmpty().firstOrNull()?.let { it.given ?: it.value?.substringBefore('/') }?.trim()?.takeIf { it.isNotEmpty() } ?: U.properName(person)
+            val people: List<Person> = if (fromFamily) gedcom.getFamily(familyId)?.let { it.getHusbands(gedcom) + it.getWives(gedcom) }.orEmpty()
+            else listOfNotNull(personId?.let { gedcom.getPerson(it) })
+            val names = people.map(::given).filter { it.isNotBlank() }
+            val who = when (names.size) {
+                0 -> return null
+                1 -> names[0]
+                else -> activity.getString(R.string.geni_family_and, names[0], names[1])
+            }
+            return activity.getString(R.string.geni_edit_add_of, who)
         }
 
         fun fill() {
