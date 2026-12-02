@@ -31,6 +31,7 @@ class FamilyActivity : DetailActivity() {
         NoteUtil.placeNotes(box, family)
         SourceCitationUtil.placeSourceCitations(box, family)
         placeChangeDate(box, family.change)
+        app.familygem.geni.family.FamilyOverviewHost.attach(this, family) // GENI-HOOK: the Family card covers the rows
     }
 
     /** Adds a family member to the layout. */

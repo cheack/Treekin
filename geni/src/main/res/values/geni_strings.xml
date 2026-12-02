@@ -557,4 +557,20 @@
     <string name="geni_edit_close">Close without saving</string>
     <string name="geni_edit_back">Back without applying</string>
     <string name="geni_edit_person_gone">This person is no longer in the tree: the changes were not saved.</string>
+    <!-- Family card -->
+    <string name="geni_family_children">Children</string>
+    <string name="geni_family_add_child">Add a child</string>
+    <string name="geni_family_link_child">Link an existing child</string>
+    <string name="geni_family_add_partner">Add a partner</string>
+    <string name="geni_family_add_parent">Add a parent</string>
+    <string name="geni_family_add_marriage">Marriage</string>
+    <string name="geni_family_add_divorce">Divorce</string>
+    <string name="geni_family_parents_of">Parents of %1$s</string>
+    <string name="geni_family_and">%1$s and %2$s</string>
+    <string name="geni_family_married">married %1$s</string>
+    <string name="geni_family_edit_event">Edit %1$s</string>
+    <string name="geni_family_partners_none">No partners yet</string>
+    <string name="geni_family_all_details">All details</string>
+    <string name="geni_family_all_details_hint">Notes, sources, media, other events and options</string>
+    <string name="geni_family_open">Open %1$s</string>
 </resources>

@@ -26,7 +26,7 @@ import app.familygem.geni.ui.theme.TreekinTheme
  * The whole row is the tap target (at least 48 dp, the design makes it 72 dp). With large text the marks move under the name
  * and the name and details take as many lines as they need; at normal size they take up to [lines] each (2 keeps a list even; a list
  * whose rows have nowhere else to show the whole text passes `Int.MAX_VALUE`).
- * [onClick] null makes the row read-only: no tap, no click semantics. Loading the portrait photo is the job of [photo].
+ * [badge] is a mark of its own (a lineage chip) shown with them. [onClick] null makes the row read-only: no tap, no click semantics. Loading the portrait photo is the job of [photo].
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -42,7 +42,8 @@ fun PersonRow(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
-    lines: Int = 2
+    lines: Int = 2,
+    badge: (@Composable () -> Unit)? = null
 ) {
     val c = TreekinTheme.colors
     val t = TreekinTheme.typography
@@ -50,6 +51,7 @@ fun PersonRow(
     val marks = @Composable {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (trailing != null) Text(trailing, color = c.onSurfaceVariant, style = t.label)
+            badge?.invoke()
             if (sync != null) SyncBadge(sync)
         }
     }
@@ -66,7 +68,7 @@ fun PersonRow(
             val shownLines = if (stacked) Int.MAX_VALUE else lines
             Text(name, color = if (enabled) c.onBackground else c.onSurfaceVariant, style = t.bodyStrong, maxLines = shownLines, overflow = TextOverflow.Ellipsis)
             if (!details.isNullOrEmpty()) Text(details, color = c.onSurfaceVariant, style = t.supporting, maxLines = shownLines, overflow = TextOverflow.Ellipsis)
-            if (stacked && (trailing != null || sync != null)) Column(modifier = Modifier.padding(top = 4.dp)) { marks() }
+            if (stacked && (trailing != null || sync != null || badge != null)) Column(modifier = Modifier.padding(top = 4.dp)) { marks() }
         }
         if (!stacked) marks()
     }

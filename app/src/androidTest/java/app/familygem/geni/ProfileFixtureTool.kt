@@ -10,6 +10,7 @@ import app.familygem.Memory
 import app.familygem.geni.map.GeniMapper
 import app.familygem.geni.sync.GeniLink
 import app.familygem.geni.sync.GeniTreeInfo
+import app.familygem.detail.FamilyActivity
 import app.familygem.profile.ProfileActivity
 import app.familygem.util.TreeUtil
 import kotlinx.coroutines.runBlocking
@@ -32,6 +33,8 @@ import org.junit.runner.RunWith
  * Not a test: opens the Profile card on Anna Orlova of the Profile artboard (an in-memory tree, auto save off, the open tree made a Geni
  * tree with a stored snapshot) and keeps it open for `-e profileHold <seconds>`, so that it can be driven and captured with adb.
  * `-e profileMode`: `dark` (Geni Dark appearance), `local` (not on Geni, no media), `long` (very long names), `bare` (no details at all).
+ * `-e profileTarget family` opens the Family card of the couple instead (with the dates, the marriage, an adopted and a foster child, and Anna's parents of the Family artboard);
+ * `profileMode` `empty` there gives a family without a partner or a child.
  */
 @RunWith(AndroidJUnit4::class)
 class ProfileFixtureTool {
@@ -126,6 +129,31 @@ class ProfileFixtureTool {
         gedcom.header = TreeUtil.createHeader("test.json")
         listOf(anna, nikolai, ivan, mary).forEach { gedcom.addPerson(it) }
         gedcom.addFamily(family)
+        val familyTarget = args.getString("profileTarget") == "family"
+        if (familyTarget) {
+            nikolai.addEventFact(fact("BIRT", "1935")); nikolai.addEventFact(fact("DEAT", "2001"))
+            ivan.addEventFact(fact("BIRT", "1960")); ivan.addEventFact(fact("DEAT", "2020"))
+            mary.addEventFact(fact("BIRT", "1965"))
+            val sergei = person("I5", "Sergei /Kuznetsov/", "M").apply {
+                addEventFact(fact("BIRT", "1970"))
+                addParentFamilyRef(ParentFamilyRef().apply { ref = "F1"; relationshipType = "foster" })
+            }
+            family.addChild(ChildRef().apply { ref = "I5" })
+            family.addEventFact(fact("MARR", "AFT 1958", "Tula"))
+            val pyotr = person("I6", "Pyotr /Orlov/", "M").apply { addSpouseFamilyRef(SpouseFamilyRef().apply { ref = "F2" }) }
+            val maria = person("I7", "Maria /Orlova/", "F").apply { addSpouseFamilyRef(SpouseFamilyRef().apply { ref = "F2" }) }
+            anna.addParentFamilyRef(ParentFamilyRef().apply { ref = "F2" })
+            gedcom.addFamily(Family().apply {
+                id = "F2"
+                addHusband(SpouseRef().apply { ref = "I6" }); addWife(SpouseRef().apply { ref = "I7" })
+                addChild(ChildRef().apply { ref = "I1" })
+                addEventFact(fact("MARR", "1934"))
+            })
+            listOf(sergei, pyotr, maria).forEach { gedcom.addPerson(it) }
+            if (mode == "empty") {
+                family.husbandRefs.clear(); family.wifeRefs.clear(); family.childRefs.clear(); family.eventsFacts.clear()
+            }
+        }
         if (mode != "local" && mode != "bare") repeat(12) { i ->
             gedcom.addMedia(Media().apply { id = "M$i"; fileTag = "FILE"; file = "g$i.jpg" })
             anna.addMediaRef(MediaRef().apply { ref = "M$i" })
@@ -155,9 +183,16 @@ class ProfileFixtureTool {
                 GeniTrees.add(treeId)
             }
             if (mode == "dark") choose(AppearanceMode.GENI_DARK)
-            Memory.setLeader(anna)
-            ActivityScenario.launch<ProfileActivity>(Intent(context, ProfileActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).use {
-                Thread.sleep(seconds!! * 1000)
+            if (familyTarget) {
+                Memory.setLeader(family)
+                ActivityScenario.launch<FamilyActivity>(Intent(context, FamilyActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).use {
+                    Thread.sleep(seconds!! * 1000)
+                }
+            } else {
+                Memory.setLeader(anna)
+                ActivityScenario.launch<ProfileActivity>(Intent(context, ProfileActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).use {
+                    Thread.sleep(seconds!! * 1000)
+                }
             }
         } finally {
             choose(appearance)
