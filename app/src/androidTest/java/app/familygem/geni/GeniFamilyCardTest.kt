@@ -148,6 +148,7 @@ class GeniFamilyCardTest {
             InstrumentationRegistry.getInstrumentation().runOnMainSync { scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() } }
             compose.waitUntil(5000) { isShown(scenario) }
             assertTrue(isShown(scenario))
+            assertTrue("Back must not pop the family from Memory", Memory.getLastObject() === family)
         }
     }
 

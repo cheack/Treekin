@@ -40,6 +40,7 @@ Values read from the artboards' computed styles:
   and 25 dp taller.
 - Extra actions the artboard does not draw but the old screen had: "Marriage" (when the family has none), "Add a partner" / "Add a parent" (while there is room), "Link an existing child",
   every other family event as a row of the couple card, and "All details" at the end. The link to an existing partner or parent stays in the old screen's floating menu.
+- Marriage and Divorce are offered only while the family has none (the old floating menu always offered both); a second one comes through "All details". Partners and children both open the member's context menu on long press.
 - The event row says "Marriage" (the app's word, which follows the type of the relationship), not "Married".
 - Real data: the dates come from the app's date writer ("about 1938 – before 1990" for a range, like the Profile hero), a living child with a birth year only reads "born 1965".
 - Tapping a partner or a child opens that person's profile (the old screen asked which family to show when the person had several); the parents card does that choice.

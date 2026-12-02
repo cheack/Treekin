@@ -66,6 +66,7 @@ object FamilyOverviewHost {
         holder.family = family
         holders[activity] = holder
         rows?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        (rows as? ViewGroup)?.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS // Keyboard focus must not reach the rows under the card
         activity.lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
             override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) {
                 holders.remove(activity)
@@ -108,9 +109,14 @@ object FamilyOverviewHost {
         }
     }
 
-    private fun hide(holder: Holder) {
+    private fun hide(activity: FamilyActivity, holder: Holder) {
         holder.view.visibility = View.GONE
         holder.rows?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        (holder.rows as? ViewGroup)?.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        // The dispatcher asks the last added callback first and upstream's own was added after ours: ours goes on top again, or upstream's
+        // would pop the Memory stack before the card came back
+        holder.back.remove()
+        activity.onBackPressedDispatcher.addCallback(activity, holder.back)
         holder.back.isEnabled = true
     }
 
@@ -118,6 +124,7 @@ object FamilyOverviewHost {
         holder.back.isEnabled = false
         holder.view.visibility = View.VISIBLE
         holder.rows?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        (holder.rows as? ViewGroup)?.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         rebuild(activity, holder)
     }
 
@@ -191,6 +198,6 @@ object FamilyOverviewHost {
 
         override fun openParents(parents: FamilyParents) = U.whichParentsToShow(activity, parents.partner, 2)
 
-        override fun showDetails() = hide(holder)
+        override fun showDetails() = hide(activity, holder)
     }
 }

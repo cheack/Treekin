@@ -2,6 +2,7 @@ package app.familygem.geni.family
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -167,12 +168,16 @@ private fun TextAction(label: String, tag: String, onClick: () -> Unit) {
 }
 
 /** A partner: 64 dp rounded portrait, the name and the years, all centered; the whole column opens the profile. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun Partner(member: FamilyMember, modifier: Modifier, actions: FamilyActions) {
     val c = TreekinTheme.colors
     val t = TreekinTheme.typography
     Column(
-        modifier.clip(TreekinTheme.shapes.row).clickable(role = Role.Button, onClickLabel = stringResource(GR.string.geni_family_open, member.name)) { actions.openPerson(member) }
+        modifier.clip(TreekinTheme.shapes.row).combinedClickable(
+            role = Role.Button, onClickLabel = stringResource(GR.string.geni_family_open, member.name),
+            onLongClickLabel = stringResource(AppR.string.family), onLongClick = { actions.memberMenu(member) }
+        ) { actions.openPerson(member) }
             .padding(horizontal = 4.dp).testTag("family:partner"),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
