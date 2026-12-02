@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -53,30 +55,35 @@ fun PersonCard(
 }
 
 /**
- * [PersonCard]s side by side, one per entry of [names], [spacing] apart. When a word of a name is wider than its card's text column
- * (large text, long names) the cards stack instead, each the full width, so names break between words and not inside them.
- * [card] draws card `index` with the modifier that sizes it.
+ * Person cards side by side, one per entry of [names], [spacing] apart, in [slots] equal columns (columns without a card stay empty).
+ * When a word of a name or of its [details] line is wider than a card's text column (large text, long names) the cards stack instead,
+ * each the full width, so words break between each other and not inside. [inset] is the card's horizontal padding, [nameStyle] and
+ * [detailStyle] the styles the card draws its texts with. [card] draws card `index` with the modifier that sizes it.
  */
 @Composable
 fun PersonCardRow(
     names: List<String>,
     modifier: Modifier = Modifier,
+    details: List<String?> = emptyList(),
+    slots: Int = names.size,
     spacing: Dp = 10.dp,
+    inset: Dp = CARD_PADDING,
+    nameStyle: TextStyle = TreekinTheme.typography.bodyStrong,
+    detailStyle: TextStyle = TreekinTheme.typography.supporting,
     card: @Composable (index: Int, modifier: Modifier) -> Unit
 ) {
-    val style = TreekinTheme.typography.bodyStrong
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    // The widest unbreakable piece of each name: lines break at spaces and after hyphens
-    val widest = names.maxOfOrNull { name ->
-        name.split(Regex("\\s+|(?<=-)")).filter { it.isNotEmpty() }
-            .maxOfOrNull { with(density) { measurer.measure(it, style, maxLines = 1).size.width.toDp() } } ?: 0.dp
-    } ?: 0.dp
+    // The widest unbreakable piece of a text: lines break at spaces and after hyphens
+    fun widest(text: String?, style: TextStyle): Dp = text.orEmpty().split(Regex("\\s+|(?<=-)")).filter { it.isNotEmpty() }
+        .maxOfOrNull { with(density) { measurer.measure(it, style, maxLines = 1).size.width.toDp() } } ?: 0.dp
+    val widest = maxOf(names.maxOfOrNull { widest(it, nameStyle) } ?: 0.dp, details.maxOfOrNull { widest(it, detailStyle) } ?: 0.dp)
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val count = names.size.coerceAtLeast(1)
-        val column = (maxWidth - spacing * (count - 1)) / count - CARD_PADDING * 2
+        val count = maxOf(slots, names.size, 1)
+        val column = (maxWidth - spacing * (count - 1)) / count - inset * 2
         if (widest <= column) Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
             names.indices.forEach { card(it, Modifier.weight(1f)) }
+            repeat(count - names.size) { Spacer(Modifier.weight(1f)) }
         } else Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
             names.indices.forEach { card(it, Modifier.fillMaxWidth()) }
         }

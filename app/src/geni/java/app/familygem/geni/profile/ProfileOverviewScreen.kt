@@ -28,6 +28,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ProvideTextStyle
@@ -67,6 +68,7 @@ import app.familygem.visitor.MediaContainerList
 import org.folg.gedcom.model.Person
 import app.familygem.R as AppR
 import app.familygem.geni.R as GR
+import app.familygem.geni.ui.components.PersonCardRow
 import app.familygem.geni.ui.theme.TreekinColors
 import app.familygem.geni.ui.theme.TreekinTheme
 
@@ -286,18 +288,24 @@ private fun About(text: String, c: ProfileColors) {
 private fun Family(o: ProfileOverview, c: ProfileColors, actions: ProfileActions) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Heading(stringResource(GR.string.geni_profile_family), c, actions::showFamily)
-        if (o.relatives.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            o.relatives.forEachIndexed { index, relative ->
+        if (o.relatives.isNotEmpty()) {
+            val roles = o.relatives.map { it.role.replaceFirstChar { first -> first.uppercase() } }
+            val base = LocalTextStyle.current
+            val nameStyle = base.merge(TextStyle(fontSize = 14.sp, fontWeight = w(650)))
+            val roleStyle = base.merge(TextStyle(fontSize = 12.sp))
+            // Large text: the cards stack when a word would break inside a third of the width
+            PersonCardRow(o.relatives.map { it.given }, details = roles, slots = ProfileOverviewModel.FAMILY_SLOTS, inset = 6.dp,
+                nameStyle = nameStyle, detailStyle = roleStyle) { index, modifier ->
+                val relative = o.relatives[index]
                 val (tile, onTile) = c.tiles[index % c.tiles.size]
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(if (TreekinTheme.colors.isDark) c.card else c.container)
+                Column(modifier.clip(RoundedCornerShape(24.dp)).background(if (TreekinTheme.colors.isDark) c.card else c.container)
                     .clickable(role = Role.Button) { actions.openRelative(relative.person) }.padding(horizontal = 6.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Portrait(relative.person, ProfileOverviewModel.initials(relative.name), 52.dp, CircleShape, 16.sp, w(700), tile, onTile)
-                    Text(relative.given, fontSize = 14.sp, fontWeight = w(650), textAlign = TextAlign.Center)
-                    Text(relative.role.replaceFirstChar { it.uppercase() }, color = c.variant, fontSize = 12.sp, textAlign = TextAlign.Center)
+                    Text(relative.given, style = nameStyle, textAlign = TextAlign.Center)
+                    Text(roles[index], color = c.variant, style = roleStyle, textAlign = TextAlign.Center)
                 }
             }
-            repeat(ProfileOverviewModel.FAMILY_SLOTS - o.relatives.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
