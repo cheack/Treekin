@@ -88,7 +88,7 @@ import app.familygem.R
 import app.familygem.U
 import app.familygem.geni.home.MainNavigationBar
 import app.familygem.geni.home.MainTab
-import app.familygem.geni.ui.components.initialsOf
+import app.familygem.geni.ui.initialsOf
 import app.familygem.geni.ui.theme.TreekinColors
 import app.familygem.geni.ui.theme.TreekinTheme
 import app.familygem.util.FileUtil

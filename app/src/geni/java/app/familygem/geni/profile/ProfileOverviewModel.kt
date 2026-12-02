@@ -15,7 +15,7 @@ import app.familygem.geni.map.GeniMapper
 import app.familygem.geni.map.ProfileDetails
 import app.familygem.geni.map.ProfileFields
 import app.familygem.geni.sync.GeniLink
-import app.familygem.geni.ui.components.initialsOf
+import app.familygem.geni.ui.initialsOf
 import app.familygem.geni.people.PersonSync
 import app.familygem.util.PersonUtil
 import app.familygem.util.getSpouses

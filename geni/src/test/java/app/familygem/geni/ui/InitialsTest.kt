@@ -1,11 +1,10 @@
 package app.familygem.geni.ui
 
-import app.familygem.geni.ui.components.initialsOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** The one initials rule of every portrait (shared components, Home, People, Profile). */
+/** The one initials rule of every portrait (shared components, Home, People, Profile, Account). */
 class InitialsTest {
 
     @Test

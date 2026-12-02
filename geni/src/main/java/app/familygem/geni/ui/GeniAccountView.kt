@@ -337,19 +337,9 @@ internal class GeniAccountView(private val activity: AppCompatActivity, private 
     fun bindProfile(name: String?, profiles: Int) {
         val shown = name?.takeIf { it.isNotBlank() } ?: activity.getString(R.string.geni_menu_account)
         accountName.text = shown
-        avatar.text = initials(name)
+        avatar.text = initialsOf(name.orEmpty()) ?: "" // The same initials as every other portrait; none for an unknown name
         accountNote.text = if (profiles > 0) activity.getString(R.string.geni_account_signed_in_profiles,
             activity.resources.getQuantityString(R.plurals.geni_account_profiles, profiles, profiles)) else activity.getString(R.string.geni_account_signed_in)
-    }
-
-    /** First letters of the first and the last word, as the Home tiles show them; empty when the name is not known. */
-    private fun initials(name: String?): String {
-        val words = name.orEmpty().trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        return when {
-            words.isEmpty() -> ""
-            words.size == 1 -> words[0].take(1)
-            else -> "" + words.first()[0] + words.last()[0]
-        }.uppercase()
     }
 
     fun bindSync(summary: BacklogSummary?) {

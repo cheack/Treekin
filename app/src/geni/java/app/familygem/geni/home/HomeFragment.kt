@@ -73,7 +73,7 @@ import app.familygem.U
 import app.familygem.detail.FamilyActivity
 import app.familygem.geni.Geni
 import app.familygem.geni.ui.ScreenHost
-import app.familygem.geni.ui.components.initialsOf
+import app.familygem.geni.ui.initialsOf
 import app.familygem.geni.ui.theme.LegacyTextDefaults
 import app.familygem.geni.ui.theme.TreekinColors
 import app.familygem.geni.ui.theme.TreekinTheme
