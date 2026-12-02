@@ -13,7 +13,9 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
@@ -105,5 +107,21 @@ fun TreekinTheme(
 fun TreekinPreferredTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val mode = TreekinThemeMode.fromStored(GeniSettings.storedAppearance(context))
-    TreekinTheme(dark = mode.isDark(isSystemInDarkTheme()), wallpaperColors = GeniSettings.wallpaperColors(context), content = content)
+    TreekinTheme(dark = mode.isDark(isSystemInDarkTheme()), wallpaperColors = rememberWallpaperColors(), content = content)
+}
+
+/**
+ * The wallpaper colors option as state: a screen already built recomposes in the new colors when the option changes (Account), so
+ * no activity has to be rebuilt for it.
+ */
+@Composable
+fun rememberWallpaperColors(): Boolean {
+    val context = LocalContext.current
+    val on = remember { mutableStateOf(GeniSettings.wallpaperColors(context)) }
+    DisposableEffect(context) {
+        on.value = GeniSettings.wallpaperColors(context) // A change between the first read and the listener
+        val stop = GeniSettings.observeWallpaperColors(context) { on.value = it }
+        onDispose { stop() }
+    }
+    return on.value
 }

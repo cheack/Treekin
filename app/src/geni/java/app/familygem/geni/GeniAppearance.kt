@@ -24,17 +24,6 @@ object GeniAppearance {
     /** The appearance each live activity was created with: tells which ones are stale after a change. */
     private val applied = WeakHashMap<Activity, AppearanceMode>()
 
-    /**
-     * The wallpaper colors option the themed Compose screens of an activity were built with (see [wallpaperShown]). Only these activities
-     * become stale when the option changes: the others (Account, the upstream screens) keep the brand colors and are not rebuilt.
-     */
-    private val wallpaper = WeakHashMap<Activity, Boolean>()
-
-    /** Records that [activity] now shows a themed Compose screen built with the wallpaper colors option [on]. */
-    fun wallpaperShown(activity: Activity, on: Boolean) {
-        wallpaper[activity] = on
-    }
-
     /** Applies the stored night mode and the palette to every activity before it inflates its views. */
     fun install(app: Application) {
         AppCompatDelegate.setDefaultNightMode(themeMode(app).nightMode)
@@ -57,7 +46,6 @@ object GeniAppearance {
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
             override fun onActivityDestroyed(activity: Activity) {
                 applied.remove(activity)
-                wallpaper.remove(activity)
                 AccountActions.destroyed(activity)
             }
         })
@@ -75,13 +63,12 @@ object GeniAppearance {
     }
 
     /**
-     * An activity left behind in the back stack while the user changed the appearance is rebuilt when it comes back; one whose Compose
-     * screens show the wallpaper colors option too when that changed, since they read it only when they are built.
+     * An activity left behind in the back stack while the user changed the appearance is rebuilt when it comes back. The wallpaper colors
+     * option needs no rebuild: the Compose screens follow it as state (`rememberWallpaperColors`).
      */
     private fun recreateIfStale(activity: Activity): Boolean {
         val created = applied[activity] ?: return false
-        val wallpaperStale = wallpaper[activity]?.let { it != GeniSettings.wallpaperColors(activity) } == true
-        if ((created == GeniSettings.appearance(activity) && !wallpaperStale) || activity.isFinishing || activity.isDestroyed) return false
+        if (created == GeniSettings.appearance(activity) || activity.isFinishing || activity.isDestroyed) return false
         activity.recreate()
         return true
     }

@@ -1,10 +1,8 @@
 package app.familygem.geni.ui
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -12,11 +10,11 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
-import app.familygem.geni.GeniAppearance
 import app.familygem.geni.GeniSettings
 import app.familygem.geni.ui.theme.resolveColors
 import app.familygem.geni.ui.theme.wallpaperScheme
 import app.familygem.geni.ui.theme.TreekinPreferredTheme
+import app.familygem.geni.ui.theme.TreekinTheme
 import app.familygem.geni.ui.theme.TreekinThemeMode
 
 /**
@@ -43,18 +41,16 @@ object ScreenHost {
         val mode = TreekinThemeMode.fromStored(GeniSettings.storedAppearance(view.context))
         // The same resolution as TreekinPreferredTheme, wallpaper colors included, so no brand strip is left around the content
         val dark = mode.isDark(night)
-        val wallpaperColors = GeniSettings.wallpaperColors(view.context)
-        val wallpaper = if (themed) wallpaperScheme(view.context, dark, wallpaperColors) else null
-        // The activity is rebuilt when it comes back after the option changed; activities without a themed screen are left alone
-        if (themed) view.context.activity()?.let { GeniAppearance.wallpaperShown(it, wallpaperColors) }
+        val wallpaper = if (themed) wallpaperScheme(view.context, dark, GeniSettings.wallpaperColors(view.context)) else null
         view.setBackgroundColor(resolveColors(wallpaper, dark).background.toArgb())
-        view.setContent { if (themed) TreekinPreferredTheme(content) else content() }
-    }
-
-    private tailrec fun Context.activity(): Activity? = when (this) {
-        is Activity -> this
-        is ContextWrapper -> baseContext.activity()
-        else -> null
+        view.setContent {
+            if (themed) TreekinPreferredTheme {
+                // The theme follows the wallpaper colors option live: the background behind the insets follows with it
+                val background = TreekinTheme.colors.background
+                SideEffect { view.setBackgroundColor(background.toArgb()) }
+                content()
+            } else content()
+        }
     }
 
     /**

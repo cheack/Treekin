@@ -1,6 +1,7 @@
 package app.familygem.geni
 
 import android.content.Context
+import android.content.SharedPreferences
 
 /** Local settings of the Geni integration (plain preferences: nothing secret). */
 object GeniSettings {
@@ -50,6 +51,19 @@ object GeniSettings {
     fun wallpaperColors(context: Context): Boolean = prefs(context).getBoolean(WALLPAPER_COLORS, false)
 
     fun setWallpaperColors(context: Context, value: Boolean) = prefs(context).edit().putBoolean(WALLPAPER_COLORS, value).apply()
+
+    /**
+     * Calls [listener] with the new value whenever the wallpaper colors option changes, on the main thread, until the returned function
+     * is called. The returned function holds the preference listener: the preferences keep only a weak reference to it.
+     */
+    fun observeWallpaperColors(context: Context, listener: (Boolean) -> Unit): () -> Unit {
+        val prefs = prefs(context)
+        val watcher = SharedPreferences.OnSharedPreferenceChangeListener { changed, key ->
+            if (key == WALLPAPER_COLORS) listener(changed.getBoolean(WALLPAPER_COLORS, false))
+        }
+        prefs.registerOnSharedPreferenceChangeListener(watcher)
+        return { prefs.unregisterOnSharedPreferenceChangeListener(watcher) }
+    }
 
     fun setAppearance(context: Context, mode: AppearanceMode) {
         appearanceCache = mode
