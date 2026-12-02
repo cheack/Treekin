@@ -87,10 +87,11 @@ class GeniLoginActivity : AppCompatActivity() {
         val tile: Int, val tileGlyph: Int
     )
 
-    private val light = Colors(0xFFF6F8F3.toInt(), 0xFF191D19.toInt(), 0xFF414941.toInt(), 0xFF2E6A3F.toInt(), Color.WHITE, 0xFFE8EEE4.toInt(),
-        0xFF2E6A3F.toInt(), 0xFFB7F0C0.toInt())
-    private val dark = Colors(0xFF101410.toInt(), 0xFFE1E4DD.toInt(), 0xFFC1C9BE.toInt(), 0xFF9CDDAA.toInt(), 0xFF003919.toInt(), 0xFF232B25.toInt(),
-        0xFF14522C.toInt(), 0xFFB7F0C0.toInt())
+    private fun colorsOf(p: TreekinPalette, dark: Boolean) = Colors(p.background, p.onBackground, p.onSurfaceVariant, p.primary, p.onPrimary, p.container,
+        if (dark) p.primaryContainer else p.primary, if (dark) p.onPrimaryContainer else p.primaryContainer)
+
+    /** The Account screen's colors, which also paint the window behind it while signed in. */
+    private lateinit var accountColors: AccountColors
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,13 +101,14 @@ class GeniLoginActivity : AppCompatActivity() {
                 ColorUtils.calculateLuminance(value.data) < 0.5
             else resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         }
-        c = if (night) dark else light
+        c = colorsOf(if (night) TreekinPalette.DARK else TreekinPalette.LIGHT, night)
+        accountColors = if (night) AccountColors.DARK else AccountColors.LIGHT
         setContentView(R.layout.geni_activity_login)
         app.familygem.geni.TreekinTypeface.applyTo(findViewById(android.R.id.content))
         root = findViewById(R.id.geni_login_root)
         signedOutScroll = findViewById(R.id.geni_login_scroll)
         stateArea = findViewById(R.id.geni_state_area)
-        account = GeniAccountView(this, if (night) AccountColors.DARK else AccountColors.LIGHT, accountCallbacks)
+        account = GeniAccountView(this, accountColors, accountCallbacks)
         account.root.visibility = View.GONE
         root.addView(account.root, 0, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
@@ -520,6 +522,7 @@ class GeniLoginActivity : AppCompatActivity() {
         signedInShown = account
         signedOutScroll.visibility = if (account) View.GONE else View.VISIBLE
         this.account.root.visibility = if (account) View.VISIBLE else View.GONE
+        root.setBackgroundColor(if (account) accountColors.background else c.background) // The window behind the bars follows the screen shown
         // One set of status views serves both screens: it sits under the account card signed in, in the brand block signed out
         val slot = if (account) this.account.stateSlot else brand
         if (stateArea.parent !== slot) {
