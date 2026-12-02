@@ -100,6 +100,13 @@ internal class GeniAccountView(private val activity: AppCompatActivity, private 
     private val modeButtons = LinkedHashMap<AppearanceMode, TextView>()
     private val wallpaperSwitch = TreekinSwitch(activity, c)
 
+    /** The settings scroll. */
+    val scroll = ScrollView(activity)
+
+    /** The wallpaper colors row, null below Android 12 (where it is not offered). */
+    var wallpaperRow: View? = null
+        private set
+
     /** The Log out button. */
     val logout = text(15, 650, c.error).apply {
         gravity = Gravity.CENTER_VERTICAL
@@ -114,7 +121,7 @@ internal class GeniAccountView(private val activity: AppCompatActivity, private 
     }
 
     init {
-        val scroll = ScrollView(activity).apply { id = R.id.geni_account_scroll; isFillViewport = false; clipToPadding = false }
+        scroll.apply { id = R.id.geni_account_scroll; isFillViewport = false; clipToPadding = false }
         scroll.addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(nav, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -209,6 +216,7 @@ internal class GeniAccountView(private val activity: AppCompatActivity, private 
             val wallpaper = row(null, activity.getString(R.string.geni_account_wallpaper),
                 text(14, 400, c.variant).apply { setText(R.string.geni_account_wallpaper_note) }, trailing = wallpaperSwitch) { wallpaperSwitch.toggle() }
             wallpaper.id = R.id.geni_account_wallpaper
+            wallpaperRow = wallpaper
             asSwitchRow(wallpaper, wallpaperSwitch)
             wallpaperSwitch.setOnCheckedChangeListener { _, on -> callbacks.onWallpaperColors(on) }
             card.addView(wallpaper)
@@ -496,6 +504,25 @@ internal class GeniAccountView(private val activity: AppCompatActivity, private 
             }
         }
     }
+
+    /** Leaves the bottom bar to the host (the main screen draws its own). */
+    fun hideBar() {
+        nav.visibility = View.GONE
+    }
+
+    /** A tonal action button of this screen (48 dp, full width), for the host's own actions under the account card. */
+    fun actionButton(onClick: () -> Unit): TextView = text(15, 500, c.text).apply {
+        gravity = Gravity.CENTER
+        minHeight = px(48)
+        setPaddingRelative(px(16), px(8), px(16), px(8))
+        background = ripple(shape(c.container, 24), 24)
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
+    }
+
+    /** A line of quiet text under the account card (a status). */
+    fun statusText(): TextView = text(14, 400, c.text).apply { setPaddingRelative(px(4), px(8), px(4), px(4)) }
 
     private fun text(size: Int, weight: Int, color: Int) = TextView(activity).apply {
         setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, size.toFloat())

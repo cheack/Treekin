@@ -20,7 +20,6 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
@@ -31,11 +30,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import app.familygem.geni.AppearanceMode
 import app.familygem.geni.Geni
 import app.familygem.geni.MainTarget
-import app.familygem.geni.TreeExport
-import app.familygem.geni.GeniSettings
 import app.familygem.geni.R
 import app.familygem.geni.auth.AuthResult
 import app.familygem.geni.auth.EncryptedTokenStore
@@ -62,12 +58,10 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
     private lateinit var stateArea: LinearLayout
     private lateinit var signedOutScroll: View
     private lateinit var root: LinearLayout
-    private lateinit var account: GeniAccountView
+    private lateinit var account: GeniAccountPage
     private var signedInShown = false
-    private var accountName: String? = null
-    private var profileCount = 0
+    private var night = false
     private var lastInsets: androidx.core.graphics.Insets = androidx.core.graphics.Insets.NONE
-    private var reminderDialog: android.app.Dialog? = null
     private val logoutButton get() = account.logout
     private lateinit var tokens: TokenStore
     private lateinit var model: GeniLoginViewModel
@@ -85,26 +79,21 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
     private fun colorsOf(p: TreekinPalette, dark: Boolean) = Colors(p.background, p.onBackground, p.onSurfaceVariant, p.primary, p.onPrimary, p.container,
         if (dark) p.primaryContainer else p.primary, if (dark) p.onPrimaryContainer else p.primaryContainer)
 
-    /** The Account screen's colors, which also paint the window behind it while signed in. */
-    private lateinit var accountColors: AccountColors
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The app's own palette (Geni Light or Geni Dark) decides, which is not always the system's night mode
-        val night = TypedValue().let { value ->
+        night = TypedValue().let { value ->
             if (theme.resolveAttribute(R.attr.geni_background, value, true) && value.type in TypedValue.TYPE_FIRST_COLOR_INT..TypedValue.TYPE_LAST_COLOR_INT)
                 ColorUtils.calculateLuminance(value.data) < 0.5
             else resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         }
-        val palette = TreekinPalette.current(this, night) // The brand palette, or the wallpaper's when the user chose so
-        c = colorsOf(palette, night)
-        accountColors = AccountColors.of(palette)
+        c = colorsOf(TreekinPalette.current(this, night), night) // The brand palette, or the wallpaper's when the user chose so
         setContentView(R.layout.geni_activity_login)
         app.familygem.geni.TreekinTypeface.applyTo(findViewById(android.R.id.content))
         root = findViewById(R.id.geni_login_root)
         signedOutScroll = findViewById(R.id.geni_login_scroll)
         stateArea = findViewById(R.id.geni_state_area)
-        account = GeniAccountView(this, accountColors, accountCallbacks)
+        account = GeniAccountPage(this, lifecycleScope, night, bottomBar = true, recovery = false, accountEvents)
         account.root.visibility = View.GONE
         root.addView(account.root, 0, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
@@ -153,103 +142,23 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         if (savedInstanceState == null) handleIntent(intent) else showSavedState()
     }
 
-    /** The Account screen's actions; the settings of the app itself go through the tree host. */
-    private val accountCallbacks = object : AccountCallbacks {
-        override fun onSync() = startActivity(Intent(this@GeniLoginActivity, GeniSyncBacklogActivity::class.java))
-
-        override fun onPhotos(on: Boolean) {
-            GeniSettings.setUploadPhotos(applicationContext, on)
-            // Planned again either way: photos added meanwhile are queued, and waiting ones are dropped when it goes off
-            if (Geni.isConfigured && Geni.host != null) lifecycleScope.launch {
-                val queue = Geni.queue(applicationContext)
-                Geni.store(applicationContext).trees().forEach { queue.replan(it.treeId) }
-                if (on) Geni.resumeUploads?.invoke()
-            }
-        }
-
-        override fun onAppearance(mode: AppearanceMode) {
-            Geni.host?.chooseAppearance(this@GeniLoginActivity, mode)
-        }
-
-        override fun onWallpaperColors(on: Boolean) {
-            GeniSettings.setWallpaperColors(applicationContext, on) // The Compose screens follow it at once
-            recreate() // This View screen repaints by being rebuilt; its scroll position is kept
-        }
-
-        override fun onRemindersOn(on: Boolean) {
-            Geni.host?.setBirthdayReminders(this@GeniLoginActivity, on)
-            bindSettings()
-        }
-
-        override fun onReminders() {
-            val host = Geni.host ?: return
-            val needsPermission = host.reminder(this@GeniLoginActivity)?.needsPermission == true
-            reminderDialog = host.chooseReminderTime(this@GeniLoginActivity) {
-                bindSettings()
-                if (needsPermission) AlertDialog.Builder(this@GeniLoginActivity)
-                    .setTitle(R.string.geni_account_reminders_permission_title)
-                    .setMessage(R.string.geni_account_reminders_permission_message)
-                    .setPositiveButton(R.string.geni_account_reminders_permission_open) { _, _ -> host.allowReminders(this@GeniLoginActivity) }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
-            }
-        }
-
-        override fun onExport() {
-            val host = Geni.host ?: return
-            val exports = host.availableExports()
-            if (exports.isEmpty()) return Toast.makeText(this@GeniLoginActivity, R.string.geni_account_export_none, Toast.LENGTH_SHORT).show()
-            val labels = exports.map {
-                getString(when (it) {
-                    TreeExport.GEDCOM -> R.string.geni_account_export_gedcom
-                    TreeExport.BACKUP -> R.string.geni_account_export_backup
-                    TreeExport.PDF -> R.string.geni_account_export_pdf
-                })
-            }
-            AlertDialog.Builder(this@GeniLoginActivity)
-                .setTitle(R.string.geni_account_export)
-                .setItems(labels.toTypedArray()) { _, which -> host.export(this@GeniLoginActivity, exports[which]) }
-                .show()
-        }
-
-        override fun onDailyRefresh(on: Boolean) = GeniSettings.setDailyRefresh(applicationContext, on)
-
-        override fun onNetwork() {
-            val choices = arrayOf(getString(R.string.geni_account_network_wifi), getString(R.string.geni_account_network_any))
-            AlertDialog.Builder(this@GeniLoginActivity)
-                .setTitle(R.string.geni_account_network)
-                .setSingleChoiceItems(choices, if (GeniSettings.syncOnMobile(applicationContext)) 1 else 0) { dialog, which ->
-                    GeniSettings.setSyncOnMobile(applicationContext, which == 1)
-                    dialog.dismiss()
-                    bindSettings()
-                }.show()
-        }
-
-        override fun onLanguage() {
-            Geni.host?.chooseLanguage(this@GeniLoginActivity)
-        }
-
-        override fun onPrivacy() = GeniPrivacyPolicy.open(this@GeniLoginActivity)
-        override fun onTerms() = GeniTerms.open(this@GeniLoginActivity)
-        override fun onAbout() {
-            Geni.host?.openAbout(this@GeniLoginActivity)
-        }
-
-        override fun onLogout() {
-            AlertDialog.Builder(this@GeniLoginActivity)
-                .setMessage(R.string.geni_logout_confirm)
-                .setPositiveButton(R.string.geni_logout) { _, _ ->
-                    tokens.clear()
-                    model.reset()
-                    showLoggedOut(null)
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-        }
-
-        override fun onNavigate(target: MainTarget) {
+    /** The signed-in Account page's requests; its settings and actions live in [GeniAccountPage]. */
+    private val accountEvents = object : GeniAccountPage.Events {
+        override fun navigate(target: MainTarget) {
             if (Geni.host?.showMain(this@GeniLoginActivity, target) != true)
                 Toast.makeText(this@GeniLoginActivity, R.string.geni_account_no_tree, Toast.LENGTH_SHORT).show()
+        }
+
+        override fun loggedOut() {
+            model.reset()
+            showLoggedOut(null)
+        }
+
+        override fun repainted() {
+            // The sign-in views take the new palette too, and the status views move into the new page
+            c = colorsOf(TreekinPalette.current(this@GeniLoginActivity, night), night)
+            applyColors(night)
+            setAccountMode(signedInShown)
         }
     }
 
@@ -380,20 +289,10 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
     /** Uploads go on in background: while the screen is visible the counts are read again every few seconds. */
     private var queueWatch: Job? = null
 
-    private var backlogWatch: Job? = null
-
     override fun onResume() {
         super.onResume()
         if (!Geni.isConfigured) return
-        bindSettings()
-        backlogWatch = lifecycleScope.launch {
-            AccountBacklog.summary(applicationContext).collect { account.bindSync(it) }
-        }
-        lifecycleScope.launch {
-            val store = Geni.store(applicationContext)
-            profileCount = try { store.trees().sumOf { store.links(it.treeId).size } } catch (e: Exception) { 0 }
-            if (signedInShown) account.bindProfile(accountName, profileCount)
-        }
+        account.resume()
         queueWatch = lifecycleScope.launch {
             while (true) {
                 showQueue()
@@ -402,33 +301,17 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         }
     }
 
-    /** What the settings card reads from the app, read again when the screen returns from the system or the settings. */
-    private fun bindSettings() {
-        val host = Geni.host
-        account.bindDailyRefresh(GeniSettings.dailyRefresh(applicationContext), GeniSettings.syncOnMobile(applicationContext))
-        account.bindLanguage(host?.languageName(this))
-        account.bindPhotos(GeniSettings.uploadPhotos(applicationContext))
-        account.bindAppearance(GeniSettings.appearance(applicationContext))
-        account.bindWallpaperColors(GeniSettings.wallpaperColors(applicationContext))
-        account.bindReminder(host?.reminder(this), GeniSettings.birthdayReminders(applicationContext))
-        account.bindExport(host?.availableExports()?.size ?: 0)
-    }
-
-    private fun showName(name: String?) {
-        accountName = name
-        account.bindProfile(name, profileCount)
-    }
+    private fun showName(name: String?) = account.showName(name)
 
     override fun onDestroy() {
-        reminderDialog?.dismiss()
+        account.destroy()
         super.onDestroy()
     }
 
     override fun onPause() {
         queueWatch?.cancel()
         queueWatch = null
-        backlogWatch?.cancel()
-        backlogWatch = null
+        account.pause()
         super.onPause()
     }
 
@@ -464,7 +347,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         signedInShown = account
         signedOutScroll.visibility = if (account) View.GONE else View.VISIBLE
         this.account.root.visibility = if (account) View.VISIBLE else View.GONE
-        root.setBackgroundColor(if (account) accountColors.background else c.background) // The window behind the bars follows the screen shown
+        root.setBackgroundColor(if (account) this.account.background else c.background) // The window behind the bars follows the screen shown
         // One set of status views serves both screens: it sits under the account card signed in, in the brand block signed out
         val slot = if (account) this.account.stateSlot else brand
         if (stateArea.parent !== slot) {
