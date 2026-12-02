@@ -42,6 +42,17 @@ FamilyGem already provides the GEDCOM data model, tree diagram, editors, import/
 GPL-3.0 (inherited from FamilyGem). Distributed builds must ship full source under GPL-3.0, keep the original copyright and mark changes.
 Do not add closed-source or proprietary components.
 
+## Commits
+
+[Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`, from 2026-12-02 on (older commits are plain sentences; do not rewrite them).
+
+- Types: `feat` (something new for the user), `fix` (a bug or visual defect), `refactor` (same behavior), `perf`, `test` (tests, fixtures, screenshot goldens), `docs` (plans, roadmap, READMEs), `build` (Gradle, dependencies), `ci`, `chore` (anything else), `revert`.
+- Scope (optional, one word): the area touched, e.g. `api`, `auth`, `sync`, `map`, `backlog`, `photos`, `editor`, `home`, `people`, `profile`, `account`, `ui` (theme and shared components), `upstream` (a GENI-HOOK in upstream code), `roadmap`.
+- Summary: imperative, lower case after the colon, no final period, at most 72 characters, says what changes for the user or the code (`fix(people): keep dates in order in right-to-left rows`).
+- Body (for anything non-trivial): why, and the main decisions; wrap at 72. Breaking change: `!` after the type and a `BREAKING CHANGE:` footer. End with the Co-Authored-By trailer.
+- One concern per commit, committed as soon as it builds and its tests pass: a fix, its tests and its fixture changes together; re-recorded goldens and roadmap/README updates may be their own `test`/`docs` commits.
+- Merges from `upstream` keep Git's default merge message.
+
 ## Progress tracking
 
 - Roadmap and plans: `docs/superpowers/plans/README.md` and one plan per stage. Tick `- [x]` items as work is committed.
