@@ -4,7 +4,6 @@ import android.view.View
 import android.widget.ImageView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,8 +65,13 @@ import app.familygem.visitor.MediaContainerList
 import org.folg.gedcom.model.Person
 import app.familygem.R as AppR
 import app.familygem.geni.R as GR
+import app.familygem.geni.ui.theme.TreekinColors
+import app.familygem.geni.ui.theme.TreekinTheme
 
-/** Colors of the Profile design, light and dark. */
+/**
+ * The colors the Profile card reads: the shared roles come from [TreekinColors] (so a change of the theme reaches the card), the hero, the
+ * edit button, the sheet and the photo tiles keep their own values from the Profile design.
+ */
 internal class ProfileColors(
     val background: Color, val onBackground: Color, val variant: Color, val primary: Color, val container: Color, val card: Color,
     val divider: Color, val geniDivider: Color, val hero: Color, val heroText: Color, val heroSub: Color, val heroButton: Color, val heroButtonIcon: Color,
@@ -75,15 +79,15 @@ internal class ProfileColors(
     val danger: Color, val scrim: Color, val handle: Color, val tiles: List<Pair<Color, Color>>
 ) {
     companion object {
-        val light = ProfileColors(Color(0xFFF6F8F3), Color(0xFF191D19), Color(0xFF414941), Color(0xFF2E6A3F), Color(0xFFE8EEE4), Color.White,
+        fun of(t: TreekinColors) = if (!t.isDark) ProfileColors(t.background, t.onBackground, t.onSurfaceVariant, t.primary, t.container, t.surface,
             Color(0xFFE8EEE4), Color(0xFFD5DDD1), Color(0xFF2E6A3F), Color.White, Color(0xFFDCEFE0), Color(0x29FFFFFF), Color.White,
-            Color(0xFF2E6A3F), Color.White, Color(0xFFB7F0C0), Color(0xFF002110), Color(0xFFFFDDB0), Color(0xFF2A1800),
-            Color(0xFFBA1A1A), Color(0xFF6B7268), Color(0xFFC9D2C6),
+            t.primary, t.onPrimary, t.primaryContainer, t.onPrimaryContainer, t.warningContainer, t.onWarningContainer,
+            t.error, Color(0xFF6B7268), t.outline,
             listOf(Color(0xFFDCE5F5) to Color(0xFF191D19), Color(0xFFC9D8C4) to Color(0xFF191D19), Color(0xFFFFDDB0) to Color(0xFF2A1800), Color(0xFFB7F0C0) to Color(0xFF002110)))
-        val dark = ProfileColors(Color(0xFF111411), Color(0xFFE1E3DE), Color(0xFFC1C9BE), Color(0xFFA0D6A6), Color(0xFF272B26), Color(0xFF1D211D),
+        else ProfileColors(t.background, t.onBackground, t.onSurfaceVariant, t.primary, t.container, t.surface,
             Color(0xFF2E332D), Color(0xFF353A34), Color(0xFF12512A), Color.White, Color(0xFFB7F0C0), Color(0x1FFFFFFF), Color(0xFFE1E3DE),
-            Color(0xFFA0D6A6), Color(0xFF00391B), Color(0xFF12512A), Color(0xFFB7F0C0), Color(0xFF5C4100), Color(0xFFFFDDB0),
-            Color(0xFFFFB4AB), Color(0xFF000000), Color(0xFF3B443C),
+            t.primary, t.onPrimary, t.primaryContainer, t.onPrimaryContainer, t.warningContainer, t.onWarningContainer,
+            t.error, Color(0xFF000000), t.outline,
             listOf(Color(0xFF26364D) to Color(0xFFD6E3FF), Color(0xFF12512A) to Color(0xFFB7F0C0), Color(0xFF5C4100) to Color(0xFFFFDDB0), Color(0xFF12512A) to Color(0xFFB7F0C0)))
     }
 }
@@ -108,14 +112,6 @@ internal interface ProfileActions {
 /** A row of the More actions sheet. [hint] is the second line, [danger] paints the row red. */
 internal class SheetItem(val icon: ImageVector, val title: String, val hint: String? = null, val danger: Boolean = false, val action: () -> Unit)
 
-@Composable
-internal fun ProfileTheme(content: @Composable () -> Unit) {
-    val c = if (isSystemInDarkTheme()) ProfileColors.dark else ProfileColors.light
-    val scheme = if (isSystemInDarkTheme()) darkColorScheme(primary = c.primary, surface = c.background, onSurface = c.onBackground)
-    else lightColorScheme(primary = c.primary, surface = c.background, onSurface = c.onBackground)
-    MaterialTheme(colorScheme = scheme, typography = app.familygem.geni.TreekinFont.typography(androidx.compose.ui.platform.LocalContext.current)) { ProvideTextStyle(TextStyle(fontFamily = app.familygem.geni.TreekinFont.family(androidx.compose.ui.platform.LocalContext.current), letterSpacing = 0.sp, lineHeight = 1.2.em, color = c.onBackground)) { content() } }
-}
-
 private val Section = 18.dp
 private val Gutter = 16.dp
 private fun w(weight: Int) = FontWeight(weight)
@@ -127,7 +123,7 @@ private fun w(weight: Int) = FontWeight(weight)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ProfileOverviewScreen(overview: ProfileOverview, insets: IntArray, actions: ProfileActions) {
-    val c = if (isSystemInDarkTheme()) ProfileColors.dark else ProfileColors.light
+    val c = ProfileColors.of(TreekinTheme.colors)
     val scroll = rememberScrollState()
     val density = androidx.compose.ui.platform.LocalDensity.current
     fun dp(px: Int): Dp = with(density) { px.toDp() }
@@ -290,7 +286,7 @@ private fun Family(o: ProfileOverview, c: ProfileColors, actions: ProfileActions
         if (o.relatives.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             o.relatives.forEachIndexed { index, relative ->
                 val (tile, onTile) = c.tiles[index % c.tiles.size]
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(if (isSystemInDarkTheme()) c.card else c.container)
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(if (TreekinTheme.colors.isDark) c.card else c.container)
                     .clickable(role = Role.Button) { actions.openRelative(relative.person) }.padding(horizontal = 6.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Portrait(relative.person, ProfileOverviewModel.initials(relative.name), 52.dp, CircleShape, 16.sp, w(700), tile, onTile)
@@ -317,7 +313,7 @@ private fun Media(o: ProfileOverview, c: ProfileColors, actions: ProfileActions)
                         update = { view -> FileUtil.showImage(wrapper.media, view, wrapper.options, onMediaType = { _, type -> if (type == Type.PLACEHOLDER) view.visibility = View.INVISIBLE }) })
                 }
             }
-            if (more > 0) Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(18.dp)).background(if (isSystemInDarkTheme()) c.card else c.container)
+            if (more > 0) Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(18.dp)).background(if (TreekinTheme.colors.isDark) c.card else c.container)
                 .clickable(role = Role.Button, onClick = actions::showMedia).semantics { contentDescription = "+$more" }, contentAlignment = Alignment.Center) {
                 Text("+$more", color = c.variant, fontSize = 15.sp, fontWeight = w(700))
             }
@@ -345,7 +341,7 @@ private fun OnGeni(o: ProfileOverview, c: ProfileColors, actions: ProfileActions
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun ProfileMoreSheet(overview: ProfileOverview, main: List<SheetItem>, last: List<SheetItem>, onDismiss: () -> Unit) {
-    val c = if (isSystemInDarkTheme()) ProfileColors.dark else ProfileColors.light
+    val c = ProfileColors.of(TreekinTheme.colors)
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = c.background, shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
         scrimColor = c.scrim.copy(alpha = 0.6f), dragHandle = {

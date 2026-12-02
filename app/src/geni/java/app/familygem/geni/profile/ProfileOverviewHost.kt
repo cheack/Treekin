@@ -27,6 +27,9 @@ import app.familygem.detail.MediaActivity
 import app.familygem.geni.Geni
 import app.familygem.geni.GeniGlue
 import app.familygem.geni.people.PeopleSync
+import app.familygem.geni.ui.ScreenHost
+import app.familygem.geni.ui.theme.LegacyTextDefaults
+import app.familygem.geni.ui.theme.TreekinTheme
 import app.familygem.geni.people.PersonSync
 import app.familygem.geni.sync.JobKind
 import app.familygem.geni.sync.QueueStatus
@@ -76,10 +79,7 @@ object ProfileOverviewHost {
     fun attach(activity: ProfileActivity, person: Person) {
         if (activity.intent.hasExtra(Extra.PAGE)) return
         val content = activity.findViewById<ViewGroup>(android.R.id.content)
-        val dark = (activity.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         val view = ComposeView(activity).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setBackgroundColor((if (dark) ProfileColors.dark else ProfileColors.light).background.toArgb())
             isClickable = true
             elevation = 100f // Above the toolbar and the floating button of the pages
         }
@@ -104,8 +104,8 @@ object ProfileOverviewHost {
         }
         activity.onBackPressedDispatcher.addCallback(activity, holder.back)
         val actions = Actions(activity, holder)
-        view.setContent {
-            ProfileTheme {
+        ScreenHost.setContent(view) {
+            LegacyTextDefaults(TreekinTheme.colors.onBackground) {
                 val overview = holder.overview
                 if (overview != null) {
                     ProfileOverviewScreen(overview, holder.insets, actions)
