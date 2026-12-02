@@ -8,6 +8,8 @@ import android.view.ViewGroup
 import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,7 +30,6 @@ import app.familygem.geni.Geni
 import app.familygem.geni.GeniGlue
 import app.familygem.geni.people.PeopleSync
 import app.familygem.geni.ui.ScreenHost
-import app.familygem.geni.ui.theme.LegacyTextDefaults
 import app.familygem.geni.ui.theme.TreekinTheme
 import app.familygem.geni.people.PersonSync
 import app.familygem.geni.sync.JobKind
@@ -105,7 +106,8 @@ object ProfileOverviewHost {
         activity.onBackPressedDispatcher.addCallback(activity, holder.back)
         val actions = Actions(activity, holder)
         ScreenHost.setContent(view) {
-            LegacyTextDefaults(TreekinTheme.colors.onBackground) {
+            // Texts that set no color of their own take the screen's text color
+            CompositionLocalProvider(LocalContentColor provides TreekinTheme.colors.onBackground) {
                 val overview = holder.overview
                 if (overview != null) {
                     ProfileOverviewScreen(overview, holder.insets, actions)

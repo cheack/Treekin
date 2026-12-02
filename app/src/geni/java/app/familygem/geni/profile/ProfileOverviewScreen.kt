@@ -28,13 +28,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,23 +47,23 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import app.familygem.U
 import app.familygem.constant.Type
 import app.familygem.util.FileUtil
 import app.familygem.visitor.MediaContainerList
 import org.folg.gedcom.model.Person
 import app.familygem.R as AppR
 import app.familygem.geni.R as GR
+import app.familygem.geni.ui.components.FactDivider
+import app.familygem.geni.ui.components.FactRow
 import app.familygem.geni.ui.components.PersonCardRow
+import app.familygem.geni.ui.components.SectionHeader
 import app.familygem.geni.ui.theme.TreekinColors
 import app.familygem.geni.ui.theme.TreekinTheme
 
@@ -78,18 +73,18 @@ import app.familygem.geni.ui.theme.TreekinTheme
  */
 internal class ProfileColors(
     val background: Color, val onBackground: Color, val variant: Color, val primary: Color, val container: Color, val card: Color,
-    val divider: Color, val geniDivider: Color, val hero: Color, val heroText: Color, val heroSub: Color, val heroButton: Color, val heroButtonIcon: Color,
+    val divider: Color, val hero: Color, val heroText: Color, val heroSub: Color, val heroButton: Color, val heroButtonIcon: Color,
     val edit: Color, val onEdit: Color, val syncedContainer: Color, val onSynced: Color, val amber: Color, val onAmber: Color,
     val danger: Color, val scrim: Color, val handle: Color, val tiles: List<Pair<Color, Color>>
 ) {
     companion object {
         fun of(t: TreekinColors) = if (!t.isDark) ProfileColors(t.background, t.onBackground, t.onSurfaceVariant, t.primary, t.container, t.surface,
-            Color(0xFFE8EEE4), Color(0xFFD5DDD1), Color(0xFF2E6A3F), Color.White, Color(0xFFDCEFE0), Color(0x29FFFFFF), Color.White,
+            Color(0xFFE8EEE4), Color(0xFF2E6A3F), Color.White, Color(0xFFDCEFE0), Color(0x29FFFFFF), Color.White,
             t.primary, t.onPrimary, t.primaryContainer, t.onPrimaryContainer, t.warningContainer, t.onWarningContainer,
             t.error, Color(0xFF6B7268), t.outline,
             listOf(Color(0xFFDCE5F5) to Color(0xFF191D19), Color(0xFFC9D8C4) to Color(0xFF191D19), Color(0xFFFFDDB0) to Color(0xFF2A1800), Color(0xFFB7F0C0) to Color(0xFF002110)))
         else ProfileColors(t.background, t.onBackground, t.onSurfaceVariant, t.primary, t.container, t.surface,
-            Color(0xFF2E332D), Color(0xFF353A34), Color(0xFF12512A), Color.White, Color(0xFFB7F0C0), Color(0x1FFFFFFF), Color(0xFFE1E3DE),
+            Color(0xFF2E332D), Color(0xFF12512A), Color.White, Color(0xFFB7F0C0), Color(0x1FFFFFFF), Color(0xFFE1E3DE),
             t.primary, t.onPrimary, t.primaryContainer, t.onPrimaryContainer, t.warningContainer, t.onWarningContainer,
             t.error, Color(0xFF000000), t.outline,
             listOf(Color(0xFF26364D) to Color(0xFFD6E3FF), Color(0xFF12512A) to Color(0xFFB7F0C0), Color(0xFF5C4100) to Color(0xFFFFDDB0), Color(0xFF12512A) to Color(0xFFB7F0C0)))
@@ -133,12 +128,10 @@ internal fun ProfileOverviewScreen(overview: ProfileOverview, insets: IntArray, 
     fun dp(px: Int): Dp = with(density) { px.toDp() }
     Column(Modifier.fillMaxWidth().background(c.background).verticalScroll(scroll)) {
         Hero(overview, c, dp(insets[1]), dp(insets[0]), dp(insets[2]), actions)
-        Column(
-            Modifier.fillMaxWidth().padding(start = Gutter + dp(insets[0]), end = Gutter + dp(insets[2]), top = Section, bottom = 24.dp + dp(insets[3])),
-            verticalArrangement = Arrangement.spacedBy(Section)
-        ) {
+        // The sections start with a SectionHeader, which brings its own space above: only the actions and the chips are spaced here
+        Column(Modifier.fillMaxWidth().padding(start = Gutter + dp(insets[0]), end = Gutter + dp(insets[2]), top = Section, bottom = 24.dp + dp(insets[3]))) {
             Actions(c, actions)
-            Chips(overview, c)
+            Chips(overview, c, Modifier.padding(top = Section))
             Life(overview, c, actions) // Always: its "See all" is the way to the Events page, also to add the first event, note or source
             overview.about?.let { About(it, c) }
             Family(overview, c, actions)
@@ -170,10 +163,11 @@ private fun Hero(o: ProfileOverview, c: ProfileColors, top: Dp, left: Dp, right:
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
             Portrait(o.person, o.initials, 96.dp, RoundedCornerShape(32.dp), 34.sp, w(800), Color(0xFFB7F0C0), Color(0xFF002110), actions::openPortrait)
             Column(Modifier.weight(1f).padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                o.title?.let { Text(it, color = c.heroSub, fontSize = 14.sp) }
-                Text(o.name, color = c.heroText, fontSize = 26.sp, fontWeight = w(750), lineHeight = 1.15.em, modifier = Modifier.semantics { heading() })
-                o.alternateName?.let { Text(it, color = c.heroSub, fontSize = 15.sp) }
-                o.lifespan?.let { Text(it, color = c.heroSub, fontSize = 15.sp) }
+                val t = TreekinTheme.typography
+                o.title?.let { Text(it, color = c.heroSub, style = t.supporting) }
+                Text(o.name, color = c.heroText, style = t.display, modifier = Modifier.semantics { heading() })
+                o.alternateName?.let { Text(it, color = c.heroSub, style = t.body) }
+                o.lifespan?.let { Text(it, color = c.heroSub, style = t.body) }
             }
         }
     }
@@ -201,13 +195,13 @@ private fun Actions(c: ProfileColors, actions: ProfileActions) {
         Row(Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(c.edit).clickable(role = Role.Button, onClick = actions::edit).padding(horizontal = 22.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(ProfileIcons.edit, null, Modifier.size(18.dp), tint = c.onEdit)
-            Text(stringResource(GR.string.geni_profile_edit), color = c.onEdit, fontSize = 15.sp, fontWeight = w(650))
+            Text(stringResource(GR.string.geni_profile_edit), color = c.onEdit, style = TreekinTheme.typography.supportingStrong)
         }
         Box {
             Row(Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(c.container).clickable(role = Role.Button) { menu = true }.padding(horizontal = 18.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(ProfileIcons.plus, null, Modifier.size(18.dp), tint = c.onBackground)
-                Text(stringResource(GR.string.geni_profile_relative), color = c.onBackground, fontSize = 15.sp, fontWeight = w(600))
+                Text(stringResource(GR.string.geni_profile_relative), color = c.onBackground, style = TreekinTheme.typography.supportingStrong)
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text(stringResource(AppR.string.new_relative)) }, onClick = { menu = false; actions.newRelative() })
@@ -219,8 +213,8 @@ private fun Actions(c: ProfileColors, actions: ProfileActions) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Chips(o: ProfileOverview, c: ProfileColors) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun Chips(o: ProfileOverview, c: ProfileColors, modifier: Modifier) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (o.sync) {
             SyncBadge.NONE -> Unit
             SyncBadge.SYNCED -> Chip(stringResource(GR.string.geni_profile_synced), c.syncedContainer, c.onSynced, ProfileIcons.check)
@@ -238,61 +232,45 @@ private fun Chip(text: String, background: Color, color: Color, icon: ImageVecto
     Row(Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(background).padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         icon?.let { Icon(it, null, Modifier.size(15.dp), tint = color) }
-        Text(text, color = color, fontSize = 13.sp, fontWeight = w(600))
+        Text(text, color = color, style = TreekinTheme.typography.label)
     }
 }
 
+/** The facts of a section on one card: [FactRow]s with hairlines between them; [strong] values for the Life facts. */
 @Composable
-private fun Heading(title: String, c: ProfileColors, seeAll: (() -> Unit)? = null, note: String? = null) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-        Text(title, fontSize = 18.sp, fontWeight = w(700), modifier = Modifier.weight(1f, fill = false).semantics { heading() })
-        if (seeAll != null) Text(stringResource(GR.string.geni_profile_see_all), color = c.primary, fontSize = 14.sp, fontWeight = w(600),
-            modifier = Modifier.defaultMinSize(minHeight = 24.dp).clickable(role = Role.Button, onClick = seeAll).padding(start = 12.dp))
-        else if (note != null) Text(note, color = c.variant, fontSize = 13.sp, textAlign = TextAlign.End, modifier = Modifier.padding(start = 12.dp))
-    }
-}
-
-@Composable
-private fun RowsCard(rows: List<OverviewRow>, background: Color, divider: Color, c: ProfileColors, bold: Boolean) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(background).padding(horizontal = 16.dp, vertical = 4.dp)) {
+private fun RowsCard(rows: List<OverviewRow>, background: Color, strong: Boolean) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(background).padding(vertical = 4.dp)) {
         rows.forEachIndexed { index, row ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(row.label, color = c.variant, fontSize = 14.sp, modifier = Modifier.width(92.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(row.value, fontSize = 15.sp, fontWeight = if (bold) w(600) else FontWeight.Normal)
-                    row.detail?.let { Text(it, color = c.variant, fontSize = 14.sp) }
-                }
-            }
-            if (index < rows.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(divider))
+            FactRow(row.label, row.value, detail = row.detail, strong = strong)
+            if (index < rows.lastIndex) FactDivider(Modifier.padding(horizontal = 16.dp))
         }
     }
 }
 
 @Composable
 private fun Life(o: ProfileOverview, c: ProfileColors, actions: ProfileActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Heading(stringResource(GR.string.geni_profile_life), c, actions::showLife)
-        if (o.life.isNotEmpty()) RowsCard(o.life, c.card, c.divider, c, true)
+    Column {
+        SectionHeader(stringResource(GR.string.geni_profile_life), actionLabel = stringResource(GR.string.geni_profile_see_all), onAction = actions::showLife)
+        if (o.life.isNotEmpty()) RowsCard(o.life, c.card, true)
     }
 }
 
 @Composable
 private fun About(text: String, c: ProfileColors) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Heading(stringResource(GR.string.geni_profile_about), c)
-        Text(text, fontSize = 15.sp, lineHeight = 1.5.em, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.card).padding(16.dp))
+    Column {
+        SectionHeader(stringResource(GR.string.geni_profile_about))
+        Text(text, style = TreekinTheme.typography.body, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.card).padding(16.dp))
     }
 }
 
 @Composable
 private fun Family(o: ProfileOverview, c: ProfileColors, actions: ProfileActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Heading(stringResource(GR.string.geni_profile_family), c, actions::showFamily)
+    Column {
+        SectionHeader(stringResource(GR.string.geni_profile_family), actionLabel = stringResource(GR.string.geni_profile_see_all), onAction = actions::showFamily)
         if (o.relatives.isNotEmpty()) {
             val roles = o.relatives.map { it.role.replaceFirstChar { first -> first.uppercase() } }
-            val base = LocalTextStyle.current
-            val nameStyle = base.merge(TextStyle(fontSize = 14.sp, fontWeight = w(650)))
-            val roleStyle = base.merge(TextStyle(fontSize = 12.sp))
+            val nameStyle = TreekinTheme.typography.supportingStrong
+            val roleStyle = TreekinTheme.typography.caption
             // Large text: the cards stack when a word would break inside a third of the width
             PersonCardRow(o.relatives.map { it.given }, details = roles, slots = ProfileOverviewModel.FAMILY_SLOTS, inset = 6.dp,
                 nameStyle = nameStyle, detailStyle = roleStyle) { index, modifier ->
@@ -312,8 +290,8 @@ private fun Family(o: ProfileOverview, c: ProfileColors, actions: ProfileActions
 
 @Composable
 private fun Media(o: ProfileOverview, c: ProfileColors, actions: ProfileActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Heading(stringResource(GR.string.geni_profile_media), c, actions::showMedia)
+    Column {
+        SectionHeader(stringResource(GR.string.geni_profile_media), actionLabel = stringResource(GR.string.geni_profile_see_all), onAction = actions::showMedia)
         val more = o.mediaCount - o.media.size
         val tiles = o.media.size + if (more > 0) 1 else 0
         if (o.media.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -326,7 +304,7 @@ private fun Media(o: ProfileOverview, c: ProfileColors, actions: ProfileActions)
             }
             if (more > 0) Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(18.dp)).background(if (TreekinTheme.colors.isDark) c.card else c.container)
                 .clickable(role = Role.Button, onClick = actions::showMedia).semantics { contentDescription = "+$more" }, contentAlignment = Alignment.Center) {
-                Text("+$more", color = c.variant, fontSize = 15.sp, fontWeight = w(700))
+                Text("+$more", color = c.variant, style = TreekinTheme.typography.bodyStrong)
             }
             repeat(ProfileOverviewModel.MEDIA_SLOTS - tiles) { Spacer(Modifier.weight(1f)) }
         }
@@ -335,13 +313,13 @@ private fun Media(o: ProfileOverview, c: ProfileColors, actions: ProfileActions)
 
 @Composable
 private fun OnGeni(o: ProfileOverview, c: ProfileColors, actions: ProfileActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Heading(stringResource(GR.string.geni_on_geni), c, note = stringResource(GR.string.geni_profile_edit_on_geni))
-        if (o.onGeni.isNotEmpty()) RowsCard(o.onGeni, c.container, c.geniDivider, c, false)
+    Column {
+        SectionHeader(stringResource(GR.string.geni_on_geni), note = stringResource(GR.string.geni_profile_edit_on_geni))
+        if (o.onGeni.isNotEmpty()) RowsCard(o.onGeni, c.container, false)
         o.geniUrl?.let { url ->
             Row(Modifier.height(44.dp).clickable(role = Role.Button) { actions.openGeni(url) }.padding(horizontal = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(GR.string.geni_profile_open_on_geni), color = c.primary, fontSize = 15.sp, fontWeight = w(600))
+                Text(stringResource(GR.string.geni_profile_open_on_geni), color = c.primary, style = TreekinTheme.typography.supportingStrong)
                 Icon(ProfileIcons.external, null, Modifier.size(16.dp), tint = c.primary)
             }
         }
@@ -362,8 +340,8 @@ internal fun ProfileMoreSheet(overview: ProfileOverview, main: List<SheetItem>, 
             Row(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Portrait(overview.person, overview.initials, 44.dp, RoundedCornerShape(16.dp), 16.sp, w(700), Color(0xFFB7F0C0), Color(0xFF002110))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(overview.name, fontSize = 16.sp, fontWeight = w(700))
-                    overview.lifespan?.let { Text(it, color = c.variant, fontSize = 13.sp) }
+                    Text(overview.name, style = TreekinTheme.typography.bodyStrong)
+                    overview.lifespan?.let { Text(it, color = c.variant, style = TreekinTheme.typography.caption) }
                 }
             }
             SheetGroup(main, c)
@@ -385,8 +363,8 @@ private fun SheetGroup(items: List<SheetItem>, c: ProfileColors) {
                 horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(item.icon, null, Modifier.size(22.dp), tint = color)
                 Column(Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(item.title, color = color, fontSize = 16.sp, fontWeight = if (item.hint != null) w(600) else FontWeight.Normal)
-                    item.hint?.let { Text(it, color = c.variant, fontSize = 13.sp) }
+                    Text(item.title, color = color, style = if (item.hint != null) TreekinTheme.typography.bodyStrong else TreekinTheme.typography.body)
+                    item.hint?.let { Text(it, color = c.variant, style = TreekinTheme.typography.caption) }
                 }
             }
             if (index < items.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))

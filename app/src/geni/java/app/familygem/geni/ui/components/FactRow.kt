@@ -26,6 +26,7 @@ import app.familygem.geni.ui.theme.TreekinTheme
 /**
  * A label and its value. Long values wrap and are never cut. [readOnly] facts (the ones that come from Geni and cannot be edited here)
  * announce "Read only" and take no tap; an editable fact with an [onClick] is a button. Large text puts the value under the label.
+ * [strong] sets the value in the strong body style (the Life facts of a profile).
  */
 @Composable
 fun FactRow(
@@ -35,6 +36,7 @@ fun FactRow(
     detail: String? = null,
     readOnly: Boolean = false,
     enabled: Boolean = true,
+    strong: Boolean = false,
     onClick: (() -> Unit)? = null
 ) {
     val c = TreekinTheme.colors
@@ -45,7 +47,7 @@ fun FactRow(
     val semantic = Modifier.semantics(mergeDescendants = true) { if (readOnly) stateDescription = readOnlyText }
     val body = @Composable {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(value, color = if (enabled) c.onBackground else c.onSurfaceVariant, style = t.body)
+            Text(value, color = if (enabled) c.onBackground else c.onSurfaceVariant, style = if (strong) t.bodyStrong else t.body)
             if (detail != null) Text(detail, color = c.onSurfaceVariant, style = t.supporting)
         }
     }
