@@ -150,6 +150,7 @@ class ProfileActivity : AppCompatActivity() {
                     leftMargin = it.left; rightMargin = it.right; bottomMargin = it.bottom
                 }
                 insets = it
+                app.familygem.geni.profile.ProfileOverviewHost.onInsets(this@ProfileActivity, it) // GENI-HOOK
             }
         }
         // Setups FAB
@@ -165,6 +166,7 @@ class ProfileActivity : AppCompatActivity() {
         setImages()
         Global.indi = person?.id
         app.familygem.geni.GeniGlue.onPersonOpened(this, person) { refresh() } // GENI-HOOK
+        app.familygem.geni.profile.ProfileOverviewHost.attach(this, person!!) // GENI-HOOK: the Profile card covers the pages unless a page was asked for
     }
 
     private inner class PagesAdapter(fragmentActivity: FragmentActivity) : FragmentStateAdapter(fragmentActivity) {
@@ -289,9 +291,6 @@ class ProfileActivity : AppCompatActivity() {
             }
             popup.show()
             popup.setOnMenuItemClickListener { item: MenuItem ->
-                val relativeStrings = arrayOf(
-                    getString(R.string.parent), getString(R.string.sibling), getString(R.string.partner), getString(R.string.child)
-                )
                 if (app.familygem.geni.GeniFacts.onEventChosen(this, person, item.itemId)) return@setOnMenuItemClickListener true // GENI-HOOK
                 when (item.itemId) {
                     0 -> {} // When a submenu is clicked
@@ -350,33 +349,8 @@ class ProfileActivity : AppCompatActivity() {
                         chooseLauncher.launch(intent)
                     }
                     // Relatives page
-                    30 -> { // Link new person
-                        if (Global.settings.expert) {
-                            NewRelativeDialog(person, null, null, true, null).show(supportFragmentManager, null)
-                        } else {
-                            AlertDialog.Builder(this).setItems(relativeStrings) { _, selected ->
-                                val intent = Intent(this, PersonEditorActivity::class.java)
-                                intent.putExtra(Extra.PERSON_ID, person!!.id)
-                                intent.putExtra(Extra.RELATION, Relation.get(selected))
-                                if (U.checkMultiMarriages(intent, this, null)) return@setItems
-                                startActivity(intent)
-                            }.show()
-                        }
-                    }
-                    31 -> { // Link existing person
-                        if (Global.settings.expert) {
-                            NewRelativeDialog(person, null, null, false, null).show(supportFragmentManager, null)
-                        } else {
-                            AlertDialog.Builder(this).setItems(relativeStrings) { _, selected ->
-                                val intent = Intent(this, MainActivity::class.java)
-                                intent.putExtra(Choice.PERSON, true)
-                                intent.putExtra(Extra.PERSON_ID, person!!.id)
-                                intent.putExtra(Extra.RELATION, Relation.get(selected))
-                                if (U.checkMultiMarriages(intent, this, null)) return@setItems
-                                choosePersonLauncher.launch(intent)
-                            }.show()
-                        }
-                    }
+                    30 -> newRelative() // Link new person
+                    31 -> linkRelative() // Link existing person
                     else -> { // Events
                         val keyTag = if (item.itemId >= 50) otherEvents[item.itemId - 50].first
                         else if (item.itemId >= 40) mainEventTags[item.itemId - 40]
@@ -409,6 +383,44 @@ class ProfileActivity : AppCompatActivity() {
         }
     }
 
+    /** Creates a new relative of the person: the family editor dialog in expert mode, else the relation choice and the editor. */
+    fun newRelative() {
+        val relativeStrings = arrayOf(getString(R.string.parent), getString(R.string.sibling), getString(R.string.partner), getString(R.string.child))
+        if (Global.settings.expert) {
+            NewRelativeDialog(person, null, null, true, null).show(supportFragmentManager, null)
+        } else {
+            AlertDialog.Builder(this).setItems(relativeStrings) { _, selected ->
+                val intent = Intent(this, PersonEditorActivity::class.java)
+                intent.putExtra(Extra.PERSON_ID, person!!.id)
+                intent.putExtra(Extra.RELATION, Relation.get(selected))
+                if (U.checkMultiMarriages(intent, this, null)) return@setItems
+                startActivity(intent)
+            }.show()
+        }
+    }
+
+    /** Links an existing person as a relative: the family editor dialog in expert mode, else the relation choice and the people list. */
+    fun linkRelative() {
+        val relativeStrings = arrayOf(getString(R.string.parent), getString(R.string.sibling), getString(R.string.partner), getString(R.string.child))
+        if (Global.settings.expert) {
+            NewRelativeDialog(person, null, null, false, null).show(supportFragmentManager, null)
+        } else {
+            AlertDialog.Builder(this).setItems(relativeStrings) { _, selected ->
+                val intent = Intent(this, MainActivity::class.java)
+                intent.putExtra(Choice.PERSON, true)
+                intent.putExtra(Extra.PERSON_ID, person!!.id)
+                intent.putExtra(Extra.RELATION, Relation.get(selected))
+                if (U.checkMultiMarriages(intent, this, null)) return@setItems
+                choosePersonLauncher.launch(intent)
+            }.show()
+        }
+    }
+
+    /** Shows one of the three pages (0 media, 1 facts, 2 relatives). */
+    fun selectPage(page: Int) {
+        binding.profileTabs.getTabAt(page)?.select()
+    }
+
     /** Refreshes header and pages without recreating the activity. */
     fun refresh() {
         binding.profileToolbarLayout.title = U.properName(person) // Name in the header
@@ -419,6 +431,7 @@ class ProfileActivity : AppCompatActivity() {
             idView.text = "INDI ${person?.id}"
         }
         adapter.notifyPagesChanged() // Three pages
+        app.familygem.geni.profile.ProfileOverviewHost.refresh(this, person) // GENI-HOOK
         invalidateOptionsMenu() // Menu
     }
 

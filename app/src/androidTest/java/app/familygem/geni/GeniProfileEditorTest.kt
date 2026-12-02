@@ -172,7 +172,9 @@ class GeniProfileEditorTest {
 
     private fun openProfile(person: Person): ActivityScenario<ProfileActivity> {
         Memory.setLeader(person)
-        return ActivityScenario.launch(ProfileActivity::class.java)
+        // A launch that names a page shows the pages without the Profile card
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        return ActivityScenario.launch(android.content.Intent(context, ProfileActivity::class.java).putExtra(Extra.PAGE, 1))
     }
 
     private fun popupItem(text: String) = onView(withText(text)).inRoot(isPlatformPopup())

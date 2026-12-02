@@ -20,19 +20,22 @@ import org.folg.gedcom.model.Person
  */
 object GeniProfileDetails {
 
-    /** The details of the person's own profile link, or null for a person without a matching, live link or without snapshot data. */
-    fun of(context: android.content.Context, person: Person): ProfileDetails? {
+    /** The person's own live profile link, or null for a person without a matching link (read from the store, no request). */
+    fun linkOf(context: android.content.Context, person: Person): app.familygem.geni.sync.GeniLink? {
         if (!GeniFacts.isGeniTree()) return null
         val geniId = GeniMapper.getGeniId(person)?.takeIf { it.startsWith("profile-") } ?: return null
         return try {
             val treeId = Global.settings.openTree
             val link = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { Geni.store(context).linkByGedcomId(treeId, person.id) }
-            if (link == null || link.geniId != geniId || link.orphaned) null else ProfileDetails.ofSnapshot(link.snapshot)
+            link?.takeIf { it.geniId == geniId && !it.orphaned }
         } catch (e: Exception) {
-            Log.w("GeniSync", "Details of ${person.id} not read", e)
+            Log.w("GeniSync", "Link of ${person.id} not read", e)
             null
         }
     }
+
+    /** The details of the person's own profile link, or null for a person without a matching, live link or without snapshot data. */
+    fun of(context: android.content.Context, person: Person): ProfileDetails? = linkOf(context, person)?.let { ProfileDetails.ofSnapshot(it.snapshot) }
 
     /** Adds the section to [layout] after the facts; nothing for a person without data to show. */
     fun place(context: android.content.Context, inflater: LayoutInflater, layout: LinearLayout, person: Person) {

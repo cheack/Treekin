@@ -419,40 +419,40 @@ object GeniGlue {
         }
     }
 
+    /** One Geni action of a person card: [key] tells the Profile card which icon and hint it gets. */
+    class ProfileAction(val key: String, val title: String, val run: () -> Unit)
+
+    /** The Geni actions of a person of a Geni tree (photos, documents, videos, merge, keep offline); empty for any other person. */
+    fun profileActions(activity: Activity, person: Person?): List<ProfileAction> {
+        install()
+        val geniId = person?.let { GeniMapper.getGeniId(it) } ?: return emptyList()
+        val treeId = Global.settings.openTree
+        fun refresh() { (activity as? app.familygem.profile.ProfileActivity)?.refresh() }
+        return listOf(
+            ProfileAction("album", activity.getString(R.string.geni_album)) { GeniAlbum.show(activity, treeId, geniId, person.id) { refresh() } },
+            ProfileAction("documents", activity.getString(R.string.geni_documents)) { GeniDocuments.show(activity, treeId, geniId, person.id) { refresh() } },
+            ProfileAction("videos", activity.getString(R.string.geni_videos)) { GeniVideos.show(activity, treeId, geniId, person.id) { refresh() } },
+            ProfileAction("merge", activity.getString(R.string.geni_merge)) { GeniMerge.show(activity, treeId, geniId, person) { refresh() } },
+            ProfileAction("offline", activity.getString(R.string.geni_keep_offline)) {
+                val depths = arrayOf("1", "2", "3", "4", "5")
+                AlertDialog.Builder(activity)
+                    .setTitle(R.string.geni_keep_offline_depth)
+                    .setSingleChoiceItems(depths, 2) { dialog, which ->
+                        dialog.dismiss()
+                        AlertDialog.Builder(activity)
+                            .setMessage(R.string.geni_keep_offline_photos)
+                            .setPositiveButton(R.string.geni_keep_offline_with_photos) { _, _ -> startKeepOffline(activity, treeId, geniId, which + 1, true) }
+                            .setNegativeButton(R.string.geni_keep_offline_no_photos) { _, _ -> startKeepOffline(activity, treeId, geniId, which + 1, false) }
+                            .show()
+                    }.show()
+            }
+        )
+    }
+
     /** Adds "Geni photos" and "Keep offline" to the menu of a person card of a Geni tree. */
     fun addProfileMenu(activity: Activity, menu: Menu, person: Person?) {
-        install()
-        val geniId = person?.let { GeniMapper.getGeniId(it) } ?: return
-        val treeId = Global.settings.openTree
-        menu.add(R.string.geni_album).setOnMenuItemClickListener {
-            GeniAlbum.show(activity, treeId, geniId, person.id) { (activity as? app.familygem.profile.ProfileActivity)?.refresh() }
-            true
-        }
-        menu.add(R.string.geni_documents).setOnMenuItemClickListener {
-            GeniDocuments.show(activity, treeId, geniId, person.id) { (activity as? app.familygem.profile.ProfileActivity)?.refresh() }
-            true
-        }
-        menu.add(R.string.geni_videos).setOnMenuItemClickListener {
-            GeniVideos.show(activity, treeId, geniId, person.id) { (activity as? app.familygem.profile.ProfileActivity)?.refresh() }
-            true
-        }
-        menu.add(R.string.geni_merge).setOnMenuItemClickListener {
-            GeniMerge.show(activity, treeId, geniId, person) { (activity as? app.familygem.profile.ProfileActivity)?.refresh() }
-            true
-        }
-        menu.add(R.string.geni_keep_offline).setOnMenuItemClickListener {
-            val depths = arrayOf("1", "2", "3", "4", "5")
-            AlertDialog.Builder(activity)
-                .setTitle(R.string.geni_keep_offline_depth)
-                .setSingleChoiceItems(depths, 2) { dialog, which ->
-                    dialog.dismiss()
-                    AlertDialog.Builder(activity)
-                        .setMessage(R.string.geni_keep_offline_photos)
-                        .setPositiveButton(R.string.geni_keep_offline_with_photos) { _, _ -> startKeepOffline(activity, treeId, geniId, which + 1, true) }
-                        .setNegativeButton(R.string.geni_keep_offline_no_photos) { _, _ -> startKeepOffline(activity, treeId, geniId, which + 1, false) }
-                        .show()
-                }.show()
-            true
+        profileActions(activity, person).forEach { action ->
+            menu.add(action.title).setOnMenuItemClickListener { action.run(); true }
         }
     }
 

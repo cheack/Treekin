@@ -1,0 +1,29 @@
+# Profile card ("Profile (all data)" and "Profile, dark") vs Android
+
+Reference: artboards at 390 CSS px, rendered by headless Chromium at 2x after the fonts loaded (light 390 x 1560, dark 390 x 1100).
+Android: Pixel 8 emulator forced to 780 px wide at 320 dpi (390 dp), fixture `ProfileFixtureTool` (Anna Petrovna Orlova; `-e profileHold 40 -e profileMode dark|local|long|bare`).
+Checked on the emulator: light, dark, the More actions sheet, "See all" and Back to the card, Edit, the Relative menu, font scale 1.6, a very long name, a person that is not on Geni.
+Screenshots are not kept in the repo.
+
+Matched (values read from the artboards' computed styles): 248 dp green hero (grows with its content and under the status bar), 40 dp lower corners,
+96 dp portrait tile (radius 32), 26 sp name (line 1.15), 16 dp gutters, 18 dp between sections, 28 dp cards, 24 dp family cards with 52 dp avatars,
+18 dp 4-column media tiles, 48 dp Edit/Relative pills, 32 dp chips, 92 dp label column with 12 dp row padding and 1 dp dividers, 44 dp hero buttons,
+the More sheet (32 dp top corners, 36 x 4 handle, 64 dp rows with a hint, 56 dp rows without, red Delete).
+
+Data and behaviour:
+- Hero: title (`_GENI_NAME_TITLE`), name, the second name when there is one, birth and death years ("about" for an inexact date, "before"/"after" for open ends).
+  The portrait is the main media (initials while there is none or its file is missing).
+- Chips: Synced / Waiting / Failed / Conflict from the stored upload jobs (only for a person linked to Geni), Private/Public only when Geni told, "Managed by you" for the account's own profile or a snapshot that lists the account among its managers.
+- Life: birth, baptism (or christening), death with cause, burial, residence, every occupation; qualifiers and ranges keep their words, places use the structured Geni place. "See all" (not in the artboard) opens the Events page, where notes, sources and other events stay.
+- About comes from the Geni about text; Family previews partners, then children, parents and siblings, three at most; Photos and documents shows three tiles and a real "+N" counter; On Geni shows only what the stored snapshot holds.
+- More actions is built from the activity's own menu (diagram, families, make root, delete with its local or Geni choice) and `GeniGlue.profileActions` (photos, documents, videos, merge, keep offline), plus Open on Geni; Follow and Projects are not offered.
+- A launch with `Extra.PAGE` (a tap on a relative in the Relatives page) shows the old pages without the card. "See all" uncovers the page; Back brings the card again.
+
+Intentional differences:
+- Font: Roboto (system) instead of Roboto Flex; weight 750 is Bold.
+- Status bar and navigation bar are real; the hero extends under the status bar.
+- Real data: the fixture's birth is a range, so the hero says "about 1938 – before 1990" where the artboard says "about 1938 – 1990"; Managers shows a count, not names (the snapshot holds profile references).
+- Role under a relative: "Daughter – Adopted" (the app's localized role and lineage) instead of "Adopted daughter".
+- A Life "See all" link was added; Private has the lock in both themes (the dark artboard has none).
+- Photo tiles show the media (a missing file leaves the tile color); documents show the app's generated icon, not the design's glyph.
+- Not verified on a device: RTL (the emulator's force-RTL has no effect here), landscape insets.
