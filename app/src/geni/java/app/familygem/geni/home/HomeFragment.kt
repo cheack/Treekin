@@ -11,7 +11,6 @@ import android.widget.ImageView
 import androidx.appcompat.app.ActionBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,6 +71,10 @@ import app.familygem.R
 import app.familygem.U
 import app.familygem.detail.FamilyActivity
 import app.familygem.geni.Geni
+import app.familygem.geni.ui.ScreenHost
+import app.familygem.geni.ui.theme.LegacyTextDefaults
+import app.familygem.geni.ui.theme.TreekinColors
+import app.familygem.geni.ui.theme.TreekinTheme
 import app.familygem.geni.backlog.BacklogSection
 import app.familygem.geni.backlog.SyncBacklog
 import app.familygem.geni.sync.FeedRecord
@@ -129,11 +132,8 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val composeView = view.findViewById<ComposeView>(R.id.geni_home_list)
-        composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        composeView.setBackgroundColor((if (night) darkColors else lightColors).background.toArgb()) // Behind the inset padding too
-        composeView.setContent { HomeTheme { HomeScreen() } }
-        interfacer = { insets -> composeView.updatePadding(insets.left, 0, insets.right, insets.bottom) } // Side margins live in the list, so the bottom bar spans the full width
+        ScreenHost.setContent(composeView) { LegacyTextDefaults { HomeScreen() } }
+        interfacer = ScreenHost.insets(composeView) {} // Side margins live in the list, so the bottom bar spans the full width
         ViewCompat.requestApplyInsets(view)
         viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -256,35 +256,13 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
         FileUtil.showMainMedia(person, image)
     }
 
-    // Colors of the Home mockup (light and dark)
-    private class HomeColors(
-        val background: Color, val onBackground: Color, val variant: Color, val primary: Color,
-        val container: Color, val card: Color, val amber: Color, val onAmber: Color, val accent: Color,
-        val tiles: List<Color>, val tileOnAmber: Color, val onTile: Color
-    )
-
-    private val lightColors = HomeColors(Color(0xFFF6F8F3), Color(0xFF191D19), Color(0xFF414941), Color(0xFF2E6A3F),
-        Color(0xFFE8EEE4), Color.White, Color(0xFFFFDDB0), Color(0xFF2A1800), Color(0xFFB7F0C0),
-        listOf(Color(0xFFB7F0C0), Color(0xFFFFDDB0), Color(0xFFDCE5F5), Color(0xFFC9D8BE)), Color(0xFFF2B65A), Color(0xFF191D19))
-    private val darkColors = HomeColors(Color(0xFF101410), Color(0xFFE1E4DD), Color(0xFFC1C9BE), Color(0xFF9CDDAA),
-        Color(0xFF232B25), Color(0xFF1A211C), Color(0xFF5A3A00), Color(0xFFFFDDB0), Color(0xFF14522C),
-        listOf(Color(0xFF14522C), Color(0xFF5A3A00), Color(0xFF26364D), Color(0xFF2F3B31)), Color(0xFF8A5A00), Color(0xFFE1E4DD))
-
-    @Composable
-    private fun HomeTheme(content: @Composable () -> Unit) {
-        val colors = if (isSystemInDarkTheme()) darkColors else lightColors
-        val scheme = if (isSystemInDarkTheme()) darkColorScheme(primary = colors.primary, secondaryContainer = colors.accent,
-            surface = colors.background, onSurface = colors.onBackground)
-        else lightColorScheme(primary = colors.primary, secondaryContainer = colors.accent, surface = colors.background, onSurface = colors.onBackground)
-        // The design uses plain letter spacing and a 1.2 line height, not the Material body defaults
-        MaterialTheme(colorScheme = scheme, typography = app.familygem.geni.TreekinFont.typography(androidx.compose.ui.platform.LocalContext.current)) { ProvideTextStyle(TextStyle(fontFamily = app.familygem.geni.TreekinFont.family(androidx.compose.ui.platform.LocalContext.current), letterSpacing = 0.sp, lineHeight = 1.2.em)) { content() } }
-    }
-
-    private val colors @Composable get() = if (isSystemInDarkTheme()) darkColors else lightColors
+    // Home's own tile order and the amber tile are kept as shipped; the polish pass unifies them with the portrait colors
+    private val TreekinColors.tiles get() = listOf(portraits[3], portraits[2], portraits[0], portraits[1])
+    private val TreekinColors.tileOnAmber get() = if (isDark) Color(0xFF8A5A00) else Color(0xFFF2B65A)
 
     @Composable
     private fun HomeScreen() {
-        val c = colors
+        val c = TreekinTheme.colors
         Column(modifier = Modifier.fillMaxSize().background(c.background)) {
             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp),
                 contentPadding = PaddingValues(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 16.dp)) {
@@ -306,14 +284,14 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
     }
 
     @Composable
-    private fun HomeHeader(c: HomeColors) {
+    private fun HomeHeader(c: TreekinColors) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 val today = remember {
                     DateUtils.formatDateTime(requireContext(), System.currentTimeMillis(),
                         DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_YEAR)
                 }
-                Text(today, color = c.variant, fontSize = 14.sp)
+                Text(today, color = c.onSurfaceVariant, fontSize = 14.sp)
                 Text(Global.settings.currentTree.title ?: getString(GR.string.geni_home), color = c.onBackground,
                     fontSize = 34.sp, lineHeight = 1.2.em, letterSpacing = (-0.5).sp, fontWeight = FontWeight(750))
             }
@@ -330,8 +308,8 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
     }
 
     @Composable
-    private fun AttentionBanner(c: HomeColors) {
-        Surface(shape = RoundedCornerShape(24.dp), color = c.amber, contentColor = c.onAmber, modifier = Modifier.fillMaxWidth().clickable {
+    private fun AttentionBanner(c: TreekinColors) {
+        Surface(shape = RoundedCornerShape(24.dp), color = c.warningContainer, contentColor = c.onWarningContainer, modifier = Modifier.fillMaxWidth().clickable {
             startActivity(Intent(requireContext(), GeniSyncBacklogActivity::class.java))
         }) {
             Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
@@ -347,15 +325,15 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
     }
 
     @Composable
-    private fun UpcomingCard(c: HomeColors, row: Row, first: Boolean) {
-        val background = if (first) c.amber else c.container
-        val foreground = if (first) c.onAmber else c.onBackground
+    private fun UpcomingCard(c: TreekinColors, row: Row, first: Boolean) {
+        val background = if (first) c.warningContainer else c.container
+        val foreground = if (first) c.onWarningContainer else c.onBackground
         Surface(shape = RoundedCornerShape(28.dp), color = background, contentColor = foreground,
             modifier = Modifier.size(173.dp, 208.dp).clickable { open(row) }) { // One size for all cards (the design width), tall enough for a two-line date such as a wedding anniversary
             Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Avatar(c, row, 56.dp, RoundedCornerShape(18.dp), first)
                 Text(names(row), fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(dayText(row.event.date, LocalDate.now(), ZoneId.systemDefault(), true) + " · " + kindText(row), fontSize = 14.sp, color = if (first) c.onAmber else c.variant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(dayText(row.event.date, LocalDate.now(), ZoneId.systemDefault(), true) + " · " + kindText(row), fontSize = 14.sp, color = if (first) c.onWarningContainer else c.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.weight(1f))
                 Text(row.event.years.toString(), fontSize = 28.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold)
             }
@@ -363,7 +341,7 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
     }
 
     @Composable
-    private fun RecentSection(c: HomeColors) {
+    private fun RecentSection(c: TreekinColors) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(getString(GR.string.geni_home_recent), color = c.onBackground, modifier = Modifier.weight(1f),
@@ -377,9 +355,9 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
                 }
             }
             if (feedLoaded && recent.isEmpty() && upcoming.isEmpty()) {
-                Text(getString(GR.string.geni_home_empty), color = c.variant, modifier = Modifier.padding(vertical = 32.dp))
+                Text(getString(GR.string.geni_home_empty), color = c.onSurfaceVariant, modifier = Modifier.padding(vertical = 32.dp))
             } else if (recent.isNotEmpty()) {
-                Surface(shape = RoundedCornerShape(28.dp), color = c.card, modifier = Modifier.fillMaxWidth()) {
+                Surface(shape = RoundedCornerShape(28.dp), color = c.surface, modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         recent.forEach { RecentRow(c, it) }
                     }
@@ -389,27 +367,27 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
     }
 
     @Composable
-    private fun RecentRow(c: HomeColors, row: Row) {
+    private fun RecentRow(c: TreekinColors, row: Row) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).clickable(enabled = row.person != null) { open(row) }.padding(10.dp)) {
             Avatar(c, row, 48.dp, CircleShape)
             Column(modifier = Modifier.weight(1f)) {
                 Text(names(row), color = c.onBackground, fontSize = 16.sp, fontWeight = FontWeight(650))
-                Text(kindText(row), color = c.variant, fontSize = 14.sp)
+                Text(kindText(row), color = c.onSurfaceVariant, fontSize = 14.sp)
             }
-            Text(dayText(row.event.date, LocalDate.now(), ZoneId.systemDefault(), true), color = c.variant,
+            Text(dayText(row.event.date, LocalDate.now(), ZoneId.systemDefault(), true), color = c.onSurfaceVariant,
                 fontSize = 13.sp)
         }
     }
 
     /** The person's main photo over a tile with their initials, which shows when there is no photo (the design's monogram). */
     @Composable
-    private fun Avatar(c: HomeColors, row: Row, size: Dp, shape: Shape, onAmber: Boolean = false) {
+    private fun Avatar(c: TreekinColors, row: Row, size: Dp, shape: Shape, onAmber: Boolean = false) {
         val person = row.person
         val name = person?.let { U.properName(it) } ?: row.event.name ?: ""
         val tile = if (onAmber) c.tileOnAmber else c.tiles[(person?.id ?: row.event.personId).hashCode().mod(c.tiles.size)]
         Box(modifier = Modifier.size(size).clip(shape).background(tile), contentAlignment = Alignment.Center) {
-            Text(initials(name), color = c.onTile, fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(initials(name), color = c.portraitText, fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
             val shown = remember { arrayOf<String?>(null) } // What the image shows: sync status changes recompose rows, a photo must not flicker for that
             AndroidView(modifier = Modifier.fillMaxSize(), factory = { context ->
                 ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
@@ -433,8 +411,8 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
         }.uppercase()
 
     @Composable
-    private fun HomeNavigation(c: HomeColors) {
-        MainNavigationBar(MainTab.HOME, if (isSystemInDarkTheme()) Color(0xFF1D211D) else c.container, c.accent, c.onBackground, c.variant) { tab -> // Bar color from the design
+    private fun HomeNavigation(c: TreekinColors) {
+        MainNavigationBar(MainTab.HOME, c.navigation, c.primaryContainer, c.onBackground, c.onSurfaceVariant) { tab -> // Bar color from the design
             val main = requireActivity() as MainActivity
             when (tab) {
                 MainTab.HOME -> {}
