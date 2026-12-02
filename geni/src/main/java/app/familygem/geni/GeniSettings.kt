@@ -7,6 +7,9 @@ object GeniSettings {
 
     private const val FILE = "geni_settings"
     private const val UPLOAD_PHOTOS = "upload_photos"
+    private const val DAILY_REFRESH = "daily_refresh"
+    private const val BIRTHDAY_REMINDERS = "birthday_reminders"
+    private const val SYNC_ON_MOBILE = "sync_on_mobile"
     private const val APPEARANCE = "appearance"
 
     /** The appearance read once per process: the diagram asks for it while drawing every line. */
@@ -19,6 +22,21 @@ object GeniSettings {
     fun uploadPhotos(context: Context): Boolean = prefs(context).getBoolean(UPLOAD_PHOTOS, true)
 
     fun setUploadPhotos(context: Context, value: Boolean) = prefs(context).edit().putBoolean(UPLOAD_PHOTOS, value).apply()
+
+    /** True to let the background refresh use mobile data too; false (the default) keeps it to unmetered networks (Wi-Fi). */
+    fun syncOnMobile(context: Context): Boolean = prefs(context).getBoolean(SYNC_ON_MOBILE, false)
+
+    fun setSyncOnMobile(context: Context, value: Boolean) = prefs(context).edit().putBoolean(SYNC_ON_MOBILE, value).apply()
+
+    /** True (the default) to get birthday notifications. */
+    fun birthdayReminders(context: Context): Boolean = prefs(context).getBoolean(BIRTHDAY_REMINDERS, true)
+
+    fun setBirthdayReminders(context: Context, value: Boolean) = prefs(context).edit().putBoolean(BIRTHDAY_REMINDERS, value).apply()
+
+    /** True (the default) to reload people in the background once a day on an unmetered network. */
+    fun dailyRefresh(context: Context): Boolean = prefs(context).getBoolean(DAILY_REFRESH, true)
+
+    fun setDailyRefresh(context: Context, value: Boolean) = prefs(context).edit().putBoolean(DAILY_REFRESH, value).apply()
 
     /** The chosen appearance; [AppearanceMode.DEFAULT] (Geni Light) until the user picks another one. */
     fun appearance(context: Context): AppearanceMode =

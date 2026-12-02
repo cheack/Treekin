@@ -58,7 +58,54 @@ interface TreeHost {
 
     /** Tells the open screens that the tree changed. */
     fun refreshScreens()
+
+    // What the Account screen needs from the app's own settings and screens. Defaults do nothing, for hosts of tests.
+
+    /**
+     * Shows a main screen of the app (Home, Tree or People) and leaves [activity], which sits on top of it,
+     * so no second copy of the main screen is stacked. Returns false if there is nothing to show (no tree is open).
+     */
+    fun showMain(activity: android.app.Activity, target: MainTarget): Boolean = false
+
+    /** The name of the language the app uses now (or "System language"), null if the app has no choice. */
+    fun languageName(activity: android.app.Activity): String? = null
+
+    /** Shows the list of languages; the app restarts its screens in the chosen one. */
+    fun chooseLanguage(activity: android.app.Activity) {}
+
+    /** Opens the About screen of the app. */
+    fun openAbout(activity: android.app.Activity) {}
+
+    /** The birthday reminder time and whether the system still has to allow exact alarms, null if the app has none. */
+    fun reminder(activity: android.app.Activity): Reminder? = null
+
+    /** Shows the time picker of the birthday reminders (null if the app has none); [onChanged] runs after a new time was saved. */
+    fun chooseReminderTime(activity: android.app.Activity, onChanged: () -> Unit): android.app.Dialog? = null
+
+    /** Switches the birthday notifications on or off: off cancels every alarm, on plans them again. */
+    fun setBirthdayReminders(activity: android.app.Activity, on: Boolean) {}
+
+    /** Saves [mode] and applies it to every screen of the app at once. */
+    fun chooseAppearance(activity: android.app.Activity, mode: AppearanceMode) {}
+
+    /** Opens the system page that allows exact alarms, which the birthday reminders need. */
+    fun allowReminders(activity: android.app.Activity) {}
+
+    /** The exports of the open tree that can run now; empty when no tree is open. */
+    fun availableExports(): List<TreeExport> = emptyList()
+
+    /** Runs one of [availableExports] on the open tree, with the app's own flow (saving first, asking where to save, reporting). */
+    fun export(activity: androidx.appcompat.app.AppCompatActivity, export: TreeExport) {}
 }
+
+/** A main screen of the app that the Account screen can go to. */
+enum class MainTarget { HOME, TREE, PEOPLE }
+
+/** The birthday reminder: [time] as the user reads it (for example "12:00"), [needsPermission] while exact alarms are not allowed. */
+data class Reminder(val time: String, val needsPermission: Boolean)
+
+/** An export of the open tree: the GEDCOM file, a ZIP backup with the media, the diagram as a PDF. */
+enum class TreeExport { GEDCOM, BACKUP, PDF }
 
 /** The app keeps one tree and it already has it. */
 class TreeLimitException : IllegalStateException("Treekin keeps one tree: delete it before making another")

@@ -1,26 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Sign in with Geni (artboard 390x844): brand block centered, actions at the bottom. The same screen shows the account
      of a signed-in visit: GeniLoginActivity switches between the two groups and sets the design colors.
-     fitsSystemWindows keeps the content out of the status bar and cutout (the app theme has no action bar). -->
+     The activity pads the root for the system bars and cutout. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/geni_login_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/geni_background"
-    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- Only for a signed-in visit; the signed-out screen has none, as in the artboard -->
-    <androidx.appcompat.widget.Toolbar
-        android:id="@+id/geni_login_toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="?attr/geni_primary"
-        android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
-        android:visibility="gone" />
-
     <ScrollView
+        android:id="@+id/geni_login_scroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true">
@@ -130,81 +121,54 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/geni_login_status"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:accessibilityLiveRegion="polite"
-                    android:gravity="center"
-                    android:textSize="16sp"
-                    android:visibility="gone" />
-
-                <ProgressBar
-                    android:id="@+id/geni_login_progress"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:visibility="gone" />
-
-                <!-- Local queue recovery stays available signed out: backlog cards open this screen -->
-                <TextView
-                    android:id="@+id/geni_pending_status"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:visibility="gone" />
-
-                <Button
-                    android:id="@+id/geni_failed_button"
-                    style="@style/Geni.Login.Tonal"
-                    android:visibility="gone" />
-
-                <Button
-                    android:id="@+id/geni_conflicts_button"
-                    style="@style/Geni.Login.Tonal"
-                    android:visibility="gone" />
-
-                <!-- Signed-in visit: account controls -->
+                <!-- Status, progress, queue recovery and create-tree: here signed out, moved under the account card when signed in -->
                 <LinearLayout
-                    android:id="@+id/geni_account_group"
+                    android:id="@+id/geni_state_area"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:gravity="center_horizontal"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <Button
-                        android:id="@+id/geni_create_tree_button"
-                        style="@style/Geni.Login.Filled"
-                        android:text="@string/geni_create_tree"
-                        android:visibility="gone" />
-
-                    <!-- Hidden until the Account and settings screen: the setting itself still works (GeniSettings.uploadPhotos) -->
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/geni_upload_photos_switch"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:minHeight="48dp"
-                        android:text="@string/geni_upload_photos"
-                        android:visibility="gone" />
+                    android:orientation="vertical">
 
                     <TextView
-                        android:id="@+id/geni_upload_photos_note"
-                        android:layout_width="match_parent"
+                        android:id="@+id/geni_login_status"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="16dp"
-                        android:text="@string/geni_upload_photos_note"
-                        android:textSize="12sp"
+                        android:layout_marginTop="20dp"
+                        android:accessibilityLiveRegion="polite"
+                        android:gravity="center"
+                        android:textSize="16sp"
+                        android:visibility="gone" />
+
+                    <ProgressBar
+                        android:id="@+id/geni_login_progress"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:visibility="gone" />
+
+                    <!-- Local queue recovery stays available signed out: backlog cards open this screen -->
+                    <TextView
+                        android:id="@+id/geni_pending_status"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
                         android:visibility="gone" />
 
                     <Button
-                        android:id="@+id/geni_logout_button"
+                        android:id="@+id/geni_failed_button"
                         style="@style/Geni.Login.Tonal"
-                        android:text="@string/geni_logout"
                         android:visibility="gone" />
+
+                    <Button
+                        android:id="@+id/geni_conflicts_button"
+                        style="@style/Geni.Login.Tonal"
+                        android:visibility="gone" />
+
+                    <Button
+                    android:id="@+id/geni_create_tree_button"
+                    style="@style/Geni.Login.Filled"
+                    android:text="@string/geni_create_tree"
+                    android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
 

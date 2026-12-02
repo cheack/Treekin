@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.Button
@@ -22,16 +23,19 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.SwitchCompat
-import androidx.appcompat.widget.Toolbar
 import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import app.familygem.geni.AppearanceMode
 import app.familygem.geni.Geni
+import app.familygem.geni.MainTarget
+import app.familygem.geni.TreeExport
 import app.familygem.geni.GeniSettings
 import app.familygem.geni.R
 import app.familygem.geni.auth.AuthResult
@@ -55,14 +59,21 @@ class GeniLoginActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var progress: ProgressBar
     private lateinit var loginButton: Button
-    private lateinit var logoutButton: Button
     private lateinit var createTreeButton: Button
     private lateinit var pendingStatus: TextView
     private lateinit var failedButton: Button
     private lateinit var conflictsButton: Button
-    private lateinit var toolbar: Toolbar
     private lateinit var brand: LinearLayout
-    private lateinit var accountGroup: View
+    private lateinit var stateArea: LinearLayout
+    private lateinit var signedOutScroll: View
+    private lateinit var root: LinearLayout
+    private lateinit var account: GeniAccountView
+    private var signedInShown = false
+    private var accountName: String? = null
+    private var profileCount = 0
+    private var lastInsets: androidx.core.graphics.Insets = androidx.core.graphics.Insets.NONE
+    private var reminderDialog: android.app.Dialog? = null
+    private val logoutButton get() = account.logout
     private lateinit var tokens: TokenStore
     private lateinit var model: GeniLoginViewModel
     private lateinit var c: Colors
@@ -91,32 +102,27 @@ class GeniLoginActivity : AppCompatActivity() {
         }
         c = if (night) dark else light
         setContentView(R.layout.geni_activity_login)
-        toolbar = findViewById(R.id.geni_login_toolbar)
-        setSupportActionBar(toolbar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        root = findViewById(R.id.geni_login_root)
+        signedOutScroll = findViewById(R.id.geni_login_scroll)
+        stateArea = findViewById(R.id.geni_state_area)
+        account = GeniAccountView(this, if (night) AccountColors.DARK else AccountColors.LIGHT, accountCallbacks)
+        account.root.visibility = View.GONE
+        root.addView(account.root, 0, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            lastInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            applyInsets()
+            insets
+        }
         brand = findViewById(R.id.geni_login_brand)
-        accountGroup = findViewById(R.id.geni_account_group)
         status = findViewById(R.id.geni_login_status)
         progress = findViewById(R.id.geni_login_progress)
         loginButton = findViewById(R.id.geni_login_button)
-        logoutButton = findViewById(R.id.geni_logout_button)
         createTreeButton = findViewById(R.id.geni_create_tree_button)
         pendingStatus = findViewById(R.id.geni_pending_status)
         failedButton = findViewById(R.id.geni_failed_button)
         failedButton.setOnClickListener { showFailed() }
         conflictsButton = findViewById(R.id.geni_conflicts_button)
         conflictsButton.setOnClickListener { chooseConflict() }
-        val photosSwitch = findViewById<SwitchCompat>(R.id.geni_upload_photos_switch)
-        photosSwitch.isChecked = GeniSettings.uploadPhotos(applicationContext)
-        photosSwitch.setOnCheckedChangeListener { _, on ->
-            GeniSettings.setUploadPhotos(applicationContext, on)
-            // Planned again either way: photos added meanwhile are queued, and waiting ones are dropped when it goes off
-            if (Geni.isConfigured && Geni.host != null) lifecycleScope.launch {
-                val queue = Geni.queue(applicationContext)
-                Geni.store(applicationContext).trees().forEach { queue.replan(it.treeId) }
-                if (on) Geni.resumeUploads?.invoke()
-            }
-        }
         findViewById<View>(R.id.geni_privacy_policy_link).setOnClickListener { GeniPrivacyPolicy.open(this) }
         findViewById<View>(R.id.geni_terms_link).setOnClickListener { GeniTerms.open(this) }
         applyColors(night)
@@ -144,8 +150,89 @@ class GeniLoginActivity : AppCompatActivity() {
             startActivity(Intent(Intent.ACTION_VIEW, OAuth.authorizeUrl(Geni.config, state).toUri()))
         }
         createTreeButton.setOnClickListener { model.createTree() }
-        logoutButton.setOnClickListener {
-            AlertDialog.Builder(this)
+        // On recreation Android gives back the original launch intent, redirect included: it must not be handled again
+        if (savedInstanceState == null) handleIntent(intent) else showSavedState()
+    }
+
+    /** The Account screen's actions; the settings of the app itself go through the tree host. */
+    private val accountCallbacks = object : AccountCallbacks {
+        override fun onSync() = startActivity(Intent(this@GeniLoginActivity, GeniSyncBacklogActivity::class.java))
+
+        override fun onPhotos(on: Boolean) {
+            GeniSettings.setUploadPhotos(applicationContext, on)
+            // Planned again either way: photos added meanwhile are queued, and waiting ones are dropped when it goes off
+            if (Geni.isConfigured && Geni.host != null) lifecycleScope.launch {
+                val queue = Geni.queue(applicationContext)
+                Geni.store(applicationContext).trees().forEach { queue.replan(it.treeId) }
+                if (on) Geni.resumeUploads?.invoke()
+            }
+        }
+
+        override fun onAppearance(mode: AppearanceMode) {
+            Geni.host?.chooseAppearance(this@GeniLoginActivity, mode)
+        }
+
+        override fun onRemindersOn(on: Boolean) {
+            Geni.host?.setBirthdayReminders(this@GeniLoginActivity, on)
+            bindSettings()
+        }
+
+        override fun onReminders() {
+            val host = Geni.host ?: return
+            val needsPermission = host.reminder(this@GeniLoginActivity)?.needsPermission == true
+            reminderDialog = host.chooseReminderTime(this@GeniLoginActivity) {
+                bindSettings()
+                if (needsPermission) AlertDialog.Builder(this@GeniLoginActivity)
+                    .setTitle(R.string.geni_account_reminders_permission_title)
+                    .setMessage(R.string.geni_account_reminders_permission_message)
+                    .setPositiveButton(R.string.geni_account_reminders_permission_open) { _, _ -> host.allowReminders(this@GeniLoginActivity) }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        }
+
+        override fun onExport() {
+            val host = Geni.host ?: return
+            val exports = host.availableExports()
+            if (exports.isEmpty()) return Toast.makeText(this@GeniLoginActivity, R.string.geni_account_export_none, Toast.LENGTH_SHORT).show()
+            val labels = exports.map {
+                getString(when (it) {
+                    TreeExport.GEDCOM -> R.string.geni_account_export_gedcom
+                    TreeExport.BACKUP -> R.string.geni_account_export_backup
+                    TreeExport.PDF -> R.string.geni_account_export_pdf
+                })
+            }
+            AlertDialog.Builder(this@GeniLoginActivity)
+                .setTitle(R.string.geni_account_export)
+                .setItems(labels.toTypedArray()) { _, which -> host.export(this@GeniLoginActivity, exports[which]) }
+                .show()
+        }
+
+        override fun onDailyRefresh(on: Boolean) = GeniSettings.setDailyRefresh(applicationContext, on)
+
+        override fun onNetwork() {
+            val choices = arrayOf(getString(R.string.geni_account_network_wifi), getString(R.string.geni_account_network_any))
+            AlertDialog.Builder(this@GeniLoginActivity)
+                .setTitle(R.string.geni_account_network)
+                .setSingleChoiceItems(choices, if (GeniSettings.syncOnMobile(applicationContext)) 1 else 0) { dialog, which ->
+                    GeniSettings.setSyncOnMobile(applicationContext, which == 1)
+                    dialog.dismiss()
+                    bindSettings()
+                }.show()
+        }
+
+        override fun onLanguage() {
+            Geni.host?.chooseLanguage(this@GeniLoginActivity)
+        }
+
+        override fun onPrivacy() = GeniPrivacyPolicy.open(this@GeniLoginActivity)
+        override fun onTerms() = GeniTerms.open(this@GeniLoginActivity)
+        override fun onAbout() {
+            Geni.host?.openAbout(this@GeniLoginActivity)
+        }
+
+        override fun onLogout() {
+            AlertDialog.Builder(this@GeniLoginActivity)
                 .setMessage(R.string.geni_logout_confirm)
                 .setPositiveButton(R.string.geni_logout) { _, _ ->
                     tokens.clear()
@@ -155,13 +242,18 @@ class GeniLoginActivity : AppCompatActivity() {
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
         }
-        // On recreation Android gives back the original launch intent, redirect included: it must not be handled again
-        if (savedInstanceState == null) handleIntent(intent) else showSavedState()
+
+        override fun onNavigate(target: MainTarget) {
+            if (Geni.host?.showMain(this@GeniLoginActivity, target) != true)
+                Toast.makeText(this@GeniLoginActivity, R.string.geni_account_no_tree, Toast.LENGTH_SHORT).show()
+        }
     }
 
-    override fun onSupportNavigateUp(): Boolean {
-        finish()
-        return true
+    /** The system bars and cutout: around the signed-out screen, and around the scroll area of the Account screen (its bar takes the bottom). */
+    private fun applyInsets() {
+        val i = lastInsets
+        root.setPadding(i.left, i.top, i.right, if (signedInShown) 0 else i.bottom)
+        account.applyBottomInset(i.bottom)
     }
 
     private fun showSavedState() {
@@ -209,6 +301,7 @@ class GeniLoginActivity : AppCompatActivity() {
             LoginState.Idle -> Unit
             LoginState.LoadingProfile -> {
                 setAccountMode(tokens.get() != null)
+                showName(null)
                 progress.visibility = View.VISIBLE
                 loginButton.visibility = View.GONE
                 logoutButton.visibility = View.GONE
@@ -234,7 +327,8 @@ class GeniLoginActivity : AppCompatActivity() {
         setAccountMode(true)
         progress.visibility = if (busy) View.VISIBLE else View.GONE
         loginButton.visibility = View.GONE
-        showStatus(getString(R.string.geni_logged_in_as, name))
+        showStatus(null)
+        showName(name)
         logoutButton.visibility = View.VISIBLE
         createTreeButton.visibility = if (canCreate) View.VISIBLE else View.GONE
         createTreeButton.isEnabled = !busy
@@ -246,6 +340,7 @@ class GeniLoginActivity : AppCompatActivity() {
         // A login that was not stored (offline check, other account) leaves the way to sign in again
         val loggedIn = tokens.get() != null
         setAccountMode(loggedIn)
+        if (loggedIn) showName(state.name)
         loginButton.visibility = if (loggedIn) View.GONE else View.VISIBLE
         logoutButton.visibility = if (loggedIn) View.VISIBLE else View.GONE
         createTreeButton.visibility = if (state.canCreate) View.VISIBLE else View.GONE
@@ -281,9 +376,20 @@ class GeniLoginActivity : AppCompatActivity() {
     /** Uploads go on in background: while the screen is visible the counts are read again every few seconds. */
     private var queueWatch: Job? = null
 
+    private var backlogWatch: Job? = null
+
     override fun onResume() {
         super.onResume()
         if (!Geni.isConfigured) return
+        bindSettings()
+        backlogWatch = lifecycleScope.launch {
+            AccountBacklog.summary(applicationContext).collect { account.bindSync(it) }
+        }
+        lifecycleScope.launch {
+            val store = Geni.store(applicationContext)
+            profileCount = try { store.trees().sumOf { store.links(it.treeId).size } } catch (e: Exception) { 0 }
+            if (signedInShown) account.bindProfile(accountName, profileCount)
+        }
         queueWatch = lifecycleScope.launch {
             while (true) {
                 showQueue()
@@ -292,9 +398,32 @@ class GeniLoginActivity : AppCompatActivity() {
         }
     }
 
+    /** What the settings card reads from the app, read again when the screen returns from the system or the settings. */
+    private fun bindSettings() {
+        val host = Geni.host
+        account.bindDailyRefresh(GeniSettings.dailyRefresh(applicationContext), GeniSettings.syncOnMobile(applicationContext))
+        account.bindLanguage(host?.languageName(this))
+        account.bindPhotos(GeniSettings.uploadPhotos(applicationContext))
+        account.bindAppearance(GeniSettings.appearance(applicationContext))
+        account.bindReminder(host?.reminder(this), GeniSettings.birthdayReminders(applicationContext))
+        account.bindExport(host?.availableExports()?.size ?: 0)
+    }
+
+    private fun showName(name: String?) {
+        accountName = name
+        account.bindProfile(name, profileCount)
+    }
+
+    override fun onDestroy() {
+        reminderDialog?.dismiss()
+        super.onDestroy()
+    }
+
     override fun onPause() {
         queueWatch?.cancel()
         queueWatch = null
+        backlogWatch?.cancel()
+        backlogWatch = null
         super.onPause()
     }
 
@@ -305,7 +434,7 @@ class GeniLoginActivity : AppCompatActivity() {
             val pending = jobs.count { it.state == JobState.PENDING || it.state == JobState.SENDING }
             val failed = jobs.count { it.state == JobState.FAILED }
             pendingStatus.text = getString(R.string.geni_pending_changes, pending)
-            pendingStatus.visibility = if (pending > 0) View.VISIBLE else View.GONE
+            pendingStatus.visibility = if (pending > 0 && !signedInShown) View.VISIBLE else View.GONE // Signed in, the Sync row says it
             failedButton.text = getString(R.string.geni_failed_changes, failed)
             failedButton.visibility = if (failed > 0) View.VISIBLE else View.GONE
             val conflicts = jobs.count { it.state == JobState.CONFLICT }
@@ -385,13 +514,20 @@ class GeniLoginActivity : AppCompatActivity() {
         status.visibility = if (text.isNullOrEmpty()) View.GONE else View.VISIBLE
     }
 
-    /** Signed out: the artboard (brand, benefits, Log in). Signed in: the account controls under the toolbar. */
+    /** Signed out: the artboard (brand, benefits, Log in). Signed in: the Account screen with its bottom bar. */
     private fun setAccountMode(account: Boolean) {
-        toolbar.visibility = if (account) View.VISIBLE else View.GONE
-        accountGroup.visibility = if (account) View.VISIBLE else View.GONE
-        val signedOutOnly = if (account) View.GONE else View.VISIBLE
-        listOf(R.id.geni_login_tile, R.id.geni_login_title, R.id.geni_login_subtitle, R.id.geni_login_benefits, R.id.geni_login_geni_logo).forEach { findViewById<View>(it).visibility = signedOutOnly }
-        brand.gravity = if (account) android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL else android.view.Gravity.CENTER
+        signedInShown = account
+        signedOutScroll.visibility = if (account) View.GONE else View.VISIBLE
+        this.account.root.visibility = if (account) View.VISIBLE else View.GONE
+        // One set of status views serves both screens: it sits under the account card signed in, in the brand block signed out
+        val slot = if (account) this.account.stateSlot else brand
+        if (stateArea.parent !== slot) {
+            (stateArea.parent as? ViewGroup)?.removeView(stateArea)
+            // In the brand block it follows the benefits, before the sign-in extras of that block
+            if (account) slot.addView(stateArea) else slot.addView(stateArea, brand.indexOfChild(findViewById(R.id.geni_login_benefits)) + 1)
+        }
+        if (account) pendingStatus.visibility = View.GONE
+        applyInsets()
     }
 
     private fun px(dp: Int) = (dp * resources.displayMetrics.density).toInt()
@@ -423,8 +559,7 @@ class GeniLoginActivity : AppCompatActivity() {
 
     /** Design colors, weights and shapes on the layout. */
     private fun applyColors(night: Boolean) {
-        findViewById<View>(R.id.geni_login_root).setBackgroundColor(c.background)
-        toolbar.setBackgroundColor(c.tile)
+        root.setBackgroundColor(c.background)
         findViewById<ImageView>(R.id.geni_login_geni_logo).apply {
             setImageResource(if (night) R.drawable.geni_logo_dark else R.drawable.geni_logo_light)
             setOnClickListener {
@@ -458,10 +593,8 @@ class GeniLoginActivity : AppCompatActivity() {
         progress.indeterminateTintList = ColorStateList.valueOf(c.primary)
         loginButton.filled()
         createTreeButton.filled()
-        listOf(failedButton, conflictsButton, logoutButton).forEach { it.tonal() }
+        listOf(failedButton, conflictsButton).forEach { it.tonal() }
         findViewById<TextView>(R.id.geni_login_disclaimer).setTextColor(c.variant)
-        findViewById<TextView>(R.id.geni_upload_photos_note).setTextColor(c.variant)
-        findViewById<SwitchCompat>(R.id.geni_upload_photos_switch).setTextColor(c.text)
         listOf(R.id.geni_privacy_policy_link, R.id.geni_terms_link).forEach {
             findViewById<TextView>(it).apply {
                 setTextColor(c.primary)

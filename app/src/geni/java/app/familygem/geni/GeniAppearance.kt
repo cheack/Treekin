@@ -10,11 +10,12 @@ import android.widget.TextView
 import androidx.annotation.AttrRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
+import app.familygem.geni.home.AccountActions
 import java.util.WeakHashMap
 
 /**
- * The appearance of the app (Original, Geni Light, Geni Dark): night mode, palette overlay and live switching.
- * Original is the upstream AppTheme untouched, the Geni themes add a palette overlay on top of it.
+ * The appearance of the app (Light, Dark): night mode, palette overlay and live switching.
+ * Light and Dark each fix the palette and the night mode.
  */
 object GeniAppearance {
 
@@ -28,16 +29,21 @@ object GeniAppearance {
             override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) = apply(activity)
 
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+                AccountActions.created(activity)
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) apply(activity) // No "pre created" callback before Android 10
             }
 
-            override fun onActivityResumed(activity: Activity) = recreateIfStale(activity)
+            override fun onActivityResumed(activity: Activity) {
+                recreateIfStale(activity)
+                AccountActions.resumed(activity)
+            }
             override fun onActivityStarted(activity: Activity) {}
             override fun onActivityPaused(activity: Activity) {}
             override fun onActivityStopped(activity: Activity) {}
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
             override fun onActivityDestroyed(activity: Activity) {
                 applied.remove(activity)
+                AccountActions.destroyed(activity)
             }
         })
     }
@@ -45,11 +51,8 @@ object GeniAppearance {
     private fun apply(activity: Activity) {
         val mode = GeniSettings.appearance(activity)
         applied[activity] = mode
-        when (mode) {
-            AppearanceMode.GENI_LIGHT -> activity.theme.applyStyle(R.style.Geni_Palette_Light, true)
-            AppearanceMode.GENI_DARK -> activity.theme.applyStyle(R.style.Geni_Palette_Dark, true)
-            AppearanceMode.ORIGINAL -> {}
-        }
+        val dark = mode == AppearanceMode.GENI_DARK
+        activity.theme.applyStyle(if (dark) R.style.Geni_Palette_Dark else R.style.Geni_Palette_Light, true)
     }
 
     /** An activity left behind in the back stack while the user changed the appearance is rebuilt when it comes back. */
@@ -69,9 +72,9 @@ object GeniAppearance {
         activity.window.decorView.post { recreateIfStale(activity) }
     }
 
-    private fun label(context: Context, mode: AppearanceMode): String = context.getString(
+    /** The name of [mode] as the settings and the Account screen show it. */
+    fun label(context: Context, mode: AppearanceMode): String = context.getString(
         when (mode) {
-            AppearanceMode.ORIGINAL -> R.string.geni_appearance_original
             AppearanceMode.GENI_LIGHT -> R.string.geni_appearance_light
             AppearanceMode.GENI_DARK -> R.string.geni_appearance_dark
         }

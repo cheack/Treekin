@@ -79,7 +79,7 @@ object GeniPrefetch {
                 if (fresh && album != null) downloadAlbum(album, store, treeId, id)
                 fresh
             },
-            mayLoad = { !unmeteredOnly || !metered(context) }
+            mayLoad = { !unmeteredOnly || (!metered(context) && GeniSettings.dailyRefresh(context)) } // The background pass also stops when switched off
         )
         val loads = prefetcher.run(start, depth)
         Log.d(TAG, "Tree $treeId: $loads loads from $start, depth $depth, in ${System.currentTimeMillis() - began} ms" +
@@ -101,15 +101,17 @@ object GeniPrefetch {
 
     private fun metered(context: Context): Boolean {
         val manager = context.getSystemService(ConnectivityManager::class.java)
-        return manager?.activeNetwork == null || manager.isActiveNetworkMetered
+        // No network blocks it; a metered one only while the user keeps the background refresh to Wi-Fi
+        return manager?.activeNetwork == null || (manager.isActiveNetworkMetered && !GeniSettings.syncOnMobile(context))
     }
 
     /**
-     * Refreshes the radius of every Geni tree around its root, once a day and only on an unmetered network:
+     * Refreshes the radius of every Geni tree around its root, once a day, on an unmetered network unless the user allowed mobile data:
      * people loaded more than a day ago are loaded again, so changes made by others on Geni reach the cache.
      */
     fun dailyRefresh(context: Context) {
         val app = context.applicationContext
+        if (!GeniSettings.dailyRefresh(app)) return // Switched off on the Account screen
         scope.launch {
             try {
                 val metered = metered(app)
@@ -130,6 +132,7 @@ object GeniPrefetch {
                     Log.d(TAG, "Daily refresh of tree ${tree.treeId}")
                     queue(app, tree.treeId, DownloadKind.DAILY_REFRESH, tree.rootGeniId) { context, progress ->
                         try {
+                            if (!GeniSettings.dailyRefresh(context)) return@queue // Switched off while it waited in the queue
                             val info = Geni.store(context).tree(tree.treeId) ?: return@queue // The root may have moved meanwhile
                             if (run(context, info.treeId, info.rootGeniId, info.prefetchDepth, unmeteredOnly = true, progress = progress)) {
                                 prefs.edit().putLong(key, System.currentTimeMillis()).apply()

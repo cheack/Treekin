@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.lifecycleScope
@@ -78,13 +79,7 @@ object TreeMenu {
         }
         if (Global.settings.expert) {
             menu.add(R.string.export_gedcom).setOnMenuItemClickListener { exportGedcom(activity, treeId); true }
-            menu.add(R.string.make_backup).setOnMenuItemClickListener {
-                val busy = busy(activity)
-                activity.lifecycleScope.launch {
-                    if (saveFirst(treeId)) export(activity, treeId, FileType.ZIP_BACKUP, busy) else busy.dismiss()
-                }
-                true
-            }
+            menu.add(R.string.make_backup).setOnMenuItemClickListener { makeBackup(activity, treeId); true }
         }
         menu.add(GR.string.geni_delete_tree).setOnMenuItemClickListener {
             Util.confirmDelete(activity) {
@@ -100,7 +95,7 @@ object TreeMenu {
      * A dialog that cannot be dismissed, shown from the save before an export until the open tree is reloaded after it:
      * the tree cannot be edited in between, so no edit is missing from the saved file or replaced by the reload.
      */
-    private fun busy(activity: MainActivity): AlertDialog {
+    private fun busy(activity: AppCompatActivity): AlertDialog {
         val padding = (24 * activity.resources.displayMetrics.density).toInt()
         val bar = ProgressBar(activity).apply { setPadding(padding, padding, padding, padding) }
         return AlertDialog.Builder(activity).setView(bar).setCancelable(false).show()
@@ -114,8 +109,16 @@ object TreeMenu {
         return saved
     }
 
+    /** The ZIP backup of the tree with its media: saved first, then written where the user chooses. */
+    fun makeBackup(activity: AppCompatActivity, treeId: Int) {
+        val busy = busy(activity)
+        activity.lifecycleScope.launch {
+            if (saveFirst(treeId)) export(activity, treeId, FileType.ZIP_BACKUP, busy) else busy.dismiss()
+        }
+    }
+
     /** As the trees list does: GEDCOM only, or zipped with its media when there are media files to attach. */
-    private fun exportGedcom(activity: MainActivity, treeId: Int) {
+    fun exportGedcom(activity: AppCompatActivity, treeId: Int) {
         val exporter = Exporter(activity)
         val busy = busy(activity)
         activity.lifecycleScope.launch {
@@ -144,7 +147,7 @@ object TreeMenu {
      * Asks where to save the file, then writes it. The result launcher is registered on demand and dropped after one use,
      * since it outlives no screen: a result arriving after MainActivity was recreated is lost, as the user can export again.
      */
-    private fun export(activity: MainActivity, treeId: Int, type: FileType, busy: AlertDialog, opened: Exporter? = null) {
+    private fun export(activity: AppCompatActivity, treeId: Int, type: FileType, busy: AlertDialog, opened: Exporter? = null) {
         val exporter = opened ?: Exporter(activity)
         // A key of its own per export: no result left from an earlier one can arrive while registering
         var launcher: ActivityResultLauncher<Intent>? = null

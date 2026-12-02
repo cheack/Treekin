@@ -110,9 +110,8 @@
     <string name="geni_terms">Пользовательское соглашение</string>
     <string name="geni_terms_no_browser">Нет приложения, чтобы открыть пользовательское соглашение</string>
     <string name="geni_appearance">Оформление</string>
-    <string name="geni_appearance_original">Оригинальное</string>
-    <string name="geni_appearance_light">Geni, светлое</string>
-    <string name="geni_appearance_dark">Geni, тёмное</string>
+    <string name="geni_appearance_light">Светлое</string>
+    <string name="geni_appearance_dark">Тёмное</string>
     <string name="geni_menu_sync_backlog">Очередь синхронизации</string>
     <string name="geni_backlog_in_progress">Выполняется</string>
     <string name="geni_backlog_waiting">Ожидает</string>
@@ -463,4 +462,55 @@
     <string name="geni_login_benefit_offline">Дерево открывается без соединения</string>
     <string name="geni_login_benefit_glance">Дни рождения и изменения на виду</string>
     <string name="geni_login_geni_logo">Geni.com, открыть сайт Geni</string>
+
+    <!-- Экран «Аккаунт» -->
+    <string name="geni_account_title">Аккаунт</string>
+    <string name="geni_account_signed_in">Вход в Geni выполнен</string>
+    <string name="geni_account_signed_in_profiles">Вход в Geni выполнен · %1$s</string>
+    <plurals name="geni_account_profiles">
+        <item quantity="one">%d профиль на устройстве</item>
+        <item quantity="few">%d профиля на устройстве</item>
+        <item quantity="many">%d профилей на устройстве</item>
+        <item quantity="other">%d профиля на устройстве</item>
+    </plurals>
+    <string name="geni_account_sync">Синхронизация с Geni</string>
+    <string name="geni_account_sync_idle">Всё синхронизировано</string>
+    <string name="geni_account_sync_downloading">Загрузка</string>
+    <plurals name="geni_account_sync_waiting">
+        <item quantity="one">%d ожидает</item>
+        <item quantity="few">%d ожидают</item>
+        <item quantity="many">%d ожидают</item>
+        <item quantity="other">%d ожидают</item>
+    </plurals>
+    <plurals name="geni_account_sync_attention">
+        <item quantity="one">%d ждёт вашего решения</item>
+        <item quantity="few">%d ждут вашего решения</item>
+        <item quantity="many">%d ждут вашего решения</item>
+        <item quantity="other">%d ждут вашего решения</item>
+    </plurals>
+    <string name="geni_account_sync_badge">Ждут решения: %d</string>
+    <string name="geni_account_photos_note">Добавленные вами фото загружаются</string>
+    <string name="geni_account_refresh">Ежедневное обновление</string>
+    <string name="geni_account_refresh_note">По Wi-Fi, раз в день</string>
+    <string name="geni_account_reminders">Напоминания о днях рождения</string>
+    <string name="geni_account_reminders_permission">%1$s · Нажмите, чтобы разрешить будильники</string>
+    <string name="geni_account_reminders_permission_title">Разрешите будильники и напоминания</string>
+    <string name="geni_account_reminders_permission_message">Для напоминаний о днях рождения нужно системное разрешение на точные будильники.</string>
+    <string name="geni_account_reminders_permission_open">Открыть настройки</string>
+    <string name="geni_account_export">Экспорт и резервная копия</string>
+    <string name="geni_account_export_all">GEDCOM, ZIP-копия, дерево в PDF</string>
+    <string name="geni_account_export_pdf_only">Дерево в PDF</string>
+    <string name="geni_account_export_none">Откройте дерево, чтобы его экспортировать</string>
+    <string name="geni_account_export_gedcom">Экспорт GEDCOM</string>
+    <string name="geni_account_export_backup">Сделать резервную копию</string>
+    <string name="geni_account_export_pdf">Экспорт дерева в PDF</string>
+    <string name="geni_account_refresh_off">Выключено</string>
+    <string name="geni_account_network">Сеть для ежедневного обновления</string>
+    <string name="geni_account_network_wifi">Только Wi-Fi</string>
+    <string name="geni_account_network_any">Wi-Fi и мобильный интернет</string>
+    <string name="geni_account_refresh_note_any">В любой сети, раз в день</string>
+    <string name="geni_account_language">Язык</string>
+    <string name="geni_account_about">О приложении</string>
+    <string name="geni_account_no_tree">Сначала откройте или создайте дерево</string>
+    <string name="geni_account_main_bar">Главное</string>
 </resources>

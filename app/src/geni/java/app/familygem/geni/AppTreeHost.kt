@@ -128,4 +128,28 @@ object AppTreeHost : TreeHost {
     override fun refreshScreens() {
         Global.edited = true
     }
+
+    override fun showMain(activity: android.app.Activity, target: MainTarget) = app.familygem.geni.home.AccountActions.showMain(activity, target)
+
+    override fun setBirthdayReminders(activity: android.app.Activity, on: Boolean) = app.familygem.geni.home.AccountActions.setBirthdayReminders(activity, on)
+
+    override fun languageName(activity: android.app.Activity) = app.familygem.geni.home.AccountActions.languageName(activity)
+
+    override fun chooseLanguage(activity: android.app.Activity) = app.familygem.geni.home.AccountActions.chooseLanguage(activity)
+
+    override fun openAbout(activity: android.app.Activity) = app.familygem.geni.home.AccountActions.openAbout(activity)
+
+    override fun reminder(activity: android.app.Activity) = app.familygem.geni.home.AccountActions.reminder(activity)
+
+    override fun chooseReminderTime(activity: android.app.Activity, onChanged: () -> Unit) =
+        app.familygem.geni.home.AccountActions.chooseReminderTime(activity, onChanged)
+
+    override fun allowReminders(activity: android.app.Activity) = app.familygem.geni.home.AccountActions.allowReminders(activity)
+
+    override fun chooseAppearance(activity: android.app.Activity, mode: AppearanceMode) = GeniAppearance.choose(activity, mode)
+
+    override fun availableExports() = app.familygem.geni.home.AccountActions.availableExports()
+
+    override fun export(activity: androidx.appcompat.app.AppCompatActivity, export: TreeExport) =
+        app.familygem.geni.home.AccountActions.export(activity, export)
 }

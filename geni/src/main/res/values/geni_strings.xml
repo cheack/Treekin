@@ -142,9 +142,8 @@
     <string name="geni_terms">Terms of use</string>
     <string name="geni_terms_no_browser">No app found to open the terms of use</string>
     <string name="geni_appearance">Appearance</string>
-    <string name="geni_appearance_original">Original</string>
-    <string name="geni_appearance_light">Geni Light</string>
-    <string name="geni_appearance_dark">Geni Dark</string>
+    <string name="geni_appearance_light">Light</string>
+    <string name="geni_appearance_dark">Dark</string>
     <string name="geni_menu_sync_backlog">Sync backlog</string>
     <string name="geni_backlog_in_progress">In progress</string>
     <string name="geni_backlog_waiting">Waiting</string>
@@ -433,4 +432,49 @@
     <string name="geni_login_benefit_offline">Your tree opens without a connection</string>
     <string name="geni_login_benefit_glance">Birthdays and changes at a glance</string>
     <string name="geni_login_geni_logo">Geni.com, open the Geni website</string>
+
+    <!-- Account screen (signed in) -->
+    <string name="geni_account_title">Account</string>
+    <string name="geni_account_signed_in">Signed in with Geni</string>
+    <string name="geni_account_signed_in_profiles">Signed in with Geni · %1$s</string>
+    <plurals name="geni_account_profiles">
+        <item quantity="one">%d profile on this device</item>
+        <item quantity="other">%d profiles on this device</item>
+    </plurals>
+    <string name="geni_account_sync">Sync with Geni</string>
+    <string name="geni_account_sync_idle">Everything is up to date</string>
+    <string name="geni_account_sync_downloading">Downloading</string>
+    <plurals name="geni_account_sync_waiting">
+        <item quantity="one">%d waiting</item>
+        <item quantity="other">%d waiting</item>
+    </plurals>
+    <plurals name="geni_account_sync_attention">
+        <item quantity="one">%d needs your choice</item>
+        <item quantity="other">%d need your choice</item>
+    </plurals>
+    <string name="geni_account_sync_badge">%d need your choice</string>
+    <string name="geni_account_photos_note">Photos you add are uploaded</string>
+    <string name="geni_account_refresh">Daily refresh</string>
+    <string name="geni_account_refresh_note">On Wi-Fi, once a day</string>
+    <string name="geni_account_reminders">Birthday reminders</string>
+    <string name="geni_account_reminders_permission">%1$s · Tap to allow alarms</string>
+    <string name="geni_account_reminders_permission_title">Allow alarms and reminders</string>
+    <string name="geni_account_reminders_permission_message">Birthday reminders need the system permission for exact alarms.</string>
+    <string name="geni_account_reminders_permission_open">Open settings</string>
+    <string name="geni_account_export">Export and backup</string>
+    <string name="geni_account_export_all">GEDCOM, ZIP backup, tree as PDF</string>
+    <string name="geni_account_export_pdf_only">Tree as PDF</string>
+    <string name="geni_account_export_none">Open a tree to export it</string>
+    <string name="geni_account_export_gedcom">Export GEDCOM</string>
+    <string name="geni_account_export_backup">Make backup</string>
+    <string name="geni_account_export_pdf">Export the tree as PDF</string>
+    <string name="geni_account_refresh_off">Off</string>
+    <string name="geni_account_network">Network for daily refresh</string>
+    <string name="geni_account_network_wifi">Wi-Fi only</string>
+    <string name="geni_account_network_any">Wi-Fi and mobile data</string>
+    <string name="geni_account_refresh_note_any">On any network, once a day</string>
+    <string name="geni_account_language">Language</string>
+    <string name="geni_account_about">About</string>
+    <string name="geni_account_no_tree">Open or create a tree first</string>
+    <string name="geni_account_main_bar">Main</string>
 </resources>

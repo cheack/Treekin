@@ -282,6 +282,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
                     }
                 }
                 binding.diagramWheel.root.visibility = View.GONE
+                app.familygem.geni.home.AccountActions.diagramDrawn(this@DiagramFragment) // GENI-HOOK
             }
         } else { // Two or more persons in the diagram or PDF print
             // Gets the dimensions of each node converting from pixel to dip
@@ -346,6 +347,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
             (toPx(fulcrumView!!.metric.centerX()) * scale - moveLayout.width / 2 + padding).toInt(),
             (toPx(fulcrumView!!.metric.centerY()) * scale - moveLayout.height / 2 + padding).toInt()
         )
+        app.familygem.geni.home.AccountActions.diagramDrawn(this) // GENI-HOOK a PDF export asked for by the Account screen
     }
 
     /** Updates both diagram and main menu. */
@@ -880,7 +882,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
     }
 
     /** Exports the present diagram to a temporary PDF file and asks where to save it. */
-    private fun generatePdf() {
+    fun generatePdf() { // GENI-HOOK public: the Account screen asks for it
         binding.diagramWheel.root.visibility = View.VISIBLE
         // Stylizes diagram for print
         printing = true

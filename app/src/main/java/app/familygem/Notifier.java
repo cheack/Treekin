@@ -143,6 +143,8 @@ public class Notifier {
      * Generates an alarm from each birthday of the provided tree.
      */
     void createAlarms(Context context, Settings.Tree tree) {
+        // GENI-HOOK switched off on the Account screen: birthdays and the time stay current, no alarm is planned
+        if (!app.familygem.geni.GeniSettings.INSTANCE.birthdayReminders(context)) return;
         if (tree.birthdays == null) return;
         // Sorts birthdays by date
         Collections.sort(tree.birthdays, (birthday1, birthday2) -> {
