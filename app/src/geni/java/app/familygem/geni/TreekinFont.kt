@@ -2,8 +2,6 @@ package app.familygem.geni
 
 import android.content.Context
 import android.os.Build
-import androidx.compose.material3.Typography
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -20,7 +18,6 @@ object TreekinFont {
     private val weights = listOf(400, 500, 600, 650, 700, 750, 800)
 
     @Volatile private var composeFamily: FontFamily? = null
-    @Volatile private var composeTypography: Typography? = null
 
     /** The font for Compose text. */
     fun family(context: Context): FontFamily = composeFamily ?: synchronized(this) {
@@ -28,16 +25,5 @@ object TreekinFont {
         composeFamily ?: if (Build.VERSION.SDK_INT < 26) FontFamily.Default.also { composeFamily = it } else FontFamily(weights.map { weight ->
             Font(PATH, context.applicationContext.assets, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
         }).also { composeFamily = it }
-    }
-
-    /** The Material styles in Roboto Flex, for the components that take their text style from the theme (bar labels, menus, sheets). */
-    fun typography(context: Context): Typography = composeTypography ?: synchronized(this) {
-        composeTypography ?: Typography().let { d ->
-            val family = family(context)
-            fun TextStyle.flex() = copy(fontFamily = family)
-            Typography(d.displayLarge.flex(), d.displayMedium.flex(), d.displaySmall.flex(), d.headlineLarge.flex(), d.headlineMedium.flex(),
-                d.headlineSmall.flex(), d.titleLarge.flex(), d.titleMedium.flex(), d.titleSmall.flex(), d.bodyLarge.flex(), d.bodyMedium.flex(),
-                d.bodySmall.flex(), d.labelLarge.flex(), d.labelMedium.flex(), d.labelSmall.flex())
-        }.also { composeTypography = it }
     }
 }
