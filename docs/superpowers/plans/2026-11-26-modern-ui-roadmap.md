@@ -72,6 +72,10 @@ Replaces `ProfileActivity` for people of the tree.
 
 ### 4. Edit profile
 
+**Done 2026-12-02** (committed directly, no PR): `EditProfileHost` puts the Compose form in `PersonEditorActivity` for a Geni tree, and
+`EventEditorHost` the event editor over `EventActivity` for synced facts; the rules moved into `ProfileDraft`/`EventDraft`/`DateDraft`.
+See [edit-profile-parity/README.md](edit-profile-parity/README.md).
+
 Replaces `PersonEditorActivity` and the event screen for synced facts.
 
 - Sections from the mockup (Names, Life events, About, Privacy), editing in place or in sheets; date entry reuses upstream's date parser and a new picker UI.
