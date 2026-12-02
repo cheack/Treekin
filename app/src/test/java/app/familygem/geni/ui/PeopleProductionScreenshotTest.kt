@@ -4,7 +4,10 @@ import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.onRoot
 import androidx.core.graphics.Insets
 import app.familygem.Global
@@ -98,6 +101,9 @@ class PeopleProductionScreenshotTest {
             }
         }
         check(shown) { "The people did not appear" }
+        // At 200% only the first rows fit: the list scrolls to the mixed-script row so it, the Arabic place and the long name are in the image
+        // (a direct action: performScrollToNode waits for an idle that never comes on the paused clock). Items: title, search, chips, then I1..I7
+        if (look == Look.LARGE_TEXT) rule.onNode(hasScrollToIndexAction()).performSemanticsAction(SemanticsActions.ScrollToIndex) { it(3 + 4) }
         repeat(5) { rule.mainClock.advanceTimeByFrame() }
         rule.onRoot().captureRoboImage("$SCREENSHOT_DIR/people_screen_${look.name.lowercase()}.png")
     }
