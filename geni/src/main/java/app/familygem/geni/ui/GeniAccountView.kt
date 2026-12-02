@@ -28,16 +28,16 @@ import app.familygem.geni.R
 import app.familygem.geni.Reminder
 import app.familygem.geni.backlog.BacklogSummary
 
-/** The colors of the Account artboard, light and dark (the same base sets as Home and the sync backlog). */
+/** The colors of the Account artboard: the Treekin palette, light and dark. */
 internal class AccountColors(
     val background: Int, val text: Int, val variant: Int, val primary: Int, val onPrimary: Int, val container: Int, val card: Int,
     val accent: Int, val error: Int, val onError: Int, val outline: Int, val navigation: Int
 ) {
     companion object {
-        val LIGHT = AccountColors(0xFFF6F8F3.toInt(), 0xFF191D19.toInt(), 0xFF414941.toInt(), 0xFF2E6A3F.toInt(), Color.WHITE, 0xFFE8EEE4.toInt(), Color.WHITE,
-            0xFFB7F0C0.toInt(), 0xFFBA1A1A.toInt(), Color.WHITE, 0xFF727970.toInt(), 0xFFE8EEE4.toInt())
-        val DARK = AccountColors(0xFF101410.toInt(), 0xFFE1E4DD.toInt(), 0xFFC1C9BE.toInt(), 0xFF9CDDAA.toInt(), 0xFF003919.toInt(), 0xFF232B25.toInt(), 0xFF1A211C.toInt(),
-            0xFF14522C.toInt(), 0xFFFFB4AB.toInt(), 0xFF690005.toInt(), 0xFF8B998C.toInt(), 0xFF1D211D.toInt())
+        private fun of(p: TreekinPalette) = AccountColors(p.background, p.onBackground, p.onSurfaceVariant, p.primary, p.onPrimary, p.container, p.surface,
+            p.primaryContainer, p.error, p.onError, p.outlineStrong, p.navigation)
+        val LIGHT = of(TreekinPalette.LIGHT)
+        val DARK = of(TreekinPalette.DARK)
     }
 }
 

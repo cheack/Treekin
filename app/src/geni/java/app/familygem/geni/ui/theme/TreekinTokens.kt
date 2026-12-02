@@ -7,6 +7,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.familygem.geni.ui.TreekinPalette
 
 /**
  * The colors of the Treekin design, light or dark. Values are measured from the design artboards and match the shipped screens;
@@ -59,23 +60,17 @@ class TreekinColors(
             portraitText = scheme.onSurface, isDark = dark
         )
 
-        val light = TreekinColors(
-            background = Color(0xFFF6F8F3), onBackground = Color(0xFF191D19), surface = Color.White, onSurfaceVariant = Color(0xFF414941),
-            container = Color(0xFFE8EEE4), primary = Color(0xFF2E6A3F), onPrimary = Color.White,
-            primaryContainer = Color(0xFFB7F0C0), onPrimaryContainer = Color(0xFF002110),
-            warningContainer = Color(0xFFFFDDB0), onWarningContainer = Color(0xFF2A1800),
-            error = Color(0xFFBA1A1A), onError = Color.White, errorContainer = Color(0xFFFFDAD6), onErrorContainer = Color(0xFF410002),
-            outline = Color(0xFFC9D2C6), outlineStrong = Color(0xFF727970), navigation = Color(0xFFE8EEE4),
-            portraits = listOf(Color(0xFFDCE5F5), Color(0xFFC9D8BE), Color(0xFFFFDDB0), Color(0xFFB7F0C0)), portraitText = Color(0xFF191D19), isDark = false
-        )
-        val dark = TreekinColors(
-            background = Color(0xFF101410), onBackground = Color(0xFFE1E4DD), surface = Color(0xFF1A211C), onSurfaceVariant = Color(0xFFC1C9BE),
-            container = Color(0xFF232B25), primary = Color(0xFF9CDDAA), onPrimary = Color(0xFF00391B),
-            primaryContainer = Color(0xFF14522C), onPrimaryContainer = Color(0xFFB7F0C0),
-            warningContainer = Color(0xFF5A3A00), onWarningContainer = Color(0xFFFFDDB0),
-            error = Color(0xFFFFB4AB), onError = Color(0xFF690005), errorContainer = Color(0xFF5C2B2E), onErrorContainer = Color(0xFFFFDAD6),
-            outline = Color(0xFF3B443C), outlineStrong = Color(0xFF8B998C), navigation = Color(0xFF1D211D),
-            portraits = listOf(Color(0xFF26364D), Color(0xFF2F3B31), Color(0xFF5A3A00), Color(0xFF14522C)), portraitText = Color(0xFFE1E4DD), isDark = true
+        val light = of(TreekinPalette.LIGHT, false)
+        val dark = of(TreekinPalette.DARK, true)
+
+        private fun of(p: TreekinPalette, dark: Boolean) = TreekinColors(
+            background = Color(p.background), onBackground = Color(p.onBackground), surface = Color(p.surface),
+            onSurfaceVariant = Color(p.onSurfaceVariant), container = Color(p.container), primary = Color(p.primary), onPrimary = Color(p.onPrimary),
+            primaryContainer = Color(p.primaryContainer), onPrimaryContainer = Color(p.onPrimaryContainer),
+            warningContainer = Color(p.warningContainer), onWarningContainer = Color(p.onWarningContainer),
+            error = Color(p.error), onError = Color(p.onError), errorContainer = Color(p.errorContainer), onErrorContainer = Color(p.onErrorContainer),
+            outline = Color(p.outline), outlineStrong = Color(p.outlineStrong), navigation = Color(p.navigation),
+            portraits = p.portraits.map { Color(it) }, portraitText = Color(p.portraitText), isDark = dark
         )
     }
 }
