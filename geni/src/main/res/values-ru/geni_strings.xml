@@ -592,4 +592,5 @@
     <string name="geni_edit_event_errors">В этом событии есть значения, которые Geni не может сохранить</string>
     <string name="geni_edit_close">Закрыть без сохранения</string>
     <string name="geni_edit_back">Назад без применения</string>
+    <string name="geni_edit_person_gone">Этого человека больше нет в дереве: изменения не сохранены.</string>
 </resources>

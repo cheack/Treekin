@@ -556,4 +556,5 @@
     <string name="geni_edit_event_errors">This event has values Geni cannot store</string>
     <string name="geni_edit_close">Close without saving</string>
     <string name="geni_edit_back">Back without applying</string>
+    <string name="geni_edit_person_gone">This person is no longer in the tree: the changes were not saved.</string>
 </resources>

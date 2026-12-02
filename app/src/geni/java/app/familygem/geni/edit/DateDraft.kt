@@ -13,6 +13,12 @@ data class DatePoint(val day: String = "", val month: Int = 0, val year: String 
 
     val isEmpty: Boolean get() = day.isBlank() && month == 0 && year.isBlank()
 
+    /**
+     * The fields make a date Geni can read: a year, and a day only with its month. Checked on the fields themselves, because their
+     * GEDCOM text alone can mislead: a day typed without month and year writes "12", which reads as the year 12.
+     */
+    val isComplete: Boolean get() = year.isNotBlank() && (day.isBlank() || (month != 0 && day.trim().toIntOrNull() in 1..31))
+
     /** GEDCOM text of this point: "ABT 12 MAR 1960"; empty when no part is given. */
     fun gedcom(): String {
         if (isEmpty) return ""
@@ -72,7 +78,14 @@ data class DateDraft(
     val isEmpty: Boolean get() = gedcom().isEmpty()
 
     /** True when the date can be written to Geni: empty, or a date [GeniParams.parseDate] reads. */
-    val isSupported: Boolean get() = gedcom().let { it.isEmpty() || GeniParams.parseDate(it) != null }
+    val isSupported: Boolean get() {
+        val text = gedcom()
+        if (text.isEmpty()) return true
+        if (mode == DateMode.TEXT) return GeniParams.parseDate(text) != null
+        // Every end the mode uses must be complete (a range needs both)
+        val ends = if (mode == DateMode.BETWEEN || mode == DateMode.FROM_TO) listOf(start, end) else listOf(start)
+        return ends.all { it.isComplete } && GeniParams.parseDate(text) != null
+    }
 
     /** The same date in another [mode]: the points stay (the end only for a range), a text date starts empty. */
     fun withMode(mode: DateMode): DateDraft = if (this.mode == DateMode.TEXT) DateDraft(mode) else copy(mode = mode)

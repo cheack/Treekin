@@ -101,13 +101,15 @@ object EditProfileHost {
 
         /** Upstream's surname for a new relative: a sibling's, or a child's father's. */
         private fun proposedSurname(gedcom: org.folg.gedcom.model.Gedcom): String? {
-            val pivot = gedcom.getPerson(personId) ?: return null
+            // A child added from a family card comes with the family alone, without a pivot person
+            if (relation == Relation.CHILD && fromFamily) {
+                val family: Family? = gedcom.getFamily(familyId)
+                return family?.getHusbands(gedcom)?.firstOrNull()?.let { U.surname(it) } ?: family?.getChildren(gedcom)?.firstOrNull()?.let { U.surname(it) }
+            }
+            val pivot = personId?.let { gedcom.getPerson(it) } ?: return null
             return when (relation) {
                 Relation.SIBLING -> U.surname(pivot)
-                Relation.CHILD -> if (fromFamily) {
-                    val family: Family? = gedcom.getFamily(familyId)
-                    family?.getHusbands(gedcom)?.firstOrNull()?.let { U.surname(it) } ?: family?.getChildren(gedcom)?.firstOrNull()?.let { U.surname(it) }
-                } else if (Gender.isMale(pivot)) U.surname(pivot)
+                Relation.CHILD -> if (Gender.isMale(pivot)) U.surname(pivot)
                 else familyId?.let { gedcom.getFamily(it) }?.getHusbands(gedcom)?.firstOrNull()?.let { U.surname(it) }
                 else -> null
             }
@@ -164,10 +166,15 @@ object EditProfileHost {
         /** Writes the draft and saves the tree; false when the form must stay open (the email of a new relative could not be kept). */
         private fun commit(draft: ProfileDraft): Boolean {
             val gedcom = Global.gc
-            val person = existing()
-            if (person != null) {
+            if (!creating) {
+                // The person may have gone since the form opened (deleted, or merged by a refresh): never save the draft as someone new
+                val person = existing() ?: run {
+                    Toast.makeText(activity, R.string.geni_edit_person_gone, Toast.LENGTH_LONG).show()
+                    activity.finish()
+                    return false
+                }
                 val lookup = GeniLocations.lookup(activity, person.id)
-                draft.applyTo(person, lookup.snapshot?.let { ProfileFields.ofSnapshot(it) })
+                draft.applyTo(person, lookup.snapshot?.let { ProfileFields.ofSnapshot(it) }, lookup.unavailable)
                 Global.indi = person.id // To show the person then in the diagram
                 TreeUtil.save(true, person, null)
                 return true

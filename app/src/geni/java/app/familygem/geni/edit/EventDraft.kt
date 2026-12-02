@@ -46,6 +46,19 @@ data class EventDraft(
     val causeChanged: Boolean get() = cause.trim() != initialCause.trim()
     val changed: Boolean get() = dateChanged || changedParts.isNotEmpty() || valueChanged || causeChanged || note.isNotBlank()
 
+    /**
+     * This draft's pending edits over [fresh], the draft of the fact as it is now: untouched fields take the fact's values (changed in
+     * the detail screen, or by a sync), changed ones keep the user's, and the starting values become the fact's.
+     */
+    fun rebasedOn(fresh: EventDraft): EventDraft = fresh.copy(
+        date = if (dateChanged) date else fresh.date,
+        place = fresh.place + changedParts.associateWith { part(it) },
+        value = if (valueChanged) value else fresh.value,
+        cause = if (causeChanged) cause else fresh.cause,
+        note = note,
+        showAddress = showAddress || fresh.showAddress
+    )
+
     /** The location the form shows, normalized. */
     val location: LocationParts get() = LocationParts.of(place)
 

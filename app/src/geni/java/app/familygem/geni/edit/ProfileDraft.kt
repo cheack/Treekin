@@ -51,7 +51,7 @@ sealed class ProfileError {
  * ([initial], the `initial*` values of the events and languages) and what the user changed. Nothing reaches the person before
  * [applyTo]; only the fields the user changed are written, over the person as it is then. Kept across recreation as JSON.
  *
- * The rules are the ones the View form had (`PersonEditorActivity` with `GeniProfileEditor`): names stored in pieces or surname first
+ * The rules are the ones the View form had (the former `GeniProfileEditor`): names stored in pieces or surname first
  * come back that way, a birth name listed first is not the main name, an untouched legacy date or place stays as written, an empty
  * display name or title is an explicit clear, privacy is written when touched or changed, and languages merge field by field.
  */
@@ -135,10 +135,11 @@ data class ProfileDraft(
     val email: String? get() = if (newRelative) this[ProfileKey.EMAIL].trim().ifEmpty { null } else null
 
     /**
-     * Writes the changed fields to [person] (a new person too). [baseline] is Geni's last version of the person.
+     * Writes the changed fields to [person] (a new person too). [baseline] is Geni's last version of the person and [unavailable] whether
+     * it is linked but that version cannot be read, both as they are at save time.
      * The new person's identity for the Geni add, its ID, family links and lineage are the caller's.
      */
-    fun applyTo(person: Person, baseline: ProfileFields?) {
+    fun applyTo(person: Person, baseline: ProfileFields?, unavailable: Boolean = this.unavailable) {
         if (newRelative && GeniMapper.getTag(person, GeniMapper.ADD_IDENTITY_TAG) == null)
             GeniMapper.setTag(person, GeniMapper.ADD_IDENTITY_TAG, java.util.UUID.randomUUID().toString())
         val first = clean(ProfileKey.FIRST)
@@ -151,7 +152,7 @@ data class ProfileDraft(
             else person.addEventFact(EventFact().apply { tag = "SEX"; value = sex })
             FamilyUtil.updateSpouseRoles(person)
         }
-        applyEvents(person, baseline)
+        applyEvents(person, baseline, unavailable)
         // Parts are stored for a new person and when edited: an untouched record from before keeps inheriting Geni's
         if (isNew || changed(ProfileKey.FIRST) || changed(ProfileKey.MIDDLE)) GeniMapper.setGivenNameParts(person, GivenNameParts(first, middle))
         // An empty override is kept as an empty tag: it tells Geni to remove the display name
@@ -199,17 +200,21 @@ data class ProfileDraft(
         }
     }
 
-    private fun applyEvents(person: Person, baseline: ProfileFields?) {
+    /** [unavailable] is the state at save time: a version that became unreadable since the form opened must not be written over. */
+    private fun applyEvents(person: Person, baseline: ProfileFields?, unavailable: Boolean) {
         for (tag in EVENT_TAGS) {
             val draft = events[tag] ?: continue
             val fact = first(person, tag)
             if (tag == DEATH) {
+                // Only what the user changed: a death that Geni's sync added or removed while the form was open stays as sync left it
+                val switched = dead != initialDead
                 if (!dead) {
-                    if (fact != null) person.eventsFacts.remove(fact)
+                    if (switched && fact != null) person.eventsFacts.remove(fact)
                     continue
                 }
-                if (fact == null) person.addEventFact((draft.newFact() ?: EventFact().apply { this.tag = DEATH }).also { it.cleanUpFields() })
-                else {
+                if (fact == null) {
+                    if (switched || draft.changed) person.addEventFact((draft.newFact() ?: EventFact().apply { this.tag = DEATH }).also { it.cleanUpFields() })
+                } else if (draft.changed) {
                     draft.applyTo(fact, baseline?.event(tag), unavailable)
                     fact.cleanUpFields() // As upstream: "Y" only on a death fact with nothing else
                 }

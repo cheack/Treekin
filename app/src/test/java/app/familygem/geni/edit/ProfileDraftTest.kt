@@ -192,4 +192,62 @@ class ProfileDraftTest {
         assertEquals("Simpson", pieces.names.single().surname)
         assertNull(pieces.names.single().value)
     }
+
+    @Test
+    fun aDeathThatSyncAddedDuringTheDraftStays() {
+        val person = Person().apply { id = "I5"; addName(Name().apply { value = "Ivan /Test/" }) }
+        val draft = ProfileDraft.of(person, noVersion).with(ProfileKey.OCCUPATION, "Miner")
+        val death = fact("DEAT", date = "1990").apply { addNote(org.folg.gedcom.model.Note().apply { value = "Obituary" }) }
+        person.addEventFact(death) // Geni's sync, while the form is open
+        draft.applyTo(person, null)
+        assertSame(death, person.eventsFacts.single { it.tag == "DEAT" })
+        assertEquals("1990", death.date)
+    }
+
+    @Test
+    fun aDeathThatSyncRemovedDuringTheDraftIsNotRecreated() {
+        val person = anna()
+        val draft = ProfileDraft.of(person, noVersion).with(ProfileKey.OCCUPATION, "Teacher")
+        person.eventsFacts.removeAll { it.tag == "DEAT" } // Geni's sync, while the form is open
+        draft.applyTo(person, null)
+        assertTrue(person.eventsFacts.none { it.tag == "DEAT" })
+    }
+
+    @Test
+    fun theUnreadableVersionAtSaveTimeKeepsTheLegacyPlace() {
+        val person = Person().apply {
+            id = "I6"
+            addName(Name().apply { value = "Ivan /Test/" })
+            addEventFact(fact("BAPM", date = "1939", place = "Tula"))
+        }
+        // Readable when the form opened, unreadable when it saves: only the place text may change
+        val draft = ProfileDraft.of(person, noVersion).let { d ->
+            d.withEvent(d.event("BAPM").let { it.copy(place = it.place + (LocationParts.PLACE_NAME to "Tula, Russia")) })
+        }
+        draft.applyTo(person, null, unavailable = true)
+        val baptism = person.eventsFacts.single { it.tag == "BAPM" }
+        assertEquals("Tula, Russia", baptism.place)
+        assertNull(GeniMapper.getLocation(baptism))
+    }
+
+    @Test
+    fun theErrorsOfASaveAreNotNeededToRestoreTheDraft() {
+        val draft = ProfileDraft.of(anna(), noVersion).with(ProfileKey.FIRST, "Anne")
+        val state = EditState(draft, errors = listOf(ProfileError.Email, ProfileError.Date("BIRT")))
+        val json = Gson().toJson(state.copy(errors = emptyList())) // What the view model keeps
+        assertEquals(draft, Gson().fromJson(json, EditState::class.java).draft)
+    }
+
+    @Test
+    fun pendingEventEditsSurviveARefreshFromTheFact() {
+        val fact = fact("BAPM", date = "1939", place = "Tula")
+        val pending = EventDraft.of("BAPM", fact, null).let { it.copy(place = it.place + ("country" to "Russia"), note = "From the register") }
+        fact.date = "1940" // Changed in the detail screen meanwhile
+        val rebased = pending.rebasedOn(EventDraft.of("BAPM", fact, null))
+        assertEquals("1940", rebased.date.gedcom())
+        assertEquals("Russia", rebased.part("country"))
+        assertEquals("From the register", rebased.note)
+        assertEquals(listOf("country"), rebased.changedParts)
+        assertFalse(rebased.dateChanged)
+    }
 }

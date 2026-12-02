@@ -59,4 +59,16 @@ class DateDraftTest {
         assertFalse(DateDraft(DateMode.EXACT, DatePoint(day = "12", year = "1960")).isSupported)
         assertTrue(DateDraft(DateMode.EXACT, DatePoint(day = "12", month = 3, year = "1960")).isSupported)
     }
+
+    @Test
+    fun aLoneDayOrMonthIsNotAYear() {
+        // "12" alone would read as the year 12
+        assertFalse(DateDraft(DateMode.EXACT, DatePoint(day = "12")).isSupported)
+        assertFalse(DateDraft(DateMode.EXACT, DatePoint(month = 3)).isSupported)
+        assertFalse(DateDraft(DateMode.BEFORE, DatePoint(day = "12")).isSupported)
+        assertFalse(DateDraft(DateMode.BETWEEN, DatePoint(year = "1937"), DatePoint(day = "3")).isSupported)
+        assertFalse(DateDraft(DateMode.EXACT, DatePoint(day = "40", month = 3, year = "1960")).isSupported)
+        assertTrue(DateDraft(DateMode.EXACT, DatePoint(month = 3, year = "1960")).isSupported)
+        assertTrue(DateDraft(DateMode.EXACT, DatePoint(year = "12")).isSupported) // A year typed as such stays possible
+    }
 }

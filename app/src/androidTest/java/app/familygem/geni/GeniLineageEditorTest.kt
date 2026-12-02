@@ -183,4 +183,19 @@ class GeniLineageEditorTest {
             scenario.onActivity { assertFalse(GeniGlue.blockLineage(it, person)) }
         }
     }
+
+    @Test
+    fun aChildFromAFamilyCardGetsTheFathersSurname() {
+        val family = org.folg.gedcom.model.Family().apply {
+            id = "F1"
+            addHusband(org.folg.gedcom.model.SpouseRef().apply { ref = "I1" })
+        }
+        Global.gc.addFamily(family)
+        Global.gc.createIndexes()
+        // The family card gives the family alone, no person
+        ActivityScenario.launch<PersonEditorActivity>(android.content.Intent(context, PersonEditorActivity::class.java)
+            .putExtra(Extra.RELATION, Relation.CHILD).putExtra(Extra.FAMILY_ID, "F1").putExtra(Extra.FROM_FAMILY, true)).use {
+            assertEquals("Test", form.text("field:last"))
+        }
+    }
 }
