@@ -21,7 +21,7 @@ Decisions:
 - Switches and the appearance selector animate over 150 ms (instant when system animations are off). Rows highlight edge to edge across the card.
 
 Intentional differences:
-- Font: Roboto (system) instead of Roboto Flex; wrapping matches.
+- Font: Roboto Flex, bundled as a variable font (opsz stays at its default 14, the browser would set it to the text size).
 - Status bar and the system navigation bar are real: the content starts below the status bar, and the bar's color extends under the navigation bar.
 - Real data: account name, profile count (83 here, 120 in the artboard), sync text, switch value.
 - Line heights use font metrics without extra font padding; text grows with large text and the legal links wrap to a second line.

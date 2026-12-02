@@ -148,7 +148,7 @@ internal fun PeopleTheme(content: @Composable () -> Unit) {
         surfaceContainerHigh = c.card)
     else lightColorScheme(primary = c.primary, secondaryContainer = c.accent, surface = c.background, onSurface = c.onBackground, surfaceContainerHigh = c.card)
     // The design uses plain letter spacing and a 1.2 line height, not the Material body defaults
-    MaterialTheme(colorScheme = scheme) { ProvideTextStyle(TextStyle(letterSpacing = 0.sp, lineHeight = 1.2.em)) { content() } }
+    MaterialTheme(colorScheme = scheme, typography = app.familygem.geni.TreekinFont.typography(androidx.compose.ui.platform.LocalContext.current)) { ProvideTextStyle(TextStyle(fontFamily = app.familygem.geni.TreekinFont.family(androidx.compose.ui.platform.LocalContext.current), letterSpacing = 0.sp, lineHeight = 1.2.em)) { content() } }
 }
 
 /**

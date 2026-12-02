@@ -500,8 +500,7 @@ internal class GeniAccountView(private val activity: AppCompatActivity, private 
     }
 
     private fun weight(view: TextView, weight: Int) {
-        view.typeface = if (Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, weight, false)
-        else if (weight >= 600) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        view.typeface = app.familygem.geni.TreekinTypeface.typeface(view.context, weight)
     }
 
     private fun shape(color: Int, radius: Int) = GradientDrawable().apply {

@@ -28,5 +28,5 @@
 - **Live data:** the artboard's summary has two subtitle lines because it is offline; the capture is online, so it shows the counts instead. The conflict card says what the queue knows (changed on Geni meanwhile), not which field changed. Names come from the jobs, not the mockup.
 - **Accessibility:** the Back button is 48 dp (artboard 44 dp) and its icon stays where the artboard puts it; rows grow with larger text instead of keeping a fixed height.
 - **Android insets:** the status bar and the system navigation bar sit above and below the artboard's area.
-- **Typeface:** the artboard uses Roboto Flex; Android draws the system Roboto at weights 600 to 750.
+- **Typeface:** Roboto Flex, bundled (2026-12-02); the optical size axis stays at its default.
 - **Deferred:** **Done today** (needs a completion history, a separate enhancement).

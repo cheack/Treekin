@@ -102,6 +102,7 @@ class GeniSyncBacklogActivity : AppCompatActivity() {
         }
         c = if (night) dark else light
         setContentView(R.layout.geni_activity_sync_backlog)
+        app.familygem.geni.TreekinTypeface.applyTo(findViewById(android.R.id.content))
         findViewById<View>(R.id.geni_backlog_root).setBackgroundColor(c.background)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = !night
@@ -252,8 +253,7 @@ class GeniSyncBacklogActivity : AppCompatActivity() {
         RippleDrawable(ColorStateList.valueOf((c.text and 0xFFFFFF) or 0x1F000000), null, shape(Color.BLACK, radius, oval))
 
     private fun TextView.weight(weight: Int) {
-        typeface = if (Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, weight, false)
-        else if (weight >= 600) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        typeface = app.familygem.geni.TreekinTypeface.typeface(context, weight)
     }
 
     private fun TextView.accessibilityHeading() {

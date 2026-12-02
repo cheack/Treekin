@@ -61,7 +61,7 @@ Home is already fork code: port it to Compose and the new design first. It's the
 
 ### 3. Profile card
 
-**Done 2026-12-02** (committed directly, no PR): a Compose card hosted by `ProfileActivity` instead of a new route, see [profile-parity/README.md](profile-parity/README.md). Open: bundle Roboto Flex for all Compose screens, RTL and landscape checks.
+**Done 2026-12-02** (committed directly, no PR): a Compose card hosted by `ProfileActivity` instead of a new route, see [profile-parity/README.md](profile-parity/README.md). Open: RTL and landscape checks.
 
 Replaces `ProfileActivity` for people of the tree.
 

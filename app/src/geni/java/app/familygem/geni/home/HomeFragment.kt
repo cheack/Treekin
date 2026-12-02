@@ -277,7 +277,7 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
             surface = colors.background, onSurface = colors.onBackground)
         else lightColorScheme(primary = colors.primary, secondaryContainer = colors.accent, surface = colors.background, onSurface = colors.onBackground)
         // The design uses plain letter spacing and a 1.2 line height, not the Material body defaults
-        MaterialTheme(colorScheme = scheme) { ProvideTextStyle(TextStyle(letterSpacing = 0.sp, lineHeight = 1.2.em)) { content() } }
+        MaterialTheme(colorScheme = scheme, typography = app.familygem.geni.TreekinFont.typography(androidx.compose.ui.platform.LocalContext.current)) { ProvideTextStyle(TextStyle(fontFamily = app.familygem.geni.TreekinFont.family(androidx.compose.ui.platform.LocalContext.current), letterSpacing = 0.sp, lineHeight = 1.2.em)) { content() } }
     }
 
     private val colors @Composable get() = if (isSystemInDarkTheme()) darkColors else lightColors

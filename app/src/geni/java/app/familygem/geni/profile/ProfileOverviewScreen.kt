@@ -113,7 +113,7 @@ internal fun ProfileTheme(content: @Composable () -> Unit) {
     val c = if (isSystemInDarkTheme()) ProfileColors.dark else ProfileColors.light
     val scheme = if (isSystemInDarkTheme()) darkColorScheme(primary = c.primary, surface = c.background, onSurface = c.onBackground)
     else lightColorScheme(primary = c.primary, surface = c.background, onSurface = c.onBackground)
-    MaterialTheme(colorScheme = scheme) { ProvideTextStyle(TextStyle(letterSpacing = 0.sp, lineHeight = 1.2.em, color = c.onBackground)) { content() } }
+    MaterialTheme(colorScheme = scheme, typography = app.familygem.geni.TreekinFont.typography(androidx.compose.ui.platform.LocalContext.current)) { ProvideTextStyle(TextStyle(fontFamily = app.familygem.geni.TreekinFont.family(androidx.compose.ui.platform.LocalContext.current), letterSpacing = 0.sp, lineHeight = 1.2.em, color = c.onBackground)) { content() } }
 }
 
 private val Section = 18.dp

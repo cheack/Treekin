@@ -102,6 +102,7 @@ class GeniLoginActivity : AppCompatActivity() {
         }
         c = if (night) dark else light
         setContentView(R.layout.geni_activity_login)
+        app.familygem.geni.TreekinTypeface.applyTo(findViewById(android.R.id.content))
         root = findViewById(R.id.geni_login_root)
         signedOutScroll = findViewById(R.id.geni_login_scroll)
         stateArea = findViewById(R.id.geni_state_area)
@@ -541,8 +542,7 @@ class GeniLoginActivity : AppCompatActivity() {
         RippleDrawable(ColorStateList.valueOf((c.text and 0xFFFFFF) or 0x1F000000), base, shape(Color.BLACK, radius))
 
     private fun TextView.weight(weight: Int) {
-        typeface = if (Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, weight, false)
-        else if (weight >= 600) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        typeface = app.familygem.geni.TreekinTypeface.typeface(context, weight)
     }
 
     private fun Button.filled() {
