@@ -362,8 +362,10 @@ private fun PersonRow(c: TreekinColors, entry: PersonEntry, order: PeopleOrder?,
                 }
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(name, color = c.onBackground, fontSize = 16.sp, fontWeight = FontWeight(650), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (details.isNotEmpty()) Text(details, color = c.onSurfaceVariant, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // Two lines keep the rows even at normal size; large text needs every line it takes, or most names end in "…"
+                val lines = if (stacked) Int.MAX_VALUE else 2
+                Text(name, color = c.onBackground, fontSize = 16.sp, fontWeight = FontWeight(650), maxLines = lines, overflow = TextOverflow.Ellipsis)
+                if (details.isNotEmpty()) Text(details, color = c.onSurfaceVariant, fontSize = 14.sp, maxLines = lines, overflow = TextOverflow.Ellipsis)
                 if (stacked && (sortValue != null || sync != null)) Box(modifier = Modifier.padding(top = 4.dp)) { marks() }
             }
             if (!stacked) marks()

@@ -23,7 +23,8 @@ import app.familygem.geni.ui.theme.TreekinTheme
 
 /**
  * A person in a list: portrait, name (up to two lines), secondary [details] and optional [sync] state and [trailing] note.
- * The whole row is the tap target (at least 48 dp, the design makes it 72 dp). With large text the marks move under the name.
+ * The whole row is the tap target (at least 48 dp, the design makes it 72 dp). With large text the marks move under the name
+ * and the name and details take as many lines as they need.
  * [onClick] null makes the row read-only: no tap, no click semantics. Loading the portrait photo is the job of [photo].
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -59,8 +60,10 @@ fun PersonRow(
     ) {
         Portrait(name, seed, 48.dp, photo = photo)
         Column(modifier = Modifier.weight(1f)) {
-            Text(name, color = if (enabled) c.onBackground else c.onSurfaceVariant, style = t.bodyStrong, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (!details.isNullOrEmpty()) Text(details, color = c.onSurfaceVariant, style = t.supporting, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Two lines keep the rows even at normal size; large text needs every line it takes, or most names end in "…"
+            val lines = if (stacked) Int.MAX_VALUE else 2
+            Text(name, color = if (enabled) c.onBackground else c.onSurfaceVariant, style = t.bodyStrong, maxLines = lines, overflow = TextOverflow.Ellipsis)
+            if (!details.isNullOrEmpty()) Text(details, color = c.onSurfaceVariant, style = t.supporting, maxLines = lines, overflow = TextOverflow.Ellipsis)
             if (stacked && (trailing != null || sync != null)) Column(modifier = Modifier.padding(top = 4.dp)) { marks() }
         }
         if (!stacked) marks()

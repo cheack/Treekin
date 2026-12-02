@@ -20,6 +20,7 @@ import app.familygem.geni.ui.components.EmptyState
 import app.familygem.geni.ui.components.FactDivider
 import app.familygem.geni.ui.components.FactRow
 import app.familygem.geni.ui.components.PersonCard
+import app.familygem.geni.ui.components.PersonCardRow
 import app.familygem.geni.ui.components.PersonRow
 import app.familygem.geni.ui.components.PersonRowsCard
 import app.familygem.geni.ui.components.PhotoTile
@@ -68,9 +69,9 @@ private fun Gallery() {
             PersonRow("Disabled Person", "I8", details = "Not available", enabled = false, onClick = {})
         }
         SectionHeader("Family")
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PersonCard("Ivan Petrov", "I1", details = "Father", modifier = Modifier.weight(1f))
-            PersonCard(LONG_NAME, "I5", details = "Mother", sync = SyncStatus.CONFLICT, modifier = Modifier.weight(1f))
+        PersonCardRow(listOf("Ivan Petrov", LONG_NAME)) { index, modifier ->
+            if (index == 0) PersonCard("Ivan Petrov", "I1", details = "Father", modifier = modifier)
+            else PersonCard(LONG_NAME, "I5", details = "Mother", sync = SyncStatus.CONFLICT, modifier = modifier)
         }
         SectionHeader("Life")
         Column(Modifier.fillMaxWidth().background(TreekinTheme.colors.container, TreekinTheme.shapes.card).padding(vertical = 4.dp)) {

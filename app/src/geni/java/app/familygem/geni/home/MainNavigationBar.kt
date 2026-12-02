@@ -1,36 +1,114 @@
 package app.familygem.geni.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.familygem.geni.R as GR
 
 /** The bottom tabs of Treekin's main screens. */
 enum class MainTab { HOME, TREE, PEOPLE, ACCOUNT }
 
-/** The bottom bar of the design, shared by Home and People: [selected] is bold with a pill behind its icon. */
+private val tabs = listOf(
+    Triple(MainTab.HOME, GR.drawable.geni_nav_home, GR.string.geni_home),
+    Triple(MainTab.TREE, GR.drawable.geni_nav_tree, GR.string.geni_home_nav_tree),
+    Triple(MainTab.PEOPLE, GR.drawable.geni_nav_people, GR.string.geni_home_nav_people),
+    Triple(MainTab.ACCOUNT, GR.drawable.geni_nav_account, GR.string.geni_home_nav_account)
+)
+
+/** Room a tab keeps on each side of its label, as Material's bar does. */
+private val TAB_PADDING = 8.dp
+
+/**
+ * The bottom bar of the design, shared by Home and People: [selected] is bold with a pill behind its icon.
+ * When a label does not fit a quarter of the width (large text), the tabs share the width in proportion to their labels,
+ * the bar grows to fit, and a label that still has no room wraps instead of being cut.
+ */
 @Composable
 fun MainNavigationBar(selected: MainTab, container: Color, indicator: Color, onBackground: Color, variant: Color, onSelect: (MainTab) -> Unit) {
+    val labels = tabs.map { stringResource(it.third) }
+    val style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Bold)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    // What each tab needs: its label in bold (the selected weight) and its padding, never less than the 64 dp pill
+    val needs = labels.map { label ->
+        with(density) { maxOf(measurer.measure(label, style, maxLines = 1).size.width.toDp(), 64.dp) } + TAB_PADDING * 2
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (needs.all { it <= maxWidth / tabs.size }) CompactBar(selected, labels, container, indicator, onBackground, variant, onSelect)
+        else WideBar(selected, labels, needs.map { it.value }, container, indicator, onBackground, variant, onSelect)
+    }
+}
+
+/** Material's bar: four equal tabs, 80 dp tall. */
+@Composable
+private fun CompactBar(selected: MainTab, labels: List<String>, container: Color, indicator: Color, onBackground: Color, variant: Color,
+                       onSelect: (MainTab) -> Unit) {
     // No insets of its own: the screen pads for the system bars, and after a dialog Compose can see insets again that the activity consumed
     NavigationBar(containerColor = container, windowInsets = WindowInsets(0, 0, 0, 0)) {
         val colors = NavigationBarItemDefaults.colors(indicatorColor = indicator, selectedIconColor = onBackground,
             selectedTextColor = onBackground, unselectedIconColor = variant, unselectedTextColor = variant)
-        @Composable
-        fun tab(tab: MainTab, icon: Int, label: Int) = NavigationBarItem(selected = tab == selected, onClick = { onSelect(tab) },
-            icon = { Icon(painterResource(icon), null) }, colors = colors,
-            label = { Text(stringResource(label), fontSize = 12.sp, letterSpacing = 0.sp, fontWeight = if (tab == selected) FontWeight.Bold else FontWeight.Medium) })
-        tab(MainTab.HOME, GR.drawable.geni_nav_home, GR.string.geni_home)
-        tab(MainTab.TREE, GR.drawable.geni_nav_tree, GR.string.geni_home_nav_tree)
-        tab(MainTab.PEOPLE, GR.drawable.geni_nav_people, GR.string.geni_home_nav_people)
-        tab(MainTab.ACCOUNT, GR.drawable.geni_nav_account, GR.string.geni_home_nav_account)
+        tabs.forEachIndexed { index, (tab, icon, _) ->
+            NavigationBarItem(selected = tab == selected, onClick = { onSelect(tab) },
+                icon = { Icon(painterResource(icon), null) }, colors = colors,
+                label = { Text(labels[index], fontSize = 12.sp, letterSpacing = 0.sp, fontWeight = if (tab == selected) FontWeight.Bold else FontWeight.Medium) })
+        }
+    }
+}
+
+/**
+ * The same tabs for large text: each takes a share of the width in proportion to [weights] (what its label needs), so when the labels fit
+ * together every one fits whole; the bar is at least 80 dp and grows with a wrapped label. Each whole tab stays the touch target.
+ */
+@Composable
+private fun WideBar(selected: MainTab, labels: List<String>, weights: List<Float>, container: Color, indicator: Color, onBackground: Color,
+                    variant: Color, onSelect: (MainTab) -> Unit) {
+    Row(Modifier.fillMaxWidth().background(container).defaultMinSize(minHeight = 80.dp).selectableGroup()) {
+        tabs.forEachIndexed { index, (tab, icon, _) ->
+            val chosen = tab == selected
+            val tint = if (chosen) onBackground else variant
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                modifier = Modifier.weight(weights[index]).defaultMinSize(minHeight = 80.dp)
+                    .selectable(selected = chosen, role = Role.Tab, onClick = { onSelect(tab) })
+                    .padding(horizontal = TAB_PADDING, vertical = 12.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(64.dp, 32.dp)
+                    .then(if (chosen) Modifier.background(indicator, CircleShape) else Modifier)) {
+                    Icon(painterResource(icon), null, tint = tint)
+                }
+                Text(labels[index], color = tint, fontSize = 12.sp, letterSpacing = 0.sp, textAlign = TextAlign.Center,
+                    fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium, style = MaterialTheme.typography.labelMedium)
+            }
+        }
     }
 }
