@@ -21,8 +21,8 @@ import java.util.WeakHashMap
  */
 object GeniAppearance {
 
-    /** The appearance each live activity was created with: tells which ones are stale after a change. */
-    private val applied = WeakHashMap<Activity, AppearanceMode>()
+    /** The appearance and the wallpaper colors option each live activity was created with: tells which ones are stale after a change. */
+    private val applied = WeakHashMap<Activity, Pair<AppearanceMode, Boolean>>()
 
     /** Applies the stored night mode and the palette to every activity before it inflates its views. */
     fun install(app: Application) {
@@ -36,8 +36,9 @@ object GeniAppearance {
             }
 
             override fun onActivityResumed(activity: Activity) {
-                recreateIfStale(activity)
-                AccountActions.resumed(activity)
+                // A screen being rebuilt must not change fragments any more: its posted menu work would reach a detached fragment.
+                // The new instance resumes in turn and takes the pending Account target
+                if (!recreateIfStale(activity)) AccountActions.resumed(activity)
             }
             override fun onActivityStarted(activity: Activity) {}
             override fun onActivityPaused(activity: Activity) {}
@@ -55,16 +56,22 @@ object GeniAppearance {
 
     private fun apply(activity: Activity) {
         val mode = GeniSettings.appearance(activity)
-        applied[activity] = mode
+        applied[activity] = mode to GeniSettings.wallpaperColors(activity)
         val night = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val dark = themeMode(activity).isDark(night)
         activity.theme.applyStyle(if (dark) R.style.Geni_Palette_Dark else R.style.Geni_Palette_Light, true)
     }
 
-    /** An activity left behind in the back stack while the user changed the appearance is rebuilt when it comes back. */
-    private fun recreateIfStale(activity: Activity) {
-        val created = applied[activity] ?: return
-        if (created != GeniSettings.appearance(activity) && !activity.isFinishing && !activity.isDestroyed) activity.recreate()
+    /**
+     * An activity left behind in the back stack while the user changed the appearance or the wallpaper colors option is rebuilt when it comes back:
+     * its Compose screens read both only when they are built.
+     */
+    private fun recreateIfStale(activity: Activity): Boolean {
+        val created = applied[activity] ?: return false
+        val now = GeniSettings.appearance(activity) to GeniSettings.wallpaperColors(activity)
+        if (created == now || activity.isFinishing || activity.isDestroyed) return false
+        activity.recreate()
+        return true
     }
 
     /**

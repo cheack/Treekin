@@ -10,7 +10,8 @@ Home, People, Profile and Account were built before this stage and each carries 
 
 - `TreekinTheme(dark, wallpaperColors, reducedMotion)`, `TreekinTheme.colors/typography/spacing/shapes/motion`, Material 3 scheme from the same tokens.
   `TreekinPreferredTheme` reads the stored appearance: `geni_light` Light, `geni_dark` Dark, `original` System, missing or unknown Light.
-  `GeniSettings.wallpaperColors` (default off, no UI yet) enables Android 12+ wallpaper colors; fixtures force brand colors.
+  `GeniSettings.wallpaperColors` (default off) enables Android 12+ wallpaper colors; the switch is in Account under Appearance (Android 12+ only); fixtures force brand colors.
+  Checked on the emulator (API 36): on and off both ways, Home, People and the Profile card follow at once (the main screen is rebuilt when it comes back); the toolbar, status bar, Account and the Profile hero and family tiles keep the brand colors, as chosen.
 - `ScreenHost.setContent` (lifecycle disposal, background behind the inset padding, optional theme) and `ScreenHost.insets` (system bars once, keyboard flag). People uses it with `themed = false`.
 - Components: `PersonRow`, `PersonRowsCard`, `PersonCard`, `FactRow`, `FactDivider`, `SectionHeader`, `PhotoTile`, `SyncBadge`, `EmptyState`, `Portrait`.
 - Tests: Roborazzi + Robolectric (SDK 35, 390 dp x 320 dpi): component gallery, a People fixture of the shared components and the production `PeopleScreen` inside `ScreenHost` with fixture people, each in light, dark, 200% text and RTL (12 images; the 200% gallery has a taller canvas so its empty and loading states are in the image);
@@ -73,6 +74,6 @@ Differences left (all visible in the overlay):
 ## Not verified
 
 - Font fallback and system insets on API 24-25 (only an API 36 emulator exists here) and Arabic/Hebrew glyphs on a device: Robolectric draws them with its own fonts, so CI renders could differ from a device.
-- RTL and landscape on a device, wallpaper colors (no UI, no test), reduced motion on a device (the theme reads `ANIMATOR_DURATION_SCALE`; tests force it).
+- RTL and landscape on a device, wallpaper colors on a phone (emulator only), reduced motion on a device (the theme reads `ANIMATOR_DURATION_SCALE`; tests force it).
 - Dark Home artboard comparison for the shared components (the dark Profile artboard is compared above).
 - RTL and Arabic place on a device; the large-text bar and stacked cards on a device (hyphen breaks).

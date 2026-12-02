@@ -118,6 +118,11 @@ The Stage 0 draft was never approved; where it differed from the artboards the a
 The Profile card moved to the shared dark values (at most 7/255 per channel from its old ones); its hero, edit button, sheet and photo-tile colors stay Profile's own.
 The Account's dark onPrimary `003919` became the shared `00391B`.
 
+## Wallpaper colors
+
+On Android 12 and above the user can switch on "Wallpaper colors" (Account, under Appearance). The Compose screens then take Material's
+dynamic scheme and derive the roles above from it (`TreekinColors.fromScheme`); the frozen palette stays the default and the fallback.
+
 ## Contrast
 
 Computed with the WCAG formula in `TreekinContrastTest` for every text/background pair the theme exposes (4.5:1 body, 3:1 large and icons).

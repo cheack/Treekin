@@ -175,6 +175,8 @@ class GeniLoginActivity : AppCompatActivity() {
             Geni.host?.chooseAppearance(this@GeniLoginActivity, mode)
         }
 
+        override fun onWallpaperColors(on: Boolean) = GeniSettings.setWallpaperColors(applicationContext, on) // The Compose screens read it when they are built
+
         override fun onRemindersOn(on: Boolean) {
             Geni.host?.setBirthdayReminders(this@GeniLoginActivity, on)
             bindSettings()
@@ -408,6 +410,7 @@ class GeniLoginActivity : AppCompatActivity() {
         account.bindLanguage(host?.languageName(this))
         account.bindPhotos(GeniSettings.uploadPhotos(applicationContext))
         account.bindAppearance(GeniSettings.appearance(applicationContext))
+        account.bindWallpaperColors(GeniSettings.wallpaperColors(applicationContext))
         account.bindReminder(host?.reminder(this), GeniSettings.birthdayReminders(applicationContext))
         account.bindExport(host?.availableExports()?.size ?: 0)
     }

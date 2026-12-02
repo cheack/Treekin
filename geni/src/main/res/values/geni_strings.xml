@@ -453,6 +453,8 @@
         <item quantity="other">%d need your choice</item>
     </plurals>
     <string name="geni_account_sync_badge">%d need your choice</string>
+    <string name="geni_account_wallpaper">Wallpaper colors</string>
+    <string name="geni_account_wallpaper_note">Colors from your wallpaper on Home, People and profiles</string>
     <string name="geni_account_photos_note">Photos you add are uploaded</string>
     <string name="geni_account_refresh">Daily refresh</string>
     <string name="geni_account_refresh_note">On Wi-Fi, once a day</string>

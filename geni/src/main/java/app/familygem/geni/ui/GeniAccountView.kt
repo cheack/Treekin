@@ -46,6 +46,7 @@ internal interface AccountCallbacks {
     fun onSync()
     fun onPhotos(on: Boolean)
     fun onAppearance(mode: AppearanceMode)
+    fun onWallpaperColors(on: Boolean)
     fun onReminders()
     fun onRemindersOn(on: Boolean)
     fun onExport()
@@ -97,6 +98,7 @@ internal class GeniAccountView(private val activity: AppCompatActivity, private 
     private val reminderNote = text(14, 400, c.variant)
     private val exportNote = text(14, 400, c.variant)
     private val modeButtons = LinkedHashMap<AppearanceMode, TextView>()
+    private val wallpaperSwitch = TreekinSwitch(activity, c)
 
     /** The Log out button. */
     val logout = text(15, 650, c.error).apply {
@@ -202,6 +204,15 @@ internal class GeniAccountView(private val activity: AppCompatActivity, private 
         val card = card()
         card.addView(appearanceBlock())
         card.addView(divider())
+        // Dynamic colors exist from Android 12; older devices have nothing to switch
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val wallpaper = row(null, activity.getString(R.string.geni_account_wallpaper),
+                text(14, 400, c.variant).apply { setText(R.string.geni_account_wallpaper_note) }, trailing = wallpaperSwitch) { wallpaperSwitch.toggle() }
+            asSwitchRow(wallpaper, wallpaperSwitch)
+            wallpaperSwitch.setOnCheckedChangeListener { _, on -> callbacks.onWallpaperColors(on) }
+            card.addView(wallpaper)
+            card.addView(divider())
+        }
         reminderSwitch.isClickable = true // Unlike the other switches, it is tapped itself: the row around it opens the time picker
         reminderSwitch.isFocusable = true
         reminderSwitch.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -357,6 +368,10 @@ internal class GeniAccountView(private val activity: AppCompatActivity, private 
 
     fun bindPhotos(on: Boolean) {
         photosSwitch.setCheckedSilently(on)
+    }
+
+    fun bindWallpaperColors(on: Boolean) {
+        wallpaperSwitch.setCheckedSilently(on)
     }
 
     fun bindDailyRefresh(on: Boolean, mobile: Boolean) {
