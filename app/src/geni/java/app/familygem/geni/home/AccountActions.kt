@@ -200,7 +200,9 @@ object AccountActions {
             TreeExport.PDF -> {
                 // The PDF is drawn from the diagram on screen: a new diagram is shown and exports itself once drawn
                 pendingPdf = true
-                if (!showMain(activity, MainTarget.TREE, fresh = true)) pendingPdf = false
+                // From the Account page the main screen is the caller itself: it shows the diagram (showMain would finish it)
+                if (activity is MainActivity) show(activity, MainTarget.TREE, fresh = true)
+                else if (!showMain(activity, MainTarget.TREE, fresh = true)) pendingPdf = false
             }
         }
     }
