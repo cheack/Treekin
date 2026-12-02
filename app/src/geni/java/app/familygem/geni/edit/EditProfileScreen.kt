@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -57,7 +55,6 @@ import app.familygem.geni.R
 import app.familygem.geni.map.GeniLocales
 import app.familygem.geni.map.LocaleName
 import app.familygem.geni.ui.theme.TreekinTheme
-import java.util.Locale
 import app.familygem.R as AppR
 
 /** What the screen asks the host to do. */
@@ -75,12 +72,10 @@ internal fun focusTag(error: ProfileError): String = when (error) {
     ProfileError.Email -> "field:email"
 }
 
-/** "Russian" and "русский" for a Geni locale code; the catalog's label when the platform has no name for it. */
+/** "Russian" and "Русский" for a Geni locale code, from Geni's catalog ("Russian - Русский (ru)"). */
 internal fun localeNames(code: String): Pair<String, String?> {
-    val locale = Locale.forLanguageTag(code)
-    val own = locale.getDisplayName(Locale.getDefault()).takeIf { it.isNotBlank() && it != code } ?: return GeniLocales.label(code) to null
-    val native = locale.getDisplayName(locale).takeIf { it.isNotBlank() && !it.equals(own, ignoreCase = true) }
-    return own to native
+    val label = GeniLocales.label(code).removeSuffix(" ($code)")
+    return label.substringBefore(" - ") to label.substringAfter(" - ", "").ifEmpty { null }
 }
 
 /** "RU", "ZH-TW": the badge of a locale code. */
@@ -377,8 +372,9 @@ private fun LocalePicker(draft: ProfileDraft, current: String?, onChoose: (Strin
         dismissButton = { TextButton(onDismiss) { Text(stringResource(AppR.string.cancel)) } },
         title = { Text(stringResource(R.string.geni_edit_locale_choose)) },
         text = {
-            LazyColumn(Modifier.heightIn(max = 420.dp).testTag("locale:list")) {
-                items(codes, key = { it }) { code ->
+            // A plain scrolling column: about 140 short rows, every one reachable by its semantics
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()).testTag("locale:list")) {
+                codes.forEach { code ->
                     val (name, native) = localeNames(code)
                     Row(
                         Modifier.fillMaxWidth().clickable { onChoose(code) }.defaultMinSize(minHeight = 48.dp).padding(vertical = 6.dp)

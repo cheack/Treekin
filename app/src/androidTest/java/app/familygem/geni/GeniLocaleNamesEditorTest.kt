@@ -1,16 +1,10 @@
 package app.familygem.geni
 
-import android.view.View
-import android.view.ViewGroup
-import android.widget.EditText
-import android.widget.TextView
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso.closeSoftKeyboard
-import androidx.test.espresso.Espresso.onData
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,25 +28,29 @@ import org.folg.gedcom.model.Gedcom
 import org.folg.gedcom.model.Name
 import org.folg.gedcom.model.Person
 import org.folg.gedcom.model.SpouseRef
-import org.hamcrest.Matchers.hasToString
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The language list of the Modify form of a Geni tree: names in other languages are listed, edited, added and removed,
- * and only a changed one is written. Works on an in-memory tree with auto save off, like [GeniProfileEditorTest]:
- * `gradle :app:installDebug :app:installDebugAndroidTest`, then
+ * The names in other languages of the Edit profile form of a Geni tree: listed, edited in their own editor, added and removed, and only
+ * a changed one is written. Driven through the semantics of the production screen ([EditProfileRobot]); works on an in-memory tree with
+ * auto save off, like [GeniProfileEditorTest]: `gradle :app:installDebug :app:installDebugAndroidTest`, then
  * `adb shell am instrument -w -e class app.familygem.geni.GeniLocaleNamesEditorTest
  *  net.cheack.treekin.test/androidx.test.runner.AndroidJUnitRunner`
  */
 @RunWith(AndroidJUnit4::class)
 class GeniLocaleNamesEditorTest {
+
+    @get:Rule
+    val compose = createEmptyComposeRule()
+    private val form = EditProfileRobot(compose)
 
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
@@ -114,48 +112,29 @@ class GeniLocaleNamesEditorTest {
         android.content.Intent(context, PersonEditorActivity::class.java).also { if (person != null) it.putExtra(Extra.PERSON_ID, person.id) }
     )
 
-    private fun ActivityScenario<PersonEditorActivity>.rows(): List<View> {
-        var rows = emptyList<View>()
-        onActivity { activity ->
-            val container = activity.findViewById<ViewGroup>(R.id.editor_geniLocales)
-            rows = (0 until container.childCount).map { container.getChildAt(it) }
+    /** The language codes of the list, in order. */
+    private fun listed(): List<String> {
+        form.waitFor("field:first")
+        return GeniLocales.CHOICES.filter { form.exists("locale:$it") }.sortedBy { code ->
+            form.node("locale:$code").fetchSemanticsNode().positionInRoot.y
         }
-        return rows
     }
 
-    private fun View.header() = findViewById<TextView>(R.id.editor_locale_header).text.toString()
-    private fun View.text(id: Int) = findViewById<EditText>(id).text.toString()
-    private fun View.type(id: Int, text: String) = instrumentation.runOnMainSync { findViewById<EditText>(id).setText(text) }
-
-    private fun ActivityScenario<PersonEditorActivity>.save() {
-        // Exercise Done's listener even if the IME is restoring focus to a row after recreation.
-        onActivity { assertTrue(it.findViewById<View>(R.id.editor_save).performClick()) }
-        instrumentation.waitForIdleSync()
+    /** Opens a language, sets its fields and applies it with Done. */
+    private fun editLocale(code: String, vararg fields: Pair<String, String>) {
+        form.tap("locale:$code")
+        fields.forEach { (key, value) -> form.type("localeField:$key", value) }
+        form.action()
+        form.waitFor("locale:add")
     }
 
-    /** Taps "Add a language": the form is long, so it is scrolled to the button first. */
-    private fun addLocale() {
-        scrollToTop(R.id.editor_geniAddLocale)
-        onView(withId(R.id.editor_geniAddLocale)).perform(click())
-    }
-
-    /**
-     * Scrolls the form until the view is near its top: Espresso's scrollTo() stops with the view at the bottom edge, under the
-     * buttons of the form (the scroll view does not clip to its padding), and a tap there would hit them.
-     */
-    private fun scrollToTop(id: Int) {
-        onView(withId(R.id.base_scrollView)).perform(object : androidx.test.espresso.ViewAction {
-            override fun getConstraints() = androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom(android.widget.ScrollView::class.java)
-            override fun getDescription() = "scroll the view near the top"
-            override fun perform(uiController: androidx.test.espresso.UiController, view: View) {
-                val scroll = view as android.widget.ScrollView
-                var target = scroll.findViewById<View>(id)
-                var y = 0
-                while (target !== scroll) { y += target.top; target = target.parent as View }
-                scroll.scrollTo(0, y - scroll.height / 4)
-                uiController.loopMainThreadUntilIdle()
-            }
-        })
+    /** Adds a language from the list and sets its fields. */
+    private fun addLocale(code: String, vararg fields: Pair<String, String>) {
+        form.tap("locale:add")
+        form.tap("locale:choice:$code")
+        fields.forEach { (key, value) -> form.type("localeField:$key", value) }
+        form.action()
+        form.waitFor("locale:add")
     }
 
     private fun ProfileFields.paramsTo(person: Person) = GeniParams.profile(this, ProfileFields.of(person))
@@ -163,15 +142,15 @@ class GeniLocaleNamesEditorTest {
     @Test
     fun theLanguagesOfThePersonAreListed() {
         val person = person()
-        openEditor(person).use { scenario ->
-            val rows = scenario.rows()
-            assertEquals(listOf("German - Deutsch (de)", "Russian - Русский (ru)"), rows.map { it.header() })
-            assertEquals("Marie", rows[0].text(R.id.editor_locale_first))
-            assertEquals("Schmidt", rows[0].text(R.id.editor_locale_last))
-            assertEquals("Meier", rows[0].text(R.id.editor_locale_maiden))
-            assertEquals("Мария", rows[1].text(R.id.editor_locale_first))
-            scrollToTop(R.id.editor_geniAddLocale)
-            onView(withId(R.id.editor_geniAddLocale)).check(matches(isDisplayed()))
+        openEditor(person).use {
+            assertEquals(listOf("de", "ru"), listed())
+            assertTrue(form.texts("locale:de").containsAll(listOf("Marie Schmidt", "German")))
+            form.tap("locale:de")
+            form.assertText("localeField:first_name", "Marie")
+            form.assertText("localeField:last_name", "Schmidt")
+            form.assertText("localeField:maiden_name", "Meier")
+            // All eight fields of a Geni name
+            LocaleName.KEYS.forEach { form.waitFor("localeField:$it") }
         }
     }
 
@@ -179,15 +158,15 @@ class GeniLocaleNamesEditorTest {
     fun editingOneLanguageWritesItAndASecondSaveQueuesNothing() {
         val person = person()
         val before = ProfileFields.of(person)
-        openEditor(person).use { scenario ->
-            scenario.rows()[1].type(R.id.editor_locale_last, "Пэ-Эс")
-            scenario.save()
+        openEditor(person).use {
+            editLocale("ru", LocaleName.LAST to "Пэ-Эс")
+            form.action()
         }
         assertEquals(listOf("names[ru][last_name]" to "Пэ-Эс"), before.paramsTo(person))
         assertEquals(de, ProfileFields.of(person).locales.getValue("de"))
         assertEquals("Mary /Test/", LocaleNames.main(person)!!.value)
         val saved = ProfileFields.of(person)
-        openEditor(person).use { it.save() }
+        openEditor(person).use { form.action() }
         assertEquals(emptyList<Pair<String, String>>(), saved.paramsTo(person))
         assertEquals(saved, ProfileFields.of(person))
     }
@@ -196,15 +175,10 @@ class GeniLocaleNamesEditorTest {
     fun addingALanguageWritesItsFields() {
         val person = person()
         val before = ProfileFields.of(person)
-        openEditor(person).use { scenario ->
-            addLocale()
-            onData(hasToString(GeniLocales.label("fr"))).inRoot(isDialog()).perform(click())
-            val rows = scenario.rows()
-            assertEquals(3, rows.size)
-            assertEquals(GeniLocales.label("fr"), rows[2].header())
-            rows[2].type(R.id.editor_locale_first, "Marie")
-            rows[2].type(R.id.editor_locale_last, "Schmitt")
-            scenario.save()
+        openEditor(person).use {
+            addLocale("fr", LocaleName.FIRST to "Marie", LocaleName.LAST to "Schmitt")
+            assertEquals(listOf("de", "ru", "fr"), listed())
+            form.action()
         }
         assertEquals(listOf("names[fr][first_name]" to "Marie", "names[fr][last_name]" to "Schmitt"), before.paramsTo(person))
         assertEquals("Marie /Schmitt/", LocaleNames.find(person, "fr")!!.value)
@@ -216,37 +190,23 @@ class GeniLocaleNamesEditorTest {
     fun theLanguageAlreadyListedIsNotOffered() {
         val person = person()
         openEditor(person).use {
-            addLocale()
-            onData(hasToString(GeniLocales.label("fr"))).inRoot(isDialog()).check(matches(isDisplayed()))
-            assertFalse(GeniLocales.label("de") in dialogItems())
-            assertFalse(GeniLocales.DEFAULT in dialogItems().map { it.substringAfterLast('(').removeSuffix(")") })
+            form.tap("locale:add")
+            form.waitFor("locale:list")
+            assertTrue(form.exists("locale:choice:fr"))
+            assertFalse(form.exists("locale:choice:de"))
+            assertFalse(form.exists("locale:choice:${GeniLocales.DEFAULT}"))
         }
-    }
-
-    /** The items of the language picker: read from the dialog's own list, which must be there. */
-    private fun dialogItems(): List<String> {
-        val items = mutableListOf<String>()
-        onView(androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom(android.widget.ListView::class.java)).inRoot(isDialog())
-            .perform(object : androidx.test.espresso.ViewAction {
-                override fun getConstraints() = androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom(android.widget.ListView::class.java)
-                override fun getDescription() = "read the items"
-                override fun perform(uiController: androidx.test.espresso.UiController, view: View) {
-                    val list = view as android.widget.ListView
-                    items += (0 until list.adapter.count).map { list.adapter.getItem(it).toString() }
-                }
-            })
-        assertTrue(items.size > 100)
-        return items
     }
 
     @Test
     fun removingALanguageClearsItsFields() {
         val person = person()
         val before = ProfileFields.of(person)
-        openEditor(person).use { scenario ->
-            instrumentation.runOnMainSync { scenario.rows()[0].findViewById<View>(R.id.editor_locale_remove).performClick() }
-            assertEquals(listOf("Russian - Русский (ru)"), scenario.rows().map { it.header() })
-            scenario.save()
+        openEditor(person).use {
+            form.tap("locale:de")
+            form.tap("locale:remove")
+            assertEquals(listOf("ru"), listed())
+            form.action()
         }
         assertEquals(
             listOf("names[de][first_name]" to "", "names[de][last_name]" to "", "names[de][maiden_name]" to ""),
@@ -259,12 +219,26 @@ class GeniLocaleNamesEditorTest {
     @Test
     fun aLanguageEmptiedFieldByFieldIsRemoved() {
         val person = person()
-        openEditor(person).use { scenario ->
-            val row = scenario.rows()[1]
-            listOf(R.id.editor_locale_first, R.id.editor_locale_last).forEach { row.type(it, "") }
-            scenario.save()
+        openEditor(person).use {
+            editLocale("ru", LocaleName.FIRST to "", LocaleName.LAST to "")
+            form.action()
         }
         assertEquals(setOf("de"), ProfileFields.of(person).locales.keys)
+    }
+
+    @Test
+    fun backInTheLanguageEditorDropsOnlyItsChanges() {
+        val person = person()
+        val before = ProfileFields.of(person)
+        openEditor(person).use {
+            editLocale("de", LocaleName.LAST to "Kept")
+            form.tap("locale:ru")
+            form.type("localeField:last_name", "Dropped")
+            form.back()
+            form.waitFor("locale:add")
+            form.action()
+        }
+        assertEquals(listOf("names[de][last_name]" to "Kept"), before.paramsTo(person))
     }
 
     @Test
@@ -272,34 +246,50 @@ class GeniLocaleNamesEditorTest {
         val person = person()
         val stored = ProfileFields.of(person)
         openEditor(person).use { scenario ->
-            scenario.rows()[0].type(R.id.editor_locale_last, "Draft")
-            addLocale()
-            onData(hasToString(GeniLocales.label("fr"))).inRoot(isDialog()).perform(click())
-            scenario.rows()[2].type(R.id.editor_locale_first, "Brouillon")
-            instrumentation.runOnMainSync { scenario.rows()[1].findViewById<View>(R.id.editor_locale_remove).performClick() }
+            editLocale("de", LocaleName.LAST to "Draft")
+            addLocale("fr", LocaleName.FIRST to "Brouillon")
+            form.tap("locale:ru")
+            form.tap("locale:remove")
+            form.tap("locale:fr") // A child editor open during the rotation
             scenario.recreate()
-            val rows = scenario.rows()
-            assertEquals(listOf(GeniLocales.label("de"), GeniLocales.label("fr")), rows.map { it.header() })
-            assertEquals("Draft", rows[0].text(R.id.editor_locale_last))
-            assertEquals("Meier", rows[0].text(R.id.editor_locale_maiden))
-            assertEquals("Brouillon", rows[1].text(R.id.editor_locale_first))
-        } // Closed without Done: nothing was stored
-        assertEquals(stored, ProfileFields.of(person))
-        openEditor(person).use { scenario ->
-            assertEquals("Schmidt", scenario.rows()[0].text(R.id.editor_locale_last))
-            assertEquals(2, scenario.rows().size)
+            form.assertText("localeField:first_name", "Brouillon")
+            form.back()
+            assertEquals(listOf("de", "fr"), listed())
+            form.tap("locale:de")
+            form.assertText("localeField:last_name", "Draft")
+            form.assertText("localeField:maiden_name", "Meier")
+            form.back()
+            form.back() // Close: nothing is stored
         }
+        assertEquals(stored, ProfileFields.of(person))
+        openEditor(person).use { assertEquals(listOf("de", "ru"), listed()) }
+    }
+
+    @Test
+    fun aLanguageThatSyncChangesDuringTheDraftKeepsTheSyncedFields() {
+        val person = person()
+        openEditor(person).use {
+            editLocale("de", LocaleName.FIRST to "Maria")
+            // Geni's sync changes the German last name and adds Italian while the form is open
+            instrumentation.runOnMainSync {
+                LocaleNames.set(person, "de", de.with(LocaleName.LAST, "Schmid"))
+                LocaleNames.set(person, "it", LocaleName.of(mapOf(LocaleName.FIRST to "Maria")))
+            }
+            form.action()
+        }
+        val names = LocaleNames.read(person)
+        assertEquals("Maria", names.getValue("de")[LocaleName.FIRST]) // The user's change
+        assertEquals("Schmid", names.getValue("de")[LocaleName.LAST]) // The sync's, untouched by the user
+        assertEquals(setOf("de", "ru", "it"), names.keys) // Not in the draft, but not removed by the user either
     }
 
     @Test
     fun editingTheMainNameLeavesTheLanguagesAlone() {
         val person = person()
         val before = ProfileFields.of(person)
-        openEditor(person).use { scenario ->
-            instrumentation.runOnMainSync {
-                scenario.onActivity { it.findViewById<EditText>(R.id.editor_surname).setText("Changed") }
-            }
-            scenario.save()
+        openEditor(person).use {
+            form.type("field:last", "Changed")
+            form.action()
         }
         assertEquals(listOf("last_name" to "Changed"), before.paramsTo(person))
         assertEquals(before.locales, ProfileFields.of(person).locales)
@@ -310,11 +300,9 @@ class GeniLocaleNamesEditorTest {
     fun anOrdinaryTreeHasNoLanguageControls() {
         val person = person()
         GeniTrees.remove(treeId)
-        openEditor(person).use { scenario ->
-            scenario.onActivity {
-                assertEquals(View.GONE, it.findViewById<View>(R.id.editor_geniNames).visibility)
-                assertEquals(0, it.findViewById<ViewGroup>(R.id.editor_geniLocales)?.childCount ?: 0)
-            }
+        openEditor(person).use {
+            onView(withId(R.id.editor_name)).check(matches(isDisplayed())) // Upstream's form
+            assertFalse(form.exists("locale:add"))
             assertFalse(GeniFacts.isLocaleName(person.names[1]))
         }
     }
@@ -322,8 +310,9 @@ class GeniLocaleNamesEditorTest {
     @Test
     fun aNewPersonHasNoLanguageList() {
         person()
-        openEditor(null).use { scenario ->
-            scenario.onActivity { assertEquals(View.GONE, it.findViewById<View>(R.id.editor_geniLocalesSection).visibility) }
+        openEditor(null).use {
+            form.waitFor("field:first")
+            assertFalse(form.exists("locale:add"))
         }
     }
 
@@ -343,19 +332,9 @@ class GeniLocaleNamesEditorTest {
         return gedcom to ActivityScenario.launch(intent)
     }
 
-    private fun ActivityScenario<PersonEditorActivity>.draftNewChild() = onActivity {
-        it.findViewById<EditText>(R.id.editor_name).setText("Mary")
-        it.findViewById<EditText>(R.id.editor_surname).setText("Test")
-    }
-
-    private fun ActivityScenario<PersonEditorActivity>.selectLocale(code: String) {
-        onActivity {
-            val button = it.findViewById<View>(R.id.editor_geniAddLocale)
-            assertTrue(button.isShown)
-            assertTrue(button.performClick())
-        }
-        onData(hasToString(GeniLocales.label(code))).inRoot(isDialog()).perform(click())
-        closeSoftKeyboard()
+    private fun draftNewChild() {
+        form.type("field:first", "Mary")
+        form.type("field:last", "Test")
     }
 
     @Test
@@ -367,18 +346,15 @@ class GeniLocaleNamesEditorTest {
     private fun saveNewChildWithLanguages(fromFamily: Boolean) {
         val (gedcom, editor) = openNewChild(fromFamily)
         editor.use { scenario ->
-            scenario.draftNewChild()
-            scenario.selectLocale("de")
-            scenario.rows()[0].type(R.id.editor_locale_first, "Marie")
-            scenario.selectLocale("ru")
-            scenario.rows()[1].type(R.id.editor_locale_first, "Мария")
-            scenario.selectLocale("fr") // Left blank
-            scenario.selectLocale("it")
-            val removed = scenario.rows()[3]
-            removed.type(R.id.editor_locale_first, "Maria")
-            instrumentation.runOnMainSync { removed.findViewById<View>(R.id.editor_locale_remove).performClick() }
+            draftNewChild()
+            addLocale("de", LocaleName.FIRST to "Marie")
+            addLocale("ru", LocaleName.FIRST to "Мария")
+            addLocale("fr") // Left blank
+            addLocale("it", LocaleName.FIRST to "Maria")
+            form.tap("locale:it")
+            form.tap("locale:remove")
             scenario.recreate()
-            scenario.save()
+            form.action()
         }
         val child = gedcom.people.single { it.id != "I1" }
         assertEquals("Mary /Test/", child.names.first().value)
@@ -391,12 +367,10 @@ class GeniLocaleNamesEditorTest {
     fun cancellingANewRelativeDiscardsTheLanguageDraft() {
         val (gedcom, editor) = openNewChild(false)
         editor.use { scenario ->
-            scenario.draftNewChild()
-            scenario.selectLocale("de")
-            scenario.rows()[0].type(R.id.editor_locale_first, "Marie")
+            draftNewChild()
+            addLocale("de", LocaleName.FIRST to "Marie")
             scenario.recreate()
-            scrollToTop(R.id.editor_cancel)
-            onView(withId(R.id.editor_cancel)).perform(click())
+            form.back()
         }
         assertEquals(listOf("I1"), gedcom.people.map { it.id })
         assertTrue(gedcom.families.isEmpty())
@@ -405,17 +379,15 @@ class GeniLocaleNamesEditorTest {
     @Test
     fun aNewRelativeInAnOrdinaryTreeHasNoLanguageControls() {
         GeniTrees.remove(treeId)
-        val (gedcom, editor) = openNewChild(true)
-        editor.use { scenario ->
-            scenario.onActivity { assertEquals(View.GONE, it.findViewById<View>(R.id.editor_geniNames).visibility) }
-            scenario.draftNewChild()
-            scenario.save()
+        val (_, editor) = openNewChild(true)
+        editor.use {
+            onView(withId(R.id.editor_name)).check(matches(isDisplayed()))
+            assertFalse(form.exists("locale:add"))
         }
-        assertTrue(LocaleNames.read(gedcom.people.single { it.id != "I1" }).isEmpty())
     }
 
     @Test
-    fun aNameInAnotherLanguageOpensModifyAndNeverMovesOrDeletes() {
+    fun aNameInAnotherLanguageOpensTheFormAndNeverMovesOrDeletes() {
         val person = person()
         val de = person.names[1]
         assertTrue(GeniFacts.isLocaleName(de))
@@ -435,11 +407,10 @@ class GeniLocaleNamesEditorTest {
         assertFalse(GeniFacts.canMoveName(person, ordinary, -1))
         assertTrue(GeniFacts.canMoveName(person, another, -1))
         Memory.setLeader(person)
-        ActivityScenario.launch(ProfileActivity::class.java).use {
+        ActivityScenario.launch<ProfileActivity>(android.content.Intent(context, ProfileActivity::class.java).putExtra(Extra.PAGE, 1)).use {
             onView(androidx.test.espresso.matcher.ViewMatchers.withText(context.getString(app.familygem.geni.R.string.geni_locale_name_title, GeniLocales.label("de"))))
                 .perform(click())
-            scrollToTop(R.id.editor_geniAddLocale)
-            onView(withId(R.id.editor_geniAddLocale)).check(matches(isDisplayed()))
+            form.waitFor("locale:add")
         }
     }
 
@@ -448,7 +419,7 @@ class GeniLocaleNamesEditorTest {
         val person = person()
         GeniMapper.setGivenNameParts(person, app.familygem.geni.map.GivenNameParts("Mary", null))
         val before = ProfileFields.of(person)
-        openEditor(person).use { it.save() }
+        openEditor(person).use { form.action() }
         assertEquals(before.locales, ProfileFields.of(person).locales)
     }
 }

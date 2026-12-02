@@ -59,7 +59,6 @@ public class PersonEditorActivity extends BaseActivity {
     private boolean nameFromPieces; // If the given name and surname come from the Given and Surname pieces, they must return there
     private boolean surnameBefore; // The given name comes after the surname, e.g. "/Simpson/ Homer"
     private String nameSuffix; // Last part of the name, not editable here
-    private final app.familygem.geni.GeniProfileEditor geniEditor = new app.familygem.geni.GeniProfileEditor(this); // GENI-HOOK
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -168,7 +167,7 @@ public class PersonEditorActivity extends BaseActivity {
             if (!person.getNames().isEmpty()) {
                 String givenName = "";
                 String surname = "";
-                Name name = app.familygem.geni.GeniFacts.INSTANCE.editedName(person); // GENI-HOOK: the main name, not a birth name listed first
+                Name name = person.getNames().get(0);
                 String value = name.getValue();
                 if (value != null) {
                     value = value.trim();
@@ -233,7 +232,6 @@ public class PersonEditorActivity extends BaseActivity {
         }
         birthDateEditor.initialize(birthDate, findViewById(R.id.editor_birthAlert));
         deathDateEditor.initialize(deathDate, findViewById(R.id.editor_deathAlert));
-        geniEditor.bind(person); // GENI-HOOK: the fields Geni syncs
     }
 
     private void disableDeath() {
@@ -257,7 +255,6 @@ public class PersonEditorActivity extends BaseActivity {
 
     private void save() {
         if (!TreeUtil.INSTANCE.isGlobalGedcomOk(this::save)) return; // A crash occurred because gc was null here
-        if (!geniEditor.finishEditingAndValidate()) return; // GENI-HOOK: a date Geni cannot store keeps the form open
 
         // Name
         String givenName = givenNameView.getText().toString().trim();
@@ -271,7 +268,7 @@ public class PersonEditorActivity extends BaseActivity {
                 person.setNames(names);
             }
         } else {
-            name = app.familygem.geni.GeniFacts.INSTANCE.editedName(person); // GENI-HOOK
+            name = person.getNames().get(0);
         }
         if (name != null) {
             if (nameFromPieces) {
@@ -375,14 +372,11 @@ public class PersonEditorActivity extends BaseActivity {
             person.addEventFact(death);
         }
 
-        geniEditor.saveTo(person); // GENI-HOOK
-
         // Finalization of new person
         Object[] modifications = {person, null}; // The null is used to receive a possible Family
         if (personId == null || relation != null) {
             String newId = U.newID(gc, Person.class);
             person.setId(newId);
-            if (!geniEditor.saveNewEmail(newId)) return; // GENI-HOOK: email of a new relative, kept for the Geni add; the form stays open if it fails
             gc.addPerson(person);
             if (Global.settings.getCurrentTree().root == null)
                 Global.settings.getCurrentTree().root = newId;
@@ -395,7 +389,6 @@ public class PersonEditorActivity extends BaseActivity {
                 modifications = addRelative(personId, newId, familyId, relation, getIntent().getStringExtra(Extra.DESTINATION));
         } else
             Global.indi = person.getId(); // To show the person then in DiagramFragment
-        geniEditor.applyLineage(person); // GENI-HOOK: adopted or foster link of a new child, before the save
         TreeUtil.INSTANCE.save(true, modifications);
         getOnBackPressedDispatcher().onBackPressed();
     }

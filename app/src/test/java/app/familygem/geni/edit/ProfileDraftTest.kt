@@ -19,7 +19,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The draft of the Edit profile form against GEDCOM records, without views (the person editor's rules). */
+/** The draft of the Edit profile form against GEDCOM records, without views (the rules of the former View form). */
 class ProfileDraftTest {
 
     private val noVersion = ProfileDraft.Companion.Start(GeniLocations.Lookup(false, null))

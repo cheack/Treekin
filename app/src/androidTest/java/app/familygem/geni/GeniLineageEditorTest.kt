@@ -32,6 +32,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
+import androidx.compose.ui.test.assertIsSelected
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import org.junit.Rule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import org.junit.runner.RunWith
 
 /**
@@ -40,6 +44,10 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class GeniLineageEditorTest {
+
+    @get:Rule
+    val compose = createEmptyComposeRule()
+    private val form = EditProfileRobot(compose)
 
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private var treeId = 0
@@ -88,28 +96,11 @@ class GeniLineageEditorTest {
         }
     )
 
-    private fun scrollToEnd() {
-        onView(withId(R.id.base_scrollView)).perform(object : androidx.test.espresso.ViewAction {
-            override fun getConstraints() = androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom(android.widget.ScrollView::class.java)
-            override fun getDescription() = "scroll to the end"
-            override fun perform(uiController: androidx.test.espresso.UiController, view: View) {
-                (view as android.widget.ScrollView).fullScroll(View.FOCUS_DOWN)
-                uiController.loopMainThreadUntilIdle()
-            }
-        })
-    }
+    private fun choose(lineage: String) = form.tap("lineage:$lineage")
 
-    private fun choose(id: Int) {
-        scrollToEnd()
-        onView(withId(id)).perform(click())
-    }
+    private fun name(text: String) = form.type("field:first", text)
 
-    private fun name(text: String) = onView(withId(R.id.editor_name)).perform(replaceText(text))
-
-    private fun save() {
-        scrollToEnd()
-        onView(withId(R.id.editor_save)).perform(click())
-    }
+    private fun save() = form.action()
 
     private val kid get() = Global.gc.people.single { it.id != "I1" }
 
@@ -117,7 +108,7 @@ class GeniLineageEditorTest {
     fun adoptedChildIsMarkedOnItsOwnLink() {
         editor(Relation.CHILD).use {
             name("Kid")
-            choose(R.id.editor_lineageAdopted)
+            choose("adopted")
             save()
         }
         val ref = kid.parentFamilyRefs.single()
@@ -131,7 +122,7 @@ class GeniLineageEditorTest {
     fun birthIsTheDefaultAndLeavesTheLinkUnmarked() {
         editor(Relation.CHILD).use {
             name("Kid")
-            onView(withId(R.id.editor_lineageBirth)).check(matches(isChecked()))
+            form.node("lineage:birth").assertIsSelected()
             save()
         }
         assertNull(kid.parentFamilyRefs.single().relationshipType)
@@ -141,7 +132,7 @@ class GeniLineageEditorTest {
     fun fosterSiblingGetsALinkOfItsOwn() {
         editor(Relation.SIBLING).use {
             name("Sib")
-            choose(R.id.editor_lineageFoster)
+            choose("foster")
             save()
         }
         val pivotRef = Global.gc.getPerson("I1").parentFamilyRefs.single()
@@ -155,11 +146,10 @@ class GeniLineageEditorTest {
     @Test
     fun choiceSurvivesRotationAndCancelSavesNothing() {
         editor(Relation.CHILD).use { scenario ->
-            choose(R.id.editor_lineageFoster)
+            choose("foster")
             scenario.recreate()
-            onView(withId(R.id.editor_lineageFoster)).check(matches(isChecked()))
-            scrollToEnd()
-            onView(withId(R.id.editor_cancel)).perform(click())
+            form.node("lineage:foster").assertIsSelected()
+            form.back()
         }
         assertEquals(1, Global.gc.people.size)
         assertTrue(Global.gc.families.isEmpty())
@@ -167,10 +157,19 @@ class GeniLineageEditorTest {
 
     @Test
     fun choiceIsOnlyForANewChildOrSibling() {
-        editor(Relation.PARTNER).use { onView(withId(R.id.editor_lineageGroup)).check(matches(withEffectiveVisibility(Visibility.GONE))) }
-        editor(null).use { onView(withId(R.id.editor_lineageGroup)).check(matches(withEffectiveVisibility(Visibility.GONE))) }
+        editor(Relation.PARTNER).use {
+            form.waitFor("field:first")
+            assertFalse(form.exists("lineage:birth"))
+        }
+        editor(null).use {
+            form.waitFor("field:first")
+            assertFalse(form.exists("lineage:birth"))
+        }
         GeniTrees.remove(treeId)
-        editor(Relation.CHILD).use { onView(withId(R.id.editor_lineageGroup)).check(doesNotExist()) }
+        editor(Relation.CHILD).use {
+            onView(withId(R.id.editor_name)).check(matches(isDisplayed())) // Upstream's form
+            assertFalse(form.exists("lineage:birth"))
+        }
     }
 
     @Test

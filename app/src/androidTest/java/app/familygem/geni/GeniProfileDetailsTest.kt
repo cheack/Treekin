@@ -43,6 +43,10 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class GeniProfileDetailsTest {
 
+    @get:org.junit.Rule
+    val compose = androidx.compose.ui.test.junit4.createEmptyComposeRule()
+    private val form = EditProfileRobot(compose)
+
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private var treeId = 0
     private var wasGeni = false
@@ -160,24 +164,19 @@ class GeniProfileDetailsTest {
     fun emailFieldIsOnlyForANewRelative() {
         GeniTrees.add(treeId)
         linkedPerson(details)
-        newRelativeEditor().use { onView(withId(R.id.editor_emailLabel)).check(matches(withEffectiveVisibility(Visibility.VISIBLE))) }
+        newRelativeEditor().use { form.waitFor("field:email") }
         ActivityScenario.launch<PersonEditorActivity>(
             android.content.Intent(context, PersonEditorActivity::class.java).putExtra(Extra.PERSON_ID, "I1")
-        ).use { onView(withId(R.id.editor_emailLabel)).check(matches(gone)) }
+        ).use {
+            form.waitFor("field:first")
+            org.junit.Assert.assertFalse(form.exists("field:email"))
+        }
         GeniTrees.remove(treeId)
         linkedPerson(null)
-        newRelativeEditor().use { onView(withId(R.id.editor_emailLabel)).check(doesNotExist()) } // The Geni fields are not even added
-    }
-
-    private fun scrollToEnd() {
-        onView(withId(R.id.base_scrollView)).perform(object : androidx.test.espresso.ViewAction {
-            override fun getConstraints() = androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom(android.widget.ScrollView::class.java)
-            override fun getDescription() = "scroll to the end"
-            override fun perform(uiController: androidx.test.espresso.UiController, view: View) {
-                (view as android.widget.ScrollView).fullScroll(View.FOCUS_DOWN)
-                uiController.loopMainThreadUntilIdle()
-            }
-        })
+        newRelativeEditor().use {
+            onView(withId(R.id.editor_name)).check(matches(isDisplayed())) // Upstream's form, without an email
+            org.junit.Assert.assertFalse(form.exists("field:email"))
+        }
     }
 
     @Test
@@ -185,20 +184,20 @@ class GeniProfileDetailsTest {
         GeniTrees.add(treeId)
         linkedPerson(details)
         newRelativeEditor().use {
-            onView(withId(R.id.editor_name)).perform(replaceText("Kid"))
-            scrollToEnd()
-            onView(withId(R.id.editor_email)).perform(replaceText("kid@example.com"))
-            scrollToEnd()
-            onView(withId(R.id.editor_save)).perform(click())
+            form.type("field:first", "Kid")
+            form.type("field:email", "kid@ex")
+            form.action()
+            form.waitFor("edit:errors") // Not an email: the form stays open with its draft
+            form.type("field:email", "kid@example.com")
+            form.action()
         }
         val kid = Global.gc.people.single { it.id != "I1" }
         assertEquals(mapOf(kid.id to "kid@example.com"), runBlocking { Geni.store(context).newEmails(treeId) })
 
         runBlocking { Geni.store(context).saveNewEmail(treeId, kid.id, null) }
         newRelativeEditor().use {
-            onView(withId(R.id.editor_name)).perform(replaceText("Other"))
-            scrollToEnd()
-            onView(withId(R.id.editor_save)).perform(click())
+            form.type("field:first", "Other")
+            form.action()
         }
         assertTrue(runBlocking { Geni.store(context).newEmails(treeId) }.isEmpty())
     }

@@ -103,7 +103,8 @@ internal fun EventEditorCards(
             EditField(eventLabel(draft.tag), draft.value, { onChange(draft.copy(value = it)) }, tag = "event:value",
                 capitalization = KeyboardCapitalization.Sentences)
         }
-        val showDatePlace = !options.value || draft.initialDate.gedcom().isNotEmpty() || draft.initialPlace.values.any { it.isNotEmpty() }
+        // Geni stores only the value of an occupation: a local date or place of it stays in "All details"
+        val showDatePlace = !options.value
         if (showDatePlace) DateCard(draft, errors, onChange, compact)
         if (showDatePlace) PlaceCard(draft, errors, onChange, compact)
         if (options.cause) EditCard(stringResource(R.string.geni_cause_of_death)) {
