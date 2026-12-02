@@ -1,15 +1,12 @@
 package app.familygem.geni.ui.theme
 
 import android.content.Context
-import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,9 +16,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.unit.dp
 import app.familygem.geni.GeniSettings
+import app.familygem.geni.ui.TreekinPalette
 
 private val LocalColors = staticCompositionLocalOf { TreekinColors.light }
 private val LocalTypography = staticCompositionLocalOf<TreekinTypography> { error("No TreekinTheme") }
@@ -65,20 +61,18 @@ internal fun treekinColorScheme(c: TreekinColors): ColorScheme {
     )
 }
 
-/** The wallpaper (dynamic) Material scheme, or null when it is off or the device is older than Android 12. */
-internal fun wallpaperScheme(context: Context, dark: Boolean, wallpaperColors: Boolean): ColorScheme? =
-    if (wallpaperColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else null
-
-/** The Treekin roles for [wallpaper] (derived from it) or the brand palette: one source for the theme and for the host's background. */
-internal fun resolveColors(wallpaper: ColorScheme?, dark: Boolean): TreekinColors =
-    if (wallpaper != null) TreekinColors.fromScheme(wallpaper, dark) else if (dark) TreekinColors.dark else TreekinColors.light
+/**
+ * The Treekin roles of the palette the View screens use too (`TreekinPalette.of`): the wallpaper's when [wallpaperColors] is on (Android 12+),
+ * the brand's otherwise. One source for the theme, the Material widgets and the host's background.
+ */
+internal fun treekinColors(context: Context, dark: Boolean, wallpaperColors: Boolean): TreekinColors =
+    if (!wallpaperColors) (if (dark) TreekinColors.dark else TreekinColors.light)
+    else TreekinColors.of(TreekinPalette.of(context, dark, true), dark)
 
 /**
  * The Treekin theme for Compose screens.
  * @param dark Dark colors; by default the device setting, which already follows the stored appearance through the AppCompat night mode
- * @param wallpaperColors True on Android 12 and above takes the Material colors from the wallpaper instead of the brand colors (opt-in)
+ * @param wallpaperColors True on Android 12 and above takes the colors from the wallpaper instead of the brand colors (opt-in)
  * @param reducedMotion Zero animation durations; by default the system animation setting
  */
 @Composable
@@ -89,9 +83,8 @@ fun TreekinTheme(
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val wallpaper = wallpaperScheme(context, dark, wallpaperColors)
-    val colors = resolveColors(wallpaper, dark)
-    val scheme = wallpaper ?: treekinColorScheme(colors)
+    val colors = remember(context, dark, wallpaperColors) { treekinColors(context, dark, wallpaperColors) }
+    val scheme = remember(colors) { treekinColorScheme(colors) }
     val typography = remember(context) { TreekinTypography.of(context) }
     val shapes = remember {
         // Material's own corner sizes: widgets keep their shape; Treekin shapes come from TreekinShapes

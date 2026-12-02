@@ -1,40 +1,39 @@
 package app.familygem.geni.ui
 
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.graphics.Color
 import app.familygem.geni.ui.theme.TreekinColors
+import app.familygem.geni.ui.theme.treekinColorScheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Wallpaper colors: the shared Treekin roles come from the same scheme as the Material widgets. */
+/** One palette for everything: the Treekin roles come from a TreekinPalette, and Material's scheme from those roles. */
 class TreekinSchemeTest {
 
-    @Test fun rolesFollowTheScheme() {
-        val scheme = lightColorScheme(primary = Color(0xFF123456), background = Color(0xFFABCDEF), onBackground = Color(0xFF010203),
-            primaryContainer = Color(0xFF111111), tertiaryContainer = Color(0xFF222222), error = Color(0xFF333333))
-        val colors = TreekinColors.fromScheme(scheme, dark = false)
-        assertEquals(scheme.primary, colors.primary)
-        assertEquals(scheme.background, colors.background)
-        assertEquals(scheme.onBackground, colors.onBackground)
-        assertEquals(scheme.primaryContainer, colors.primaryContainer)
-        assertEquals(scheme.tertiaryContainer, colors.warningContainer)
-        assertEquals(scheme.error, colors.error)
+    private val wallpaper = TreekinPalette.wallpaper({ tone, step -> (0xFF shl 24) or ((tone.ordinal * 40) shl 16) or (255 - step / 4) }, dark = false)
+
+    @Test fun rolesComeFromThePalette() {
+        val colors = TreekinColors.of(wallpaper, dark = false)
+        assertEquals(wallpaper.primary, colors.primary.toArgbInt())
+        assertEquals(wallpaper.background, colors.background.toArgbInt())
+        assertEquals(wallpaper.warningContainer, colors.warningContainer.toArgbInt())
+        assertEquals(wallpaper.portraits, colors.portraits.map { it.toArgbInt() })
         assertTrue(!colors.isDark)
     }
 
-    @Test fun darkSchemeIsDark() {
-        val colors = TreekinColors.fromScheme(darkColorScheme(), dark = true)
-        assertTrue(colors.isDark)
-        assertEquals(4, colors.portraits.size)
+    @Test fun brandColorsAreTheBrandPalette() {
+        assertEquals(TreekinPalette.LIGHT.background, TreekinColors.light.background.toArgbInt())
+        assertEquals(TreekinPalette.DARK.primary, TreekinColors.dark.primary.toArgbInt())
+        assertTrue(TreekinColors.dark.isDark)
     }
 
-    @Test fun hostBackgroundFollowsTheSameResolution() {
-        // The host paints the window behind the content from resolveColors: the wallpaper scheme when there is one, the brand palette otherwise
-        val scheme = lightColorScheme(background = Color(0xFFABCDEF))
-        assertEquals(Color(0xFFABCDEF), app.familygem.geni.ui.theme.resolveColors(scheme, false).background)
-        assertEquals(TreekinColors.light.background, app.familygem.geni.ui.theme.resolveColors(null, false).background)
-        assertEquals(TreekinColors.dark.background, app.familygem.geni.ui.theme.resolveColors(null, true).background)
+    @Test fun materialWidgetsUseTheSameRoles() {
+        val colors = TreekinColors.of(wallpaper, dark = false)
+        val scheme = treekinColorScheme(colors)
+        assertEquals(colors.primary, scheme.primary)
+        assertEquals(colors.background, scheme.background)
+        assertEquals(colors.primaryContainer, scheme.primaryContainer)
     }
+
+    private fun androidx.compose.ui.graphics.Color.toArgbInt() = (alpha * 255 + 0.5f).toInt() shl 24 or ((red * 255 + 0.5f).toInt() shl 16) or
+        ((green * 255 + 0.5f).toInt() shl 8) or (blue * 255 + 0.5f).toInt()
 }

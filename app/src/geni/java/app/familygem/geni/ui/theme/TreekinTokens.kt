@@ -2,7 +2,6 @@ package app.familygem.geni.ui.theme
 
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -44,26 +43,11 @@ class TreekinColors(
     val isDark: Boolean
 ) {
     companion object {
-        /**
-         * The Treekin roles taken from a Material [scheme] (the wallpaper colors), so that shared components and Material widgets on one
-         * screen use the same palette. Warning maps to the tertiary container, hairlines to the outline variant.
-         */
-        fun fromScheme(scheme: ColorScheme, dark: Boolean) = TreekinColors(
-            background = scheme.background, onBackground = scheme.onBackground,
-            surface = if (dark) scheme.surfaceContainer else scheme.surfaceContainerLowest, onSurfaceVariant = scheme.onSurfaceVariant,
-            container = scheme.surfaceContainerHigh, primary = scheme.primary, onPrimary = scheme.onPrimary,
-            primaryContainer = scheme.primaryContainer, onPrimaryContainer = scheme.onPrimaryContainer,
-            warningContainer = scheme.tertiaryContainer, onWarningContainer = scheme.onTertiaryContainer,
-            error = scheme.error, onError = scheme.onError, errorContainer = scheme.errorContainer, onErrorContainer = scheme.onErrorContainer,
-            outline = scheme.outlineVariant, outlineStrong = scheme.outline, navigation = scheme.surfaceContainer,
-            portraits = listOf(scheme.primaryContainer, scheme.secondaryContainer, scheme.tertiaryContainer, scheme.surfaceContainerHighest),
-            portraitText = scheme.onSurface, isDark = dark
-        )
-
         val light = of(TreekinPalette.LIGHT, false)
         val dark = of(TreekinPalette.DARK, true)
 
-        private fun of(p: TreekinPalette, dark: Boolean) = TreekinColors(
+        /** The roles of [p], the brand palette or the wallpaper one (`TreekinPalette.of`). */
+        fun of(p: TreekinPalette, dark: Boolean) = TreekinColors(
             background = Color(p.background), onBackground = Color(p.onBackground), surface = Color(p.surface),
             onSurfaceVariant = Color(p.onSurfaceVariant), container = Color(p.container), primary = Color(p.primary), onPrimary = Color(p.onPrimary),
             primaryContainer = Color(p.primaryContainer), onPrimaryContainer = Color(p.onPrimaryContainer),

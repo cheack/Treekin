@@ -42,8 +42,11 @@ class TreekinPalette(
          * The palette every new Treekin screen paints with, Compose or Views: the wallpaper palette on Android 12 and above when the
          * "Wallpaper colors" option is on, else the brand palette. A screen reads it when it is built.
          */
-        fun current(context: Context, dark: Boolean): TreekinPalette =
-            if (GeniSettings.wallpaperColors(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) wallpaper(SystemTones(context), dark)
+        fun current(context: Context, dark: Boolean): TreekinPalette = of(context, dark, GeniSettings.wallpaperColors(context))
+
+        /** The wallpaper palette when [wallpaperColors] is asked for and the device has one (Android 12+), else the brand palette. */
+        fun of(context: Context, dark: Boolean, wallpaperColors: Boolean): TreekinPalette =
+            if (wallpaperColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) wallpaper(SystemTones(context), dark)
             else if (dark) DARK else LIGHT
 
         /**
