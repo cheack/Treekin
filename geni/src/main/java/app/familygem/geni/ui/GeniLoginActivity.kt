@@ -5,7 +5,6 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
@@ -42,10 +41,6 @@ import app.familygem.geni.auth.AuthResult
 import app.familygem.geni.auth.EncryptedTokenStore
 import app.familygem.geni.auth.OAuth
 import app.familygem.geni.auth.TokenStore
-import app.familygem.geni.sync.JobKind
-import app.familygem.geni.sync.JobState
-import app.familygem.geni.sync.SyncQueue
-import app.familygem.geni.sync.UploadJob
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.NonCancellable
@@ -124,9 +119,9 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         createTreeButton = findViewById(R.id.geni_create_tree_button)
         pendingStatus = findViewById(R.id.geni_pending_status)
         failedButton = findViewById(R.id.geni_failed_button)
-        failedButton.setOnClickListener { showFailed() }
+        failedButton.setOnClickListener { SyncRecovery.showFailed(this, lifecycleScope, ::showQueue) }
         conflictsButton = findViewById(R.id.geni_conflicts_button)
-        conflictsButton.setOnClickListener { chooseConflict() }
+        conflictsButton.setOnClickListener { SyncRecovery.chooseConflict(this, lifecycleScope, conflictScreen::launch, ::showQueue) }
         findViewById<View>(R.id.geni_privacy_policy_link).setOnClickListener { GeniPrivacyPolicy.open(this) }
         findViewById<View>(R.id.geni_terms_link).setOnClickListener { GeniTerms.open(this) }
         applyColors(night)
@@ -440,73 +435,13 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
     /** Number of changes waiting for upload, and the button to the failed ones. */
     private fun showQueue() {
         lifecycleScope.launch {
-            val jobs = Geni.store(applicationContext).allJobs()
-            val pending = jobs.count { it.state == JobState.PENDING || it.state == JobState.SENDING }
-            val failed = jobs.count { it.state == JobState.FAILED }
-            pendingStatus.text = getString(R.string.geni_pending_changes, pending)
-            pendingStatus.visibility = if (pending > 0 && !signedInShown) View.VISIBLE else View.GONE // Signed in, the Sync row says it
-            failedButton.text = getString(R.string.geni_failed_changes, failed)
-            failedButton.visibility = if (failed > 0) View.VISIBLE else View.GONE
-            val conflicts = jobs.count { it.state == JobState.CONFLICT }
-            conflictsButton.text = getString(R.string.geni_conflicts, conflicts)
-            conflictsButton.visibility = if (conflicts > 0) View.VISIBLE else View.GONE
-        }
-    }
-
-    /** Lists the failed changes with Geni's reason; they can be retried or dismissed together. */
-    private fun showFailed() {
-        lifecycleScope.launch {
-            val failed = Geni.store(applicationContext).allJobs().filter { it.state == JobState.FAILED }
-            if (failed.isEmpty()) return@launch showQueue()
-            val text = failed.joinToString("\n\n") { "${it.label}\n${it.error.orEmpty()}" }
-            AlertDialog.Builder(this@GeniLoginActivity)
-                .setTitle(R.string.geni_failed_title)
-                .setMessage(text)
-                .setPositiveButton(R.string.geni_retry_all) { _, _ ->
-                    val ids = failed.map { it.id }.toSet() // Only the jobs shown here, also after confirmation
-                    if (failed.any { it.kind == JobKind.ADD_CHILD || it.kind == JobKind.ADD_PARTNER || it.kind == JobKind.ADD_PHOTO || it.kind == JobKind.ADD_DOCUMENT || it.kind == JobKind.ADD_VIDEO }) confirmRetryAdds(ids) else retryAll(ids)
-                }
-                .setNegativeButton(R.string.geni_dismiss_all) { _, _ -> queueAction { dismissFailed(failed.map { it.id }.toSet()) } }
-                .setNeutralButton(R.string.geni_close, null)
-                .show()
-        }
-    }
-
-    /** Lets the user pick one of the jobs stopped by a conflict, then opens the Conflict screen for it. */
-    private fun chooseConflict() {
-        lifecycleScope.launch {
-            val conflicts = Geni.store(applicationContext).allJobs().filter { it.state == JobState.CONFLICT }
-            when (conflicts.size) {
-                0 -> showQueue()
-                1 -> showConflict(conflicts[0])
-                else -> AlertDialog.Builder(this@GeniLoginActivity)
-                    .setItems(conflicts.map { it.label }.toTypedArray()) { _, which -> showConflict(conflicts[which]) }
-                    .show()
-            }
-        }
-    }
-
-    private fun showConflict(job: UploadJob) {
-        conflictScreen.launch(GeniConflictActivity.intent(this, job.treeId, job.id, job.label))
-    }
-
-    private fun confirmRetryAdds(ids: Set<Long>) {
-        AlertDialog.Builder(this)
-            .setMessage(R.string.geni_retry_adds_warning)
-            .setPositiveButton(R.string.geni_retry_anyway) { _, _ -> retryAll(ids) }
-            .setNegativeButton(R.string.geni_close, null)
-            .show()
-    }
-
-    private fun retryAll(ids: Set<Long>) = queueAction {
-        retryFailed(ids)
-        Geni.resumeUploads?.invoke()
-    }
-
-    private fun queueAction(action: suspend SyncQueue.() -> Unit) {
-        lifecycleScope.launch {
-            Geni.queue(applicationContext).action()
-            showQueue()
+            val counts = SyncRecovery.counts(applicationContext)
+            pendingStatus.text = getString(R.string.geni_pending_changes, counts.pending)
+            pendingStatus.visibility = if (counts.pending > 0 && !signedInShown) View.VISIBLE else View.GONE // Signed in, the Sync row says it
+            failedButton.text = getString(R.string.geni_failed_changes, counts.failed)
+            failedButton.visibility = if (counts.failed > 0) View.VISIBLE else View.GONE
+            conflictsButton.text = getString(R.string.geni_conflicts, counts.conflicts)
+            conflictsButton.visibility = if (counts.conflicts > 0) View.VISIBLE else View.GONE
         }
     }
 
