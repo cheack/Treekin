@@ -1,5 +1,6 @@
 package app.familygem.geni.ui.theme
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -15,5 +16,9 @@ import app.familygem.geni.TreekinFont
  */
 @Composable
 fun LegacyTextDefaults(color: Color = Color.Unspecified, content: @Composable () -> Unit) {
-    ProvideTextStyle(TextStyle(fontFamily = TreekinFont.family(LocalContext.current), letterSpacing = 0.sp, lineHeight = 1.2.em, color = color), content)
+    val context = LocalContext.current
+    // Material's own type scale in Roboto Flex, as before the theme: menus, dialogs and sheets keep their sizes until the polish pass
+    MaterialTheme(typography = TreekinFont.typography(context)) {
+        ProvideTextStyle(TextStyle(fontFamily = TreekinFont.family(context), letterSpacing = 0.sp, lineHeight = 1.2.em, color = color), content)
+    }
 }
