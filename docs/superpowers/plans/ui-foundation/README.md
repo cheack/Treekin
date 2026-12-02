@@ -30,7 +30,7 @@ Home, People, Profile and Account were built before this stage and each carries 
 
 ## Next
 
-1. ~~Move Home, People, Profile and Account onto the theme~~ done (commits 1c20ecb People, 0849fb9 Home, 4998afc Profile, 4323d95 Account). They still size texts one by one (`LegacyTextDefaults`) and draw their own rows; replacing those with `PersonRow`, `SectionHeader` and the type scale is still open: the polish pass (1b) fixed only the listed issues.
+1. ~~Move Home, People, Profile and Account onto the theme~~ done (commits 1c20ecb People, 0849fb9 Home, 4998afc Profile, 4323d95 Account). Their own rows, headers and text sizes were replaced in 1d (below).
 2. ~~Polish pass~~ done (see "Polish pass (stage 1b)").
 3. ~~Tokens: get the table in [tokens.md](tokens.md) approved, then freeze it~~ done 2026-12-02: approved as used, frozen, checked against the code by `TreekinPaletteFrozenTest` and `TreekinTokensFrozenTest`.
 
@@ -50,6 +50,16 @@ Residual differences:
 - A hyphenated compound wider than any card ("Hohenzollern-Sigmaringen-Wolkonskaya" at 200%) still breaks inside, even stacked. Robolectric also does not break after a hyphen (it breaks at "Sigmaring|en"); a device may break at the hyphen. Not checked on a device.
 - Sync badges: Conflict, Failed and Synced keep their icon (on purpose); text sits up to 2 dp off the artboard.
 - Dark shared components against the dark Profile artboard (the only dark artboard render at hand, Chromium 2x): background, card surface, portrait tiles, primary and warning containers match the token table (within 7/255, as documented in [tokens.md](tokens.md)). Two roles differ: the fact container is `#232B25` (artboard `#1D211D`, the card color) and the fact divider `#3B443C` (artboard `#2E332D`). Kept at the token approval (2026-12-02): the container stays distinct from the card behind it. The dark Home artboard was not compared (no render at hand).
+
+## Screens on the shared components (stage 1d, 2026-12-02)
+
+Commits 766eec0 `SectionHeader` icon action and note, `MainPhoto`; f43c53b People; a232831 Home; 8741af3 Profile; 2d1adb4 `LegacyTextDefaults` removed.
+- People: the shared `PersonRow` (sort value as trailing note, `SyncBadge` for Waiting, Conflict, Failed, `MainPhoto`) on the per-row card slices, long-press menu kept; title, search, chips and messages from `TreekinTypography`.
+- Home: "Coming up" and "Recent changes" are `SectionHeader`s (the sync link is the action with its icon); recent changes are `PersonRow`s on a `PersonRowsCard`; header, banner and upcoming cards from the type scale; portrait tiles in the shared portrait colors (the amber tile of the first card stays).
+- Profile: every section starts with a `SectionHeader` ("See all", or the "Edit on Geni" note); Life and On Geni are `FactRow`s (new `strong` option for Life) with `FactDivider`s; hero, buttons, chips, family cards and the More sheet from the type scale; the host gives the text color as the content color.
+- Visible differences, all intended: rows 72 dp; the Conflict badge has its icon; search text 16 sp (was 17); sections 24 dp apart; Profile hero name 34 sp (was 26); the age on an upcoming card 22 sp (was 28) so a two-line date still fits; fact values 16 sp and dividers in the outline color; the Arabic place line no longer makes its row taller; "See all" now centred on its title (gallery goldens).
+- Checked on the emulator (API 36, 390 dp): Home at font scale 1.0 and 2.0, Home, People and Profile in light and dark, the Profile More sheet. People goldens re-recorded and reviewed (light, dark, RTL, 200%).
+- Left as before: at 2.0 the fixed-size upcoming cards on Home cut off the age; Profile keeps its own hero, buttons, chip colors and family tiles (`ProfileColors`).
 
 ## Checked
 
