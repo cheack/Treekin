@@ -331,7 +331,8 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
                     recent.forEach { row ->
                         PersonRow(names(row), row.person?.id ?: row.event.personId, details = kindText(row),
                             trailing = dayText(row.event.date, LocalDate.now(), ZoneId.systemDefault(), true), photo = { MainPhoto(row.person) },
-                            onClick = if (row.person != null) ({ open(row) }) else null) // A person who left the tree has nothing to open
+                            // Whole names and events: a person who left the tree has no profile to open and read them in
+                            onClick = if (row.person != null) ({ open(row) }) else null, lines = Int.MAX_VALUE)
                     }
                 }
             }
