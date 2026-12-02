@@ -12,6 +12,7 @@ Resource files carry no comment marker for the mechanical palette change (`@colo
 | `app/src/main/java/app/familygem/TreesActivity.kt` | `GeniGlue.addTreesMenu(this, bar.menu)` after `bar.inflateMenu(R.menu.trees_menu)` | "Geni account" item in the trees list menu. |
 | `app/src/main/java/app/familygem/TreesActivity.kt` | `if (trees.isEmpty() && GeniGlue.startOnboarding(this)) Unit` as the first branch of the startup `if/else` chain in `onCreate` | Empty trees list opens the Geni login (once per process) instead of the "add a tree" prompt. |
 | `build.gradle` | KSP Gradle plugin on the buildscript classpath | Room code generation in `:geni`; the plugin must share the classloader with AGP. |
+| `build.gradle` | Roborazzi Gradle plugin on the buildscript classpath | Screenshot tests of the Compose components (`app/src/test`); the plugin must share the classloader with AGP. |
 | `app/src/main/java/app/familygem/profile/ProfileActivity.kt` | `GeniGlue.onPersonOpened(this, person) { refresh() }` at the end of `onCreate` | Loads the person's relatives from Geni when the card opens. |
 | `app/src/main/java/app/familygem/profile/ProfileActivity.kt` | `GeniGlue.addProfileMenu(this, menu, person)` in `onCreateOptionsMenu` | "Geni photos", "Geni documents", "Geni videos" and "Keep offline" items for people of Geni trees. |
 | `app/src/main/java/app/familygem/util/TreeUtil.kt` | `GeniGlue.onTreeDeleted(treeId)` at the start of `deleteTree` | Drops the Geni rows of a deleted tree, so a new tree with the same ID does not inherit them. |

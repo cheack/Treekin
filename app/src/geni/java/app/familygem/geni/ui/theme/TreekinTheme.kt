@@ -1,0 +1,101 @@
+package app.familygem.geni.ui.theme
+
+import android.content.Context
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
+import app.familygem.geni.GeniSettings
+
+private val LocalColors = staticCompositionLocalOf { TreekinColors.light }
+private val LocalTypography = staticCompositionLocalOf<TreekinTypography> { error("No TreekinTheme") }
+private val LocalMotion = staticCompositionLocalOf { TreekinMotion(false) }
+
+/** Access to the Treekin roles of the current theme, next to `MaterialTheme`. */
+object TreekinTheme {
+    val colors: TreekinColors @Composable @ReadOnlyComposable get() = LocalColors.current
+    val typography: TreekinTypography @Composable @ReadOnlyComposable get() = LocalTypography.current
+    val motion: TreekinMotion @Composable @ReadOnlyComposable get() = LocalMotion.current
+    val spacing get() = TreekinSpacing
+    val shapes get() = TreekinShapes
+
+    /** True when the user turned animations off in the system settings. */
+    fun reducedMotion(context: Context): Boolean = runCatching {
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }.getOrDefault(false)
+}
+
+/** The Material scheme with the Treekin roles in the slots Material components read. */
+internal fun treekinColorScheme(c: TreekinColors): ColorScheme {
+    // The one place that names the slots, so a light/dark pair cannot drift apart
+    return if (c.isDark) darkColorScheme(
+        primary = c.primary, onPrimary = c.onPrimary, primaryContainer = c.primaryContainer, onPrimaryContainer = c.onPrimaryContainer,
+        secondary = c.primary, onSecondary = c.onPrimary, secondaryContainer = c.primaryContainer, onSecondaryContainer = c.onPrimaryContainer,
+        tertiary = c.primary, onTertiary = c.onPrimary, tertiaryContainer = c.warningContainer, onTertiaryContainer = c.onWarningContainer,
+        background = c.background, onBackground = c.onBackground, surface = c.background, onSurface = c.onBackground,
+        surfaceVariant = c.container, onSurfaceVariant = c.onSurfaceVariant, error = c.error, onError = c.onError,
+        errorContainer = c.errorContainer, onErrorContainer = c.onErrorContainer, outline = c.outlineStrong, outlineVariant = c.outline,
+        surfaceContainerLowest = c.background, surfaceContainerLow = c.background, surfaceContainer = c.container,
+        surfaceContainerHigh = c.surface, surfaceContainerHighest = c.container
+    ) else lightColorScheme(
+        primary = c.primary, onPrimary = c.onPrimary, primaryContainer = c.primaryContainer, onPrimaryContainer = c.onPrimaryContainer,
+        secondary = c.primary, onSecondary = c.onPrimary, secondaryContainer = c.primaryContainer, onSecondaryContainer = c.onPrimaryContainer,
+        tertiary = c.primary, onTertiary = c.onPrimary, tertiaryContainer = c.warningContainer, onTertiaryContainer = c.onWarningContainer,
+        background = c.background, onBackground = c.onBackground, surface = c.background, onSurface = c.onBackground,
+        surfaceVariant = c.container, onSurfaceVariant = c.onSurfaceVariant, error = c.error, onError = c.onError,
+        errorContainer = c.errorContainer, onErrorContainer = c.onErrorContainer, outline = c.outlineStrong, outlineVariant = c.outline,
+        surfaceContainerLowest = c.background, surfaceContainerLow = c.background, surfaceContainer = c.container,
+        surfaceContainerHigh = c.surface, surfaceContainerHighest = c.container
+    )
+}
+
+/**
+ * The Treekin theme for Compose screens.
+ * @param dark Dark colors; by default the device setting, which already follows the stored appearance through the AppCompat night mode
+ * @param wallpaperColors True on Android 12 and above takes the Material colors from the wallpaper instead of the brand colors (opt-in)
+ * @param reducedMotion Zero animation durations; by default the system animation setting
+ */
+@Composable
+fun TreekinTheme(
+    dark: Boolean = isSystemInDarkTheme(),
+    wallpaperColors: Boolean = false,
+    reducedMotion: Boolean = TreekinTheme.reducedMotion(LocalContext.current),
+    content: @Composable () -> Unit
+) {
+    val context = LocalContext.current
+    // One source for both layers: with wallpaper colors the Treekin roles are derived from the same scheme the Material widgets use
+    val wallpaper = if (wallpaperColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else null
+    val colors = if (wallpaper != null) TreekinColors.fromScheme(wallpaper, dark) else if (dark) TreekinColors.dark else TreekinColors.light
+    val scheme = wallpaper ?: treekinColorScheme(colors)
+    val typography = remember(context) { TreekinTypography.of(context) }
+    val shapes = remember {
+        Shapes(extraSmall = RoundedCornerShape(8.dp), small = TreekinShapes.field, medium = TreekinShapes.row, large = RoundedCornerShape(16.dp), extraLarge = TreekinShapes.card)
+    }
+    CompositionLocalProvider(LocalColors provides colors, LocalTypography provides typography, LocalMotion provides TreekinMotion(reducedMotion)) {
+        MaterialTheme(colorScheme = scheme, typography = typography.material(), shapes = shapes, content = content)
+    }
+}
+
+/** The theme chosen in the settings: Light, Dark or System, and the wallpaper colors option. */
+@Composable
+fun TreekinPreferredTheme(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val mode = TreekinThemeMode.fromStored(GeniSettings.storedAppearance(context))
+    TreekinTheme(dark = mode.isDark(isSystemInDarkTheme()), wallpaperColors = GeniSettings.wallpaperColors(context), content = content)
+}

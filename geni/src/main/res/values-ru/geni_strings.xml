@@ -545,4 +545,9 @@
     <string name="geni_profile_family_hint">Открыть семью этого человека</string>
     <string name="geni_profile_cause">Причина: %1$s</string>
     <string name="geni_profile_about_year">около %1$s</string>
+    <string name="geni_ui_synced">Синхронизировано</string>
+    <string name="geni_ui_no_photo">Нет фото</string>
+    <string name="geni_ui_loading">Загрузка</string>
+    <string name="geni_ui_read_only">Только чтение</string>
+    <string name="geni_ui_unavailable">Недоступно</string>
 </resources>

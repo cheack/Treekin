@@ -1,7 +1,6 @@
 package app.familygem.geni.people
 
 import android.content.Intent
-import android.content.res.Configuration
 import android.os.Bundle
 import android.util.Log
 import android.view.Menu
@@ -11,13 +10,9 @@ import androidx.appcompat.app.ActionBar
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import app.familygem.Global
 import app.familygem.Memory
@@ -29,6 +24,7 @@ import app.familygem.geni.Geni
 import app.familygem.geni.GeniGlue
 import app.familygem.geni.home.HomeFragment
 import app.familygem.geni.home.MainTab
+import app.familygem.geni.ui.ScreenHost
 import app.familygem.geni.sync.JobKind
 import app.familygem.geni.sync.QueueStatus
 import app.familygem.geni.ui.GeniLoginActivity
@@ -83,23 +79,14 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val composeView = view.findViewById<ComposeView>(R.id.geni_people_content)
-        composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        composeView.setBackgroundColor((if (night) PeopleColors.dark else PeopleColors.light).background.toArgb()) // Behind the inset padding too
-        composeView.setContent {
+        // The host disposes the view with the fragment's view, sets the background behind the inset padding and pads for the system bars
+        ScreenHost.setContent(composeView, themed = false) { // People keeps its own theme until it adopts TreekinTheme
             PeopleTheme {
                 PeopleScreen(entries, syncStates, idsNumeric, Global.settings.expert, focusSearch, { focusSearch = false }, keyboardOpen, this)
             }
         }
         // Side margins live in the list, so the bottom bar spans the full width; the keyboard hides the bar
-        interfacer = { insets ->
-            // The keyboard of a dialog can hide without a last insets pass that drops its height: it counts only while it is shown
-            val root = ViewCompat.getRootWindowInsets(view)
-            keyboardOpen = root?.isVisible(WindowInsetsCompat.Type.ime()) == true
-            val bottom = if (keyboardOpen || root == null) insets.bottom
-            else root.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()).bottom
-            composeView.updatePadding(insets.left, 0, insets.right, bottom)
-        }
+        interfacer = ScreenHost.insets(composeView) { keyboardOpen = it }
         ViewCompat.requestApplyInsets(view)
         observeSync()
     }

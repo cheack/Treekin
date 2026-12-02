@@ -11,6 +11,7 @@ object GeniSettings {
     private const val BIRTHDAY_REMINDERS = "birthday_reminders"
     private const val SYNC_ON_MOBILE = "sync_on_mobile"
     private const val APPEARANCE = "appearance"
+    private const val WALLPAPER_COLORS = "wallpaper_colors"
 
     /** The appearance read once per process: the diagram asks for it while drawing every line. */
     @Volatile
@@ -41,6 +42,14 @@ object GeniSettings {
     /** The chosen appearance; [AppearanceMode.DEFAULT] (Geni Light) until the user picks another one. */
     fun appearance(context: Context): AppearanceMode =
         appearanceCache ?: AppearanceMode.fromStored(prefs(context).getString(APPEARANCE, null)).also { appearanceCache = it }
+
+    /** The raw stored appearance (`geni_light`, `geni_dark`, the retired `original`) for the Compose theme, which reads `original` as System. */
+    fun storedAppearance(context: Context): String? = prefs(context).getString(APPEARANCE, null)
+
+    /** True to take the Compose colors from the wallpaper on Android 12 and above; the brand colors otherwise (default). */
+    fun wallpaperColors(context: Context): Boolean = prefs(context).getBoolean(WALLPAPER_COLORS, false)
+
+    fun setWallpaperColors(context: Context, value: Boolean) = prefs(context).edit().putBoolean(WALLPAPER_COLORS, value).apply()
 
     fun setAppearance(context: Context, mode: AppearanceMode) {
         appearanceCache = mode

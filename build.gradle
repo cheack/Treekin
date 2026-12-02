@@ -8,6 +8,7 @@ buildscript {
         classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.21'
         classpath 'org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.3.21' // GENI-HOOK
         classpath 'com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin:2.3.13' // GENI-HOOK
+        classpath 'io.github.takahirom.roborazzi:io.github.takahirom.roborazzi.gradle.plugin:1.80.0' // GENI-HOOK
     }
 }
 allprojects {

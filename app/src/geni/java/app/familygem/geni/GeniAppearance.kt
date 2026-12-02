@@ -3,6 +3,7 @@ package app.familygem.geni
 import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
@@ -11,6 +12,7 @@ import androidx.annotation.AttrRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import app.familygem.geni.home.AccountActions
+import app.familygem.geni.ui.theme.TreekinThemeMode
 import java.util.WeakHashMap
 
 /**
@@ -24,7 +26,7 @@ object GeniAppearance {
 
     /** Applies the stored night mode and the palette to every activity before it inflates its views. */
     fun install(app: Application) {
-        AppCompatDelegate.setDefaultNightMode(GeniSettings.appearance(app).nightMode)
+        AppCompatDelegate.setDefaultNightMode(themeMode(app).nightMode)
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) = apply(activity)
 
@@ -48,10 +50,14 @@ object GeniAppearance {
         })
     }
 
+    /** Light, Dark or System from the stored preference: Compose and the Views both follow this one reading (the retired `original` is System). */
+    private fun themeMode(context: Context) = TreekinThemeMode.fromStored(GeniSettings.storedAppearance(context))
+
     private fun apply(activity: Activity) {
         val mode = GeniSettings.appearance(activity)
         applied[activity] = mode
-        val dark = mode == AppearanceMode.GENI_DARK
+        val night = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val dark = themeMode(activity).isDark(night)
         activity.theme.applyStyle(if (dark) R.style.Geni_Palette_Dark else R.style.Geni_Palette_Light, true)
     }
 
@@ -66,9 +72,9 @@ object GeniAppearance {
      * the palette alone does not, so the current one is rebuilt here, and the others when they resume.
      */
     fun choose(activity: Activity, mode: AppearanceMode) {
-        if (mode == GeniSettings.appearance(activity)) return
+        if (mode.stored == GeniSettings.storedAppearance(activity)) return // Not the resolved mode: a stored `original` still has to be replaced
         GeniSettings.setAppearance(activity, mode)
-        AppCompatDelegate.setDefaultNightMode(mode.nightMode)
+        AppCompatDelegate.setDefaultNightMode(themeMode(activity).nightMode)
         activity.window.decorView.post { recreateIfStale(activity) }
     }
 

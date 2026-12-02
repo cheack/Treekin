@@ -509,4 +509,9 @@
     <string name="geni_profile_family_hint">Open the family of this person</string>
     <string name="geni_profile_cause">Cause: %1$s</string>
     <string name="geni_profile_about_year">about %1$s</string>
+    <string name="geni_ui_synced">Synced</string>
+    <string name="geni_ui_no_photo">No photo</string>
+    <string name="geni_ui_loading">Loading</string>
+    <string name="geni_ui_read_only">Read only</string>
+    <string name="geni_ui_unavailable">Not available</string>
 </resources>

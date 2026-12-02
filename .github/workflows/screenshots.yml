@@ -1,0 +1,43 @@
+# Compares the Compose component screenshots with the reference images stored in Git (app/src/test/screenshots).
+# It only verifies: a changed look fails the run and uploads the diff images; baselines are never rewritten here.
+# To accept an intended change, run `gradle :app:recordRoborazziDebug` locally, review the images and commit them.
+name: Screenshot tests
+
+on:
+  pull_request:
+  push:
+    branches: [geni]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.0'
+
+      - name: Android SDK platform
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"
+
+      - name: Verify screenshots
+        run: gradle --console=plain :app:verifyRoborazziDebug
+
+      - name: Upload the differences
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-differences
+          path: app/build/outputs/roborazzi/*_compare.png
