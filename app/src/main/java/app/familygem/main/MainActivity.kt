@@ -55,6 +55,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     private lateinit var binding: MainActivityBinding
     lateinit var manager: FragmentManager
     private lateinit var shell: app.familygem.geni.home.MainShell // GENI-HOOK
+    private var shownExpert: Boolean? = null // GENI-HOOK
     /** The pages of the main view, bottom to top (GENI-HOOK: our own stack instead of the FragmentManager one). The last is on screen and resumed, the others are hidden and only started. */
     private val pages = ArrayList<BaseFragment>()
     val pageCount get() = pages.size
@@ -150,6 +151,10 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     private fun showExpertItems() {
         val menu = binding.mainMenu.menu
         val expert = Global.settings.expert
+        if (expert != shownExpert) { // The page's toolbar offers expert actions too (Tree settings exports)
+            if (shownExpert != null) refreshToolbar()
+            shownExpert = expert
+        }
         menu.findItem(R.id.menu_sources).isVisible = expert
         menu.findItem(R.id.menu_repositories).isVisible = expert
         menu.findItem(R.id.menu_submitters).isVisible = expert

@@ -165,7 +165,8 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
         // Sometimes MainActivity calls onPause() during the creation of the diagram, e.g. on entering multi window
         // therefore we need to check this state and in case restart diagram
         box.postDelayed({
-            if (binding.diagramWheel.root.isVisible && diagramJob != null && diagramJob!!.isCancelled) {
+            // GENI-HOOK isResumed: not while another page is on top
+            if (isResumed && binding.diagramWheel.root.isVisible && diagramJob != null && diagramJob!!.isCancelled) {
                 startDiagram()
             }
         }, 1000)

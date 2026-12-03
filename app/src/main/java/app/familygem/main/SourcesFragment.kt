@@ -215,10 +215,7 @@ class SourcesFragment : BaseFragment() {
         }
     }
 
-    override fun onPause() {
-        super.onPause()
-        requireActivity().intent.removeExtra(Choice.SOURCE)
-    }
+    // GENI-HOOK no onPause() removing Choice.SOURCE: the picker keeps its mode for the life of the activity
 
     /** Composes a string with all the content of a source to be searched. */
     private fun getSearchText(source: Source): String {

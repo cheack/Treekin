@@ -26,7 +26,7 @@ import org.folg.gedcom.model.Media
 import java.util.Locale
 
 /** Adapter for [GalleryFragment]. */
-class GalleryAdapter(private val mediaList: List<MediaWrapper>) : RecyclerView.Adapter<GalleryAdapter.MediaViewHolder>(), Filterable {
+class GalleryAdapter(private val fragment: androidx.fragment.app.Fragment, private val mediaList: List<MediaWrapper>) : RecyclerView.Adapter<GalleryAdapter.MediaViewHolder>(), Filterable {
 
     private val selectedMedia: MutableList<MediaWrapper> = mutableListOf() // Some media selected by the search feature
 
@@ -56,7 +56,7 @@ class GalleryAdapter(private val mediaList: List<MediaWrapper>) : RecyclerView.A
             view.setOnClickListener(this)
             view.setTag(R.id.tag_object, media)
             val activity = view.context as AppCompatActivity
-            activity.supportFragmentManager.findFragmentById(R.id.main_fragment)!!.registerForContextMenu(view)
+            fragment.registerForContextMenu(view) // GENI-HOOK the owning page, not the last one added: pages are shown and hidden
             val existingJob = imageView.getTag(R.id.tag_job) as? Job
             existingJob?.cancel()
             if (wrapper.fileUri == null)

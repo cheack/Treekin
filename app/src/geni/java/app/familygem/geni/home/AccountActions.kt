@@ -222,6 +222,8 @@ object AccountActions {
         if (!pendingPdf || pdfTarget?.get() !== fragment) return
         pendingPdf = false
         pdfTarget = null
+        // The user moved on while the diagram was drawing: no save dialog over another page
+        if (!fragment.isResumed) return
         fragment.generatePdf()
     }
 }

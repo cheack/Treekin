@@ -74,7 +74,7 @@ class GalleryFragment : BaseFragment() {
         sharedMediaOnly = requireActivity().intent.getBooleanExtra(Choice.MEDIA, false)
         mediaVisitor = MediaLeaders(sharedMediaOnly, true)
         recyclerView.layoutManager = GridLayoutManager(context, 2)
-        adapter = GalleryAdapter(mediaVisitor.list)
+        adapter = GalleryAdapter(this, mediaVisitor.list)
         recyclerView.adapter = adapter
         setInterfacer(view.findViewById(R.id.recycler_fab), recyclerView)
         progress = view.findViewById(R.id.recycler_progress)
@@ -96,8 +96,7 @@ class GalleryFragment : BaseFragment() {
 
     override fun onPause() {
         super.onPause()
-        // Resets the extra if no shared media has been chosen
-        requireActivity().intent.removeExtra(Choice.MEDIA)
+        // GENI-HOOK Choice.MEDIA stays: a covered page is paused, and the picker keeps its mode for the life of the activity
         // Cancels any active job
         if (checkJob?.isActive == true) checkJob?.cancel()
         if (copyJob?.isActive == true) copyJob?.cancel()

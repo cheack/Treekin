@@ -251,11 +251,7 @@ class PersonsFragment : BaseFragment() {
         }
     }
 
-    override fun onPause() {
-        super.onPause()
-        // Resets the extra in case of leaving this fragment without choosing a person
-        requireActivity().intent.removeExtra(Choice.PERSON)
-    }
+    // GENI-HOOK no onPause() removing Choice.PERSON: a covered page is paused now, and the picker keeps its mode for the life of the activity
 
     /**
      * Checks if all people's IDs contain numbers.

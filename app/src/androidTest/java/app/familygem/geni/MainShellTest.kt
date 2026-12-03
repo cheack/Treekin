@@ -40,11 +40,13 @@ import org.junit.runner.RunWith
 class MainShellTest {
 
     private var autoSave = false
+    private var prepared = false
 
     @Before
     fun setUp() {
         GeniGlue.install()
         assumeTrue("needs an open tree", Global.settings.currentTree != null)
+        prepared = true
         autoSave = Global.settings.autoSave
         Global.settings.autoSave = false
         val gedcom = Gedcom()
@@ -59,6 +61,7 @@ class MainShellTest {
 
     @After
     fun tearDown() {
+        if (!prepared) return // Skipped: nothing was changed, so nothing is put back
         Global.settings.autoSave = autoSave
         Global.settings.save()
         Global.gc = null
@@ -230,6 +233,18 @@ class MainShellTest {
             scenario.sync { assertOnlyFront(it, PersonsFragment::class.java) }
             scenario.sync { MainTabs.show(it, MainTab.TREE) }
             scenario.sync { assertOnlyFront(it, DiagramFragment::class.java) }
+        }
+    }
+
+    @Test
+    fun aPickerKeepsItsModeWhenCoveredAndUncovered() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        for (choice in listOf(Choice.PERSON, Choice.MEDIA, Choice.SOURCE)) {
+            ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java).putExtra(choice, true)).use { scenario ->
+                scenario.sync { MainTabs.show(it, MainTab.TREE) }
+                scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
+                scenario.sync { assertTrue("$choice lost", it.intent.getBooleanExtra(choice, false)) }
+            }
         }
     }
 
