@@ -48,6 +48,42 @@ object TreeFixture {
         children.forEach { gedcom.getPerson(it).addParentFamilyRef(ParentFamilyRef().apply { ref = id }) }
     }
 
+    /**
+     * A larger tree for timings: [generations] of descendants of one couple, each couple with [children] children who each marry a partner
+     * from outside. With 5 generations and 3 children: 2 + 3·2 + 9·2 + 27·2 + 81·2 + 243 people (485). IDs are stable, root I1.
+     */
+    fun large(generations: Int = 5, children: Int = 3): Gedcom {
+        val gedcom = Gedcom()
+        var next = 1
+        var family = 1
+        fun add(sex: String, year: Int): String {
+            val id = "I${next++}"
+            val first = if (sex == "M") listOf("Ivan", "Pyotr", "Nikolai", "Sergei", "Boris")[next % 5] else listOf("Anna", "Maria", "Vera", "Olga", "Elena")[next % 5]
+            gedcom.addPerson(person(id, "$first /Petrov$id/", sex, year.toString()))
+            return id
+        }
+        var couples = listOf(add("M", 1850) to add("F", 1852))
+        gedcom.createIndexes()
+        for (generation in 1..generations) {
+            val nextCouples = ArrayList<Pair<String, String>>()
+            for ((husband, wife) in couples) {
+                val kids = (1..children).map { add(if (it % 2 == 0) "F" else "M", 1850 + generation * 25) }
+                gedcom.createIndexes()
+                family(gedcom, "F${family++}", husband, wife, *kids.toTypedArray())
+                if (generation < generations) for (kid in kids) {
+                    val male = gedcom.getPerson(kid).eventsFacts.first { it.tag == "SEX" }.value == "M"
+                    val partner = add(if (male) "F" else "M", 1852 + generation * 25)
+                    gedcom.createIndexes()
+                    nextCouples.add(if (male) kid to partner else partner to kid)
+                }
+            }
+            couples = nextCouples
+        }
+        gedcom.header = TreeUtil.createHeader("fixture.json")
+        gedcom.createIndexes()
+        return gedcom
+    }
+
     /** [mode]: null for the whole lineage, "one" for Anna alone, "empty" for nobody. */
     fun build(multi: Boolean = false, long: Boolean = false, mode: String? = null): Gedcom {
         val anna = if (long) "Anna Maria Alexandrovna /Orlova-Petrova Ольга/" else "Anna /Orlova/"
@@ -83,7 +119,23 @@ object TreeFixture {
     }
 
     /** Adds [gedcom] as a new tree, opens it and selects [selected]; returns the tree ID for [close]. */
+    private var previousTree = 0
+    private val titles = setOf("Petrov fixture", "Large fixture")
+
+    /** Deletes the fixture trees a killed run left behind (a force-stopped hold never reaches its cleanup). */
+    fun removeLeftovers(context: Context) {
+        val left = Global.settings.trees.filter { it.title in titles }.map { it.id }
+        for (id in left) {
+            runBlocking { TreeUtil.deleteTree(id) }
+            File(context.filesDir, "$id.json").delete()
+        }
+        if (Global.settings.getTree(Global.settings.openTree) == null) Global.settings.openTree = 0
+        Global.settings.save()
+    }
+
     fun open(gedcom: Gedcom, selected: String = "I3"): Int {
+        removeLeftovers(Global.context)
+        previousTree = Global.settings.openTree
         val treeId = Global.settings.max() + 1
         Global.settings.addTree(Settings.Tree(treeId, "Petrov fixture", 0, 0, null, null, null, 0))
         Global.settings.openTree = treeId
@@ -103,5 +155,10 @@ object TreeFixture {
         Memory.clear()
         runBlocking { TreeUtil.deleteTree(treeId) }
         File(context.filesDir, "$treeId.json").delete()
+        // The tree that was open before comes back, so that later tests needing an open tree still find one
+        if (previousTree != 0 && Global.settings.getTree(previousTree) != null) {
+            Global.settings.openTree = previousTree
+            Global.settings.save()
+        }
     }
 }
