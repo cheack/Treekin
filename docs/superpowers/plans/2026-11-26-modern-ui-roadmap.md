@@ -135,7 +135,8 @@ Found in the first device pass; each row of the [results table](2026-12-03-treek
 #### Owner requests (2026-12-03)
 
 - [x] Main menu (drawer): remove Notes.
-- [ ] Main menu: redesign it in the Treekin style (palette, type, what it holds next to the bottom bar or rail).
+- [x] Main menu: redesign it in the Treekin style (palette, type, what it holds next to the bottom bar or rail).
+  Done 2026-12-03 on the owner's implementation plan (Compose `MainDrawer` in `DrawerLayout`, `MainShellTest`, goldens `drawer_*`). It differs from the first design below: Save and Revert (overflow) stay while Auto save is off; Home/Tree/People/Account are listed only where no bar or rail shows (pickers, Families, Media, Tree settings); Go to tree root on the Tree; Sync backlog stays; the tablet rail does not expand into the menu; no About row (it is in Settings).
   First design (2026-12-03) on the canvas page ["Main menu"](https://claude.ai/artifact/8aAr3fXFUMUbN1oikZEuGv#page-menu): phone light and dark, tablet.
   - Phone: a modal drawer that holds only what the bottom bar lacks. A tree card on top (tree mark, name, people count, sync status); "In this tree": Families, Photos and documents (with counts), Tree settings; then Settings and About Treekin. No Home/Tree/People/Account rows, no tree photo header, no Switch tree, no Save (every tree is a Geni tree).
   - Selected row in the palette's secondary container (fixes the orange selection); the list keeps clear of the navigation bar.
