@@ -91,6 +91,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
     private lateinit var moveLayout: MoveLayout
     private lateinit var box: RelativeLayout
     private var fulcrumView: GraphicPerson? = null
+    private var chrome: app.familygem.geni.TreeChrome? = null // GENI-HOOK zoom buttons and selected-person panel
     private var glow: FulcrumGlow? = null
     private lateinit var lines: Lines
     private lateinit var backLines: Lines
@@ -116,6 +117,16 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
         binding = DiagramFragmentBinding.inflate(inflater, container, false)
         app.familygem.geni.GeniDiagram.styleButtons(binding.diagramHamburger, binding.diagramOptions) // GENI-HOOK
         app.familygem.geni.GeniDiagram.styleCanvas(binding.diagramFrame) // GENI-HOOK
+        chrome = app.familygem.geni.TreeChrome(binding.root as ViewGroup, object : app.familygem.geni.TreeChrome.Host { // GENI-HOOK
+            override fun zoom(factor: Float) = binding.diagramFrame.zoomBy(factor)
+            override fun center() = centerOnFulcrum()
+            override fun openProfile(person: Person) {
+                Memory.setLeader(person)
+                startActivity(Intent(context(), ProfileActivity::class.java))
+            }
+            override fun canZoomIn() = binding.diagramFrame.canZoomIn()
+            override fun canZoomOut() = binding.diagramFrame.canZoomOut()
+        })
         binding.diagramHamburger.setOnClickListener {
             val drawer = requireActivity().findViewById<DrawerLayout>(R.id.main_layout)
             drawer.openDrawer(GravityCompat.START)
@@ -141,11 +152,13 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
         }
         moveLayout = binding.diagramFrame
         moveLayout.graph = graph
+        moveLayout.onScaleChanged = Runnable { chrome?.refreshZoom() } // GENI-HOOK
         box = binding.diagramBox
         interfacer = { insets ->
             binding.diagramFrame.setPadding(insets.left, insets.top, insets.right, insets.bottom)
             binding.diagramHamburger.updateLayoutParams<ViewGroup.MarginLayoutParams> { leftMargin = insets.left; topMargin = insets.top }
             binding.diagramOptions.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = insets.top; rightMargin = insets.right }
+            chrome?.setInsets(insets.left, insets.right, insets.bottom) // GENI-HOOK
         }
         FamilyNode.marriageYearProvider = {
             val converter = DateConverter(it)
@@ -179,6 +192,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
 
     /** Identifies the fulcrum person to start from, shows the button 'Add the first person' or starts the diagram. */
     private fun startDiagram() {
+        chrome?.showPerson(null) // GENI-HOOK no panel against a stale graph
         // Finds fulcrum
         val ids = arrayOf(Global.indi, Global.settings.currentTree.root, TreeUtil.findRootId(Global.gc))
         var fulcrum: Person? = null
@@ -284,6 +298,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
                     }
                 }
                 binding.diagramWheel.root.visibility = View.GONE
+                chrome?.showPerson(graph.fulcrum) // GENI-HOOK
                 app.familygem.geni.home.AccountActions.diagramDrawn(this@DiagramFragment) // GENI-HOOK
             }
         } else { // Two or more persons in the diagram or PDF print
@@ -343,13 +358,21 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
         duplicateLines.invalidate()
         binding.diagramWheel.root.visibility = View.GONE
         // Pans to fulcrum
-        val scale = moveLayout.minimumScale()
+        moveLayout.minimumScale()
+        centerOnFulcrum()
+        chrome?.showPerson(graph.fulcrum) // GENI-HOOK
+        app.familygem.geni.home.AccountActions.diagramDrawn(this) // GENI-HOOK a PDF export asked for by the Account screen
+    }
+
+    /** Pans so that the fulcrum card is in the middle of the view, at the present scale. */
+    private fun centerOnFulcrum() {
+        val fulcrum = fulcrumView ?: return
+        val scale = moveLayout.scale
         val padding = box.paddingTop * scale
         moveLayout.panTo(
-            (toPx(fulcrumView!!.metric.centerX()) * scale - moveLayout.width / 2 + padding).toInt(),
-            (toPx(fulcrumView!!.metric.centerY()) * scale - moveLayout.height / 2 + padding).toInt()
+            (toPx(fulcrum.metric.centerX()) * scale - moveLayout.width / 2 + padding).toInt(),
+            (toPx(fulcrum.metric.centerY()) * scale - moveLayout.height / 2 + padding).toInt()
         )
-        app.familygem.geni.home.AccountActions.diagramDrawn(this) // GENI-HOOK a PDF export asked for by the Account screen
     }
 
     /** Updates both diagram and main menu. */

@@ -31,35 +31,56 @@ public class MoveLayout extends FrameLayout {
     private int mendX, mendY; // Position correction for the child with scaled size
     float scale = .7f;
     boolean scaling; // the screen has been touched with two fingers
+    Runnable onScaleChanged; // told when the scale changes
 
     public MoveLayout(Context context, AttributeSet attributeSet) {
         super(context, attributeSet);
         ScaleGestureDetector.SimpleOnScaleGestureListener scaleListener = new ScaleGestureDetector.SimpleOnScaleGestureListener() {
             @Override
             public boolean onScale(ScaleGestureDetector scaleGestureDetector) {
-                final float scaleFactor = scaleGestureDetector.getScaleFactor();
-                float minimum = Math.min((float)width / childWidth, (float)height / childHeight);
-                scale = Math.max(minimum, scale * scaleFactor);
-                if (scale > 5) {
-                    scale = child.getScaleX();
-                    return false;
-                }
-                child.setScaleX(scale);
-                child.setScaleY(scale);
-                calcOverScroll(true);
-                // Corrects scroll while scaling
-                float distX = childWidth / 2f - getScrollX() - scaleGestureDetector.getFocusX();
-                distX -= distX * scaleFactor;
-                float distY = childHeight / 2f - getScrollY() - scaleGestureDetector.getFocusY();
-                distY -= distY * scaleFactor;
-                scrollBy((int)distX, (int)distY);
-                lastX = getScrollX();
-                lastY = getScrollY();
-                return true;
+                return applyScale(scaleGestureDetector.getScaleFactor(), scaleGestureDetector.getFocusX(), scaleGestureDetector.getFocusY());
             }
         };
         scaleDetector = new ScaleGestureDetector(context, scaleListener);
         scroller = new OverScroller(context);
+    }
+
+    /** Scales by [factor] keeping the point (focusX, focusY) of the view still; false when the limits stop it. Shared by pinch and the zoom buttons. */
+    boolean applyScale(float scaleFactor, float focusX, float focusY) {
+        float minimum = Math.min((float)width / childWidth, (float)height / childHeight);
+        scale = Math.max(minimum, scale * scaleFactor);
+        if (scale > 5) {
+            scale = child.getScaleX();
+            return false;
+        }
+        child.setScaleX(scale);
+        child.setScaleY(scale);
+        calcOverScroll(true);
+        // Corrects scroll while scaling
+        float distX = childWidth / 2f - getScrollX() - focusX;
+        distX -= distX * scaleFactor;
+        float distY = childHeight / 2f - getScrollY() - focusY;
+        distY -= distY * scaleFactor;
+        scrollBy((int)distX, (int)distY);
+        lastX = getScrollX();
+        lastY = getScrollY();
+        if (onScaleChanged != null) onScaleChanged.run();
+        return true;
+    }
+
+    /** Zooms by a button: stops any fling, zooms around the center of the view. */
+    void zoomBy(float factor) {
+        if (child == null || childWidth == 0 || childHeight == 0) return;
+        scroller.forceFinished(true);
+        applyScale(factor, getWidth() / 2f, getHeight() / 2f);
+    }
+
+    boolean canZoomIn() {
+        return childWidth > 0 && childHeight > 0 && scale < 5 - .001f;
+    }
+
+    boolean canZoomOut() {
+        return childWidth > 0 && childHeight > 0 && scale > Math.min((float)width / childWidth, (float)height / childHeight) + .001f;
     }
 
     @Override

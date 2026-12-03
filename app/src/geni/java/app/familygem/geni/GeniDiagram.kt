@@ -48,7 +48,7 @@ object GeniDiagram {
     private var cachedPalette: TreekinPalette? = null
 
     /** The palette the Tree paints with: the current appearance and wallpaper colors option. */
-    private fun palette(context: Context): TreekinPalette {
+    fun palette(context: Context): TreekinPalette {
         val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val dark = TreekinThemeMode.fromStored(GeniSettings.storedAppearance(context)).isDark(night)
         val key = Pair(dark, GeniSettings.wallpaperColors(context))

@@ -6,4 +6,11 @@
     <string name="diagram">Дерево</string>
     <string name="diagram_settings">Настройки вида дерева</string>
     <string name="generations_display_diagram">Установите, сколько поколений отображать в дереве:</string>
+    <string name="geni_tree_zoom_in">Увеличить</string>
+    <string name="geni_tree_zoom_out">Уменьшить</string>
+    <string name="geni_tree_center">Показать выбранного человека</string>
+    <string name="geni_tree_panel_profile">Профиль</string>
+    <string name="geni_tree_panel_selected">Выбран: %1$s</string>
+    <string name="geni_tree_children">Детей: %1$d</string>
+    <string name="geni_tree_child">1 ребёнок</string>
 </resources>

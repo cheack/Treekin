@@ -10,4 +10,12 @@
     <string name="diagram_settings">Tree view settings</string>
     <string name="generations_display_diagram">Set how many generations display in the tree:</string>
     <!-- GENERATED:END -->
+    <string name="geni_tree_zoom_in">Zoom in</string>
+    <string name="geni_tree_zoom_out">Zoom out</string>
+    <string name="geni_tree_center">Center on the selected person</string>
+    <string name="geni_tree_panel_profile">Profile</string>
+    <string name="geni_tree_panel_selected">Selected person: %1$s</string>
+    <string name="geni_tree_children">%1$d children</string>
+    <string name="geni_tree_child">1 child</string>
+
 </resources>
