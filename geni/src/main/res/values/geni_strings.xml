@@ -580,4 +580,12 @@
     <string name="geni_lineage_biological">Biological</string>
     <string name="geni_edit_invite_privacy">Invite and privacy</string>
     <string name="geni_edit_more_names">More name fields</string>
+    <string name="geni_ui_back">Back</string>
+    <string name="geni_settings_auto_save_note">Save every change as you make it</string>
+    <string name="geni_settings_expert_note">Sources, repositories, submitters and exports</string>
+    <string name="geni_settings_alarms">Allow exact alarms</string>
+    <string name="geni_settings_alarms_note">Needed to send birthday reminders on time</string>
+    <string name="geni_settings_backup_note">Copy a tree and its media to a ZIP file</string>
+    <string name="geni_account_app_settings">App settings</string>
+    <string name="geni_account_app_settings_note">Auto save, advanced tools, local backup</string>
 </resources>

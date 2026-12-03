@@ -301,6 +301,10 @@ class GeniAccountPage(
             Geni.host?.openAbout(activity)
         }
 
+        override fun onAppSettings() {
+            Geni.host?.openSettings(activity)
+        }
+
         override fun onLogout() {
             AlertDialog.Builder(activity)
                 .setMessage(R.string.geni_logout_confirm)

@@ -98,6 +98,8 @@ object AccountActions {
 
     fun openAbout(activity: Activity) = activity.startActivity(Intent(activity, AboutActivity::class.java))
 
+    fun openSettings(activity: Activity) = activity.startActivity(Intent(activity, app.familygem.SettingsActivity::class.java))
+
     // Language: the list of locales_config, as the old settings page offers it
 
     private class Language(val code: String?, val percent: Int)
@@ -114,10 +116,19 @@ object AccountActions {
     }
 
     private fun label(activity: Activity, language: Language): String {
-        val code = language.code ?: return activity.getString(app.familygem.R.string.system_language)
+        val code = language.code ?: return systemLanguage(activity)
         val locale = java.util.Locale.forLanguageTag(code)
         val name = locale.getDisplayLanguage(locale).replaceFirstChar { it.uppercase() }
         return if (language.percent in 1..99) "$name (${language.percent}%)" else name
+    }
+
+    /** "System language" in the device's language, not the app's: a wrongly chosen language can still be undone. */
+    private fun systemLanguage(activity: Activity): String {
+        val supported = languages(activity).mapNotNull { it.code }.toTypedArray()
+        val device = androidx.core.app.LocaleManagerCompat.getSystemLocales(Global.context).getFirstMatch(supported)
+            ?: return activity.getString(app.familygem.R.string.system_language)
+        val configuration = android.content.res.Configuration(activity.resources.configuration).apply { setLocale(device) }
+        return activity.createConfigurationContext(configuration).getText(app.familygem.R.string.system_language).toString()
     }
 
     fun languageName(activity: Activity): String {

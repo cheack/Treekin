@@ -56,6 +56,7 @@ internal interface AccountCallbacks {
     fun onPrivacy()
     fun onTerms()
     fun onAbout()
+    fun onAppSettings()
     fun onLogout()
     fun onNavigate(target: MainTarget)
 }
@@ -232,6 +233,9 @@ internal class GeniAccountView(private val activity: AppCompatActivity, private 
         card.addView(row(null, activity.getString(R.string.geni_account_export), exportNote, trailing = null) { callbacks.onExport() })
         card.addView(divider())
         card.addView(row(null, activity.getString(R.string.geni_account_language), languageNote, trailing = null) { callbacks.onLanguage() })
+        card.addView(divider())
+        card.addView(row(null, activity.getString(R.string.geni_account_app_settings),
+            text(14, 400, c.variant).apply { setText(R.string.geni_account_app_settings_note) }, trailing = null) { callbacks.onAppSettings() })
         return card
     }
 

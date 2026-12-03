@@ -76,6 +76,9 @@ interface TreeHost {
     /** Opens the About screen of the app. */
     fun openAbout(activity: android.app.Activity) {}
 
+    /** Opens the app's settings (auto save, advanced tools, local backup...). */
+    fun openSettings(activity: android.app.Activity) {}
+
     /** The birthday reminder time and whether the system still has to allow exact alarms, null if the app has none. */
     fun reminder(activity: android.app.Activity): Reminder? = null
 

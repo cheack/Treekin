@@ -139,6 +139,8 @@ object AppTreeHost : TreeHost {
 
     override fun openAbout(activity: android.app.Activity) = app.familygem.geni.home.AccountActions.openAbout(activity)
 
+    override fun openSettings(activity: android.app.Activity) = app.familygem.geni.home.AccountActions.openSettings(activity)
+
     override fun reminder(activity: android.app.Activity) = app.familygem.geni.home.AccountActions.reminder(activity)
 
     override fun chooseReminderTime(activity: android.app.Activity, onChanged: () -> Unit) =

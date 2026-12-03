@@ -90,41 +90,6 @@ object GeniGlue {
         return GeniHooks.startOnboarding(activity)
     }
 
-    /** Removes the upstream Premium advertisement (purchase of FamilyGem Premium) from the About screen. */
-    fun hidePremium(activity: androidx.appcompat.app.AppCompatActivity) {
-        val manager = activity.supportFragmentManager
-        manager.findFragmentById(app.familygem.R.id.about_premium)?.let {
-            manager.beginTransaction().remove(it).commitNow()
-        }
-        activity.findViewById<android.view.View>(app.familygem.R.id.about_premium)?.visibility = android.view.View.GONE
-        addAboutNotes(activity)
-    }
-
-    /** Adds the "not affiliated with Geni" disclaimer and the privacy policy and terms of use links to the About screen. */
-    private fun addAboutNotes(activity: AppCompatActivity) {
-        val premium = activity.findViewById<android.view.View>(app.familygem.R.id.about_premium) ?: return
-        val parent = premium.parent as? android.widget.LinearLayout ?: return
-        val gap = (16 * activity.resources.displayMetrics.density).toInt()
-        val disclaimer = android.widget.TextView(activity).apply {
-            setText(R.string.geni_about_disclaimer)
-            gravity = android.view.Gravity.CENTER
-            setPadding(0, 0, 0, gap)
-        }
-        val policy = android.widget.TextView(activity, null, 0, app.familygem.R.style.AppTheme_Link).apply {
-            setText(R.string.geni_privacy_policy)
-            setOnClickListener { app.familygem.geni.ui.GeniPrivacyPolicy.open(activity) }
-        }
-        val terms = android.widget.TextView(activity, null, 0, app.familygem.R.style.AppTheme_Link).apply {
-            setText(R.string.geni_terms)
-            setOnClickListener { app.familygem.geni.ui.GeniTerms.open(activity) }
-        }
-        parent.addView(disclaimer)
-        parent.addView(policy, android.widget.LinearLayout.LayoutParams(
-            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT))
-        parent.addView(terms, android.widget.LinearLayout.LayoutParams(
-            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT))
-    }
-
     /**
      * Connects two cards with straight segments (vertical, horizontal, vertical) instead of upstream's S-curve.
      * The horizontal bar sits [barOffset] below the start so that siblings of different heights share one bar;

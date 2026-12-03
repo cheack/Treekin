@@ -99,22 +99,6 @@ object GeniAppearance {
         }
     )
 
-    /** Makes [view] the Appearance row of the settings: shows the current choice and opens the picker. */
-    fun bindPicker(activity: Activity, view: TextView) {
-        val modes = AppearanceMode.entries
-        val actual = GeniSettings.appearance(activity)
-        view.text = activity.getString(R.string.geni_appearance) + ": " + label(activity, actual)
-        view.isFocusable = true // reachable with a keyboard or a switch
-        view.setOnClickListener {
-            AlertDialog.Builder(activity)
-                .setTitle(R.string.geni_appearance)
-                .setSingleChoiceItems(modes.map { label(activity, it) }.toTypedArray(), modes.indexOf(actual)) { dialog, item ->
-                    dialog.dismiss()
-                    choose(activity, modes[item])
-                }.show()
-        }
-    }
-
     /** The color of a palette attribute in the theme of [context]. */
     fun color(context: Context, @AttrRes attr: Int): Int {
         val value = TypedValue()

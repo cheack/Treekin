@@ -111,13 +111,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             showFragment(fragment)
         }
 
-        // Hides some menu items for non-expert users
-        if (!Global.settings.expert) {
-            val menu = binding.mainMenu.menu
-            menu.findItem(R.id.menu_sources).isVisible = false
-            menu.findItem(R.id.menu_repositories).isVisible = false
-            menu.findItem(R.id.menu_submitters).isVisible = false
-        }
+        showExpertItems()
         app.familygem.geni.home.TreeMenu.addDrawerItems(this, binding.mainLayout, binding.mainMenu.menu) // GENI-HOOK what the hidden trees list offered
 
         addMenuProvider(object : MenuProvider {
@@ -150,6 +144,20 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
                 }
             }
         })
+    }
+
+    /** Hides some menu items for non-expert users. */
+    private fun showExpertItems() {
+        val menu = binding.mainMenu.menu
+        val expert = Global.settings.expert
+        menu.findItem(R.id.menu_sources).isVisible = expert
+        menu.findItem(R.id.menu_repositories).isVisible = expert
+        menu.findItem(R.id.menu_submitters).isVisible = expert
+    }
+
+    override fun onResume() {
+        super.onResume()
+        showExpertItems() // GENI-HOOK expert mode may have been switched in the Settings screen
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

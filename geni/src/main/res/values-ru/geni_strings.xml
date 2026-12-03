@@ -616,4 +616,12 @@
     <string name="geni_lineage_biological">Родной</string>
     <string name="geni_edit_invite_privacy">Приглашение и приватность</string>
     <string name="geni_edit_more_names">Другие поля имени</string>
+    <string name="geni_ui_back">Назад</string>
+    <string name="geni_settings_auto_save_note">Сохранять каждое изменение сразу</string>
+    <string name="geni_settings_expert_note">Источники, хранилища, авторы и экспорт</string>
+    <string name="geni_settings_alarms">Разрешить точные будильники</string>
+    <string name="geni_settings_alarms_note">Нужно, чтобы напоминания о днях рождения приходили вовремя</string>
+    <string name="geni_settings_backup_note">Копия дерева и его медиа в ZIP-файле</string>
+    <string name="geni_account_app_settings">Настройки приложения</string>
+    <string name="geni_account_app_settings_note">Автосохранение, расширенные инструменты, локальная копия</string>
 </resources>
