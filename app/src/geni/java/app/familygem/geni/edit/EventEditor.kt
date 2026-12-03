@@ -277,19 +277,22 @@ private fun PlaceCard(draft: EventDraft, errors: Set<EventError>, onChange: (Eve
     EditCard(stringResource(R.string.geni_edit_place)) {
         Column(verticalArrangement = Arrangement.spacedBy(EditDimens.fieldGap)) {
             field(LocationParts.PLACE_NAME, R.string.geni_place_name, placeholder = stringResource(R.string.geni_edit_place_hint))
-            FieldPair({ field("city", R.string.geni_city, it) }, { field("county", R.string.geni_county, it) })
-            FieldPair({ field("state", R.string.geni_state, it) }, { field("country", R.string.geni_country, it) })
-            if (draft.showAddress) {
-                field("street_address1", R.string.geni_street_address1)
-                field("street_address2", R.string.geni_street_address2)
-                field("street_address3", R.string.geni_street_address3)
-                val coordinate = stringResource(R.string.geni_coordinate_not_valid)
-                FieldPair(
-                    { field(LocationParts.LATITUDE, R.string.geni_latitude, it, error = coordinate.takeIf { EventError.LATITUDE in errors }, number = true) },
-                    { field(LocationParts.LONGITUDE, R.string.geni_longitude, it, error = coordinate.takeIf { EventError.LONGITUDE in errors }, number = true) }
-                )
-            } else EditTextAction(stringResource(R.string.geni_edit_address), EditIcons.plus, { onChange(draft.copy(showAddress = true)) },
-                Modifier.testTag("place:address"))
+            // A local tree keeps the GEDCOM place as one text: no parts, no address or map point
+            if (!draft.local) {
+                FieldPair({ field("city", R.string.geni_city, it) }, { field("county", R.string.geni_county, it) })
+                FieldPair({ field("state", R.string.geni_state, it) }, { field("country", R.string.geni_country, it) })
+                if (draft.showAddress) {
+                    field("street_address1", R.string.geni_street_address1)
+                    field("street_address2", R.string.geni_street_address2)
+                    field("street_address3", R.string.geni_street_address3)
+                    val coordinate = stringResource(R.string.geni_coordinate_not_valid)
+                    FieldPair(
+                        { field(LocationParts.LATITUDE, R.string.geni_latitude, it, error = coordinate.takeIf { EventError.LATITUDE in errors }, number = true) },
+                        { field(LocationParts.LONGITUDE, R.string.geni_longitude, it, error = coordinate.takeIf { EventError.LONGITUDE in errors }, number = true) }
+                    )
+                } else EditTextAction(stringResource(R.string.geni_edit_address), EditIcons.plus, { onChange(draft.copy(showAddress = true)) },
+                    Modifier.testTag("place:address"))
+            }
             if (placeError != null) Text(placeError, style = TreekinTheme.typography.caption, color = c.error,
                 modifier = Modifier.semantics { this.error(placeError) }.testTag("place:error"))
         }

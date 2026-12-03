@@ -250,4 +250,62 @@ class ProfileDraftTest {
         assertEquals(listOf("country"), rebased.changedParts)
         assertFalse(rebased.dateChanged)
     }
+
+    private val local = noVersion.copy(local = true)
+
+    /** A person of an ordinary GEDCOM tree, with a dated, cited birth. */
+    private fun localPerson() = Person().apply {
+        id = "I7"
+        addName(Name().apply { value = "Mary Ann /Smith/" })
+        addEventFact(fact("SEX", value = "F"))
+        addEventFact(fact("BIRT", date = "ABT 1850", place = "Leeds, Yorkshire, England").also {
+            it.addSourceCitation(SourceCitation().apply { value = "Parish register" })
+        })
+    }
+
+    @Test
+    fun aLocalDraftOffersNothingOfGeni() {
+        val draft = ProfileDraft.of(localPerson(), local)
+        assertTrue(draft.local)
+        assertFalse(draft.privacyUsable)
+        assertFalse(draft.localesShown)
+        assertEquals("Leeds, Yorkshire, England", draft.event("BIRT").part(LocationParts.PLACE_NAME))
+        assertTrue(draft.event("BIRT").local)
+    }
+
+    @Test
+    fun aLocalSaveWritesPlainGedcomAndKeepsTheRest() {
+        val person = localPerson()
+        val untouched = Gson().toJson(person)
+        ProfileDraft.of(person, local).applyTo(person, null)
+        assertEquals(untouched, Gson().toJson(person)) // Saving untouched changes nothing
+
+        val draft = ProfileDraft.of(person, local)
+        val birth = draft.event("BIRT")
+        draft.with(ProfileKey.MIDDLE, "Jane").with(ProfileKey.OCCUPATION, "Weaver").copy(dead = true)
+            .withEvent(birth.copy(place = birth.place + (LocationParts.PLACE_NAME to "Bradford, England")))
+            .withPublic(true)
+            .applyTo(person, null)
+        assertEquals("Mary Jane /Smith/", person.names[0].value)
+        val fact = person.eventsFacts.first { it.tag == "BIRT" }
+        assertEquals("ABT 1850", fact.date) // The untouched date stays as written
+        assertEquals("Bradford, England", fact.place)
+        assertEquals("Parish register", fact.sourceCitations.single().value) // Attachments stay
+        assertEquals("Weaver", person.eventsFacts.first { it.tag == "OCCU" }.value)
+        assertTrue(person.eventsFacts.any { it.tag == "DEAT" })
+        // No tag of Geni's anywhere: no name parts, privacy or structured place
+        val json = Gson().toJson(person)
+        assertFalse(json, json.contains("_GENI"))
+    }
+
+    @Test
+    fun aNewLocalEventIsPlainText() {
+        val person = localPerson()
+        val draft = ProfileDraft.of(person, local)
+        val baptism = draft.event("BAPM")
+        draft.withEvent(baptism.copy(place = baptism.place + (LocationParts.PLACE_NAME to "St Peter, Leeds"))).applyTo(person, null)
+        val fact = person.eventsFacts.first { it.tag == "BAPM" }
+        assertEquals("St Peter, Leeds", fact.place)
+        assertNull(GeniMapper.getLocation(fact))
+    }
 }

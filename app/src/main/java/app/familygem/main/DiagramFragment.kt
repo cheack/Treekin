@@ -506,12 +506,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
             registerForContextMenu(this)
             setOnClickListener {
                 if (!diagramJob!!.isActive) { // Avoids multiple clicks
-                    if (person.id == Global.indi) {
-                        Memory.setLeader(person)
-                        startActivity(Intent(getContext(), ProfileActivity::class.java))
-                    } else {
-                        clickCard(person)
-                    }
+                    app.familygem.geni.edit.EditProfileHost.open(getContext(), person.id) // GENI-HOOK every card opens Edit profile, on any tree
                 }
             }
         }

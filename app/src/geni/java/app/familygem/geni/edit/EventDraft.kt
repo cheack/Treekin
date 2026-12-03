@@ -36,7 +36,9 @@ data class EventDraft(
     val sources: Int = 0,
     val media: Int = 0,
     /** The street lines and coordinates are shown (they hold data, or the user asked for them). */
-    val showAddress: Boolean = false
+    val showAddress: Boolean = false,
+    /** An event of a tree that is not a Geni tree: the place is the GEDCOM place text alone, kept in [LocationParts.PLACE_NAME]. */
+    val local: Boolean = false
 ) {
     fun part(key: String): String = place[key].orEmpty()
 
@@ -91,7 +93,7 @@ data class EventDraft(
     fun applyTo(fact: EventFact, baseline: EventFields?, unavailable: Boolean) {
         if (dateChanged) fact.date = date.gedcom().ifEmpty { null }
         if (changedParts.isNotEmpty()) {
-            if (unavailable && GeniMapper.getLocation(fact) == null) fact.place = part(LocationParts.PLACE_NAME).trim().ifEmpty { null }
+            if ((local || unavailable) && GeniMapper.getLocation(fact) == null) fact.place = part(LocationParts.PLACE_NAME).trim().ifEmpty { null }
             else GeniMapper.setLocation(fact, merged(GeniLocations.effective(fact, baseline)).storable)
         }
         if (valueChanged) fact.value = value.trim().ifEmpty { null }
@@ -110,7 +112,8 @@ data class EventDraft(
         return EventFact().also {
             it.tag = tag
             it.date = date.ifEmpty { null }
-            if (!location.isEmpty) GeniMapper.setLocation(it, location)
+            if (local) it.place = part(LocationParts.PLACE_NAME).trim().ifEmpty { null } // Plain GEDCOM: no structured location tag
+            else if (!location.isEmpty) GeniMapper.setLocation(it, location)
             it.value = value.trim().ifEmpty { null }
             it.cause = cause.trim().ifEmpty { null }
             addNote(it)
@@ -122,8 +125,11 @@ data class EventDraft(
     }
 
     companion object {
-        /** The draft of [fact] (null: an event the person does not have yet), its location resolved against Geni's [baseline]. */
-        fun of(tag: String, fact: EventFact?, baseline: EventFields?): EventDraft {
+        /**
+         * The draft of [fact] (null: an event the person does not have yet), its location resolved against Geni's [baseline].
+         * [local]: a tree that is not a Geni tree (see [EventDraft.local]).
+         */
+        fun of(tag: String, fact: EventFact?, baseline: EventFields?, local: Boolean = false): EventDraft {
             val location = GeniLocations.effective(fact, baseline)
             val place = LocationParts.KEYS.associateWith { location[it].orEmpty() }
             val date = DateDraft.parse(fact?.date)
@@ -135,7 +141,8 @@ data class EventDraft(
                 notes = fact?.let { it.notes.orEmpty().size + it.noteRefs.orEmpty().size } ?: 0,
                 sources = fact?.sourceCitations.orEmpty().size,
                 media = fact?.let { it.media.orEmpty().size + it.mediaRefs.orEmpty().size } ?: 0,
-                showAddress = ADDRESS_KEYS.any { place[it].orEmpty().isNotEmpty() }
+                showAddress = !local && ADDRESS_KEYS.any { place[it].orEmpty().isNotEmpty() },
+                local = local
             )
         }
 

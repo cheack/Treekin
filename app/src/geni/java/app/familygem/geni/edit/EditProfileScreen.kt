@@ -173,7 +173,9 @@ private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent
                 if (!adding) {
                     FieldPair({ field(ProfileKey.FIRST, R.string.geni_first_name, it) }, { field(ProfileKey.MIDDLE, R.string.geni_middle_name, it) })
                     FieldPair({ field(ProfileKey.LAST, R.string.geni_last_name, it) }, { field(ProfileKey.BIRTH_SURNAME, R.string.geni_birth_surname, it) })
-                    FieldPair({ field(ProfileKey.TITLE, R.string.geni_name_title, it, noSlash = false) },
+                    // The name title is a Geni field: a local tree has the suffix alone
+                    if (draft.local) field(ProfileKey.SUFFIX, AppR.string.suffix, placeholder = stringResource(R.string.geni_edit_suffix_hint), noSlash = false)
+                    else FieldPair({ field(ProfileKey.TITLE, R.string.geni_name_title, it, noSlash = false) },
                         { field(ProfileKey.SUFFIX, AppR.string.suffix, it, stringResource(R.string.geni_edit_suffix_hint), noSlash = false) })
                 } else {
                     FieldPair({ field(ProfileKey.FIRST, R.string.geni_first_name, it) }, { field(ProfileKey.MIDDLE, R.string.geni_middle_name, it) })
@@ -186,7 +188,7 @@ private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent
                 if (allNames) {
                     field(ProfileKey.NICKNAMES, R.string.geni_also_known_as, noSlash = false)
                     val shown = listOf(draft[ProfileKey.FIRST], draft[ProfileKey.MIDDLE], draft[ProfileKey.LAST]).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
-                    field(ProfileKey.DISPLAY, R.string.geni_display_name, placeholder = shown.ifEmpty { null }?.let { stringResource(R.string.geni_edit_display_hint, it) }, noSlash = false)
+                    if (!draft.local) field(ProfileKey.DISPLAY, R.string.geni_display_name, placeholder = shown.ifEmpty { null }?.let { stringResource(R.string.geni_edit_display_hint, it) }, noSlash = false)
                 }
             }
             if (!allNames) EditTextAction(stringResource(R.string.geni_edit_more_names), EditIcons.plus, { moreNames = true }, Modifier.testTag("name:more"))
@@ -214,7 +216,7 @@ private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent
             Column(verticalArrangement = Arrangement.spacedBy(EditDimens.fieldGap)) {
                 EditField(stringResource(AppR.string.occupation), draft[ProfileKey.OCCUPATION], set(ProfileKey.OCCUPATION), tag = "field:${ProfileKey.OCCUPATION}",
                     capitalization = KeyboardCapitalization.Sentences)
-                EditField(stringResource(R.string.geni_about_me), draft[ProfileKey.ABOUT], set(ProfileKey.ABOUT), tag = "field:${ProfileKey.ABOUT}",
+                if (!draft.local) EditField(stringResource(R.string.geni_about_me), draft[ProfileKey.ABOUT], set(ProfileKey.ABOUT), tag = "field:${ProfileKey.ABOUT}",
                     lines = 4, capitalization = KeyboardCapitalization.Sentences)
             }
         }
@@ -224,7 +226,7 @@ private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent
                 error = if (ProfileError.Email in errors) stringResource(R.string.geni_email_invalid) else null)
             Text(stringResource(R.string.geni_new_email_note), style = t.caption, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
             PrivacyRow(draft) { checked -> model.updateDraft { it.withPublic(checked) } }
-        } else {
+        } else if (!draft.local) { // Privacy is Geni's: a local tree has none
             PrivacyCard(draft) { checked -> model.updateDraft { it.withPublic(checked) } }
         }
     }

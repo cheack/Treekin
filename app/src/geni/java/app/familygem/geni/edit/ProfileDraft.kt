@@ -89,7 +89,12 @@ data class ProfileDraft(
     val initialLocales: Map<String, LocaleDraft>? = null,
     val locales: List<LocaleDraft> = emptyList(),
     /** "adopted", "foster" or null for Birth. */
-    val lineage: String? = null
+    val lineage: String? = null,
+    /**
+     * A person of a tree that is not a Geni tree (opened from the Tree): no privacy, no languages, no Geni-only fields (display name,
+     * title, about) and no Geni tags written; places are plain GEDCOM text.
+     */
+    val local: Boolean = false
 ) {
     operator fun get(key: String): String = fields[key].orEmpty()
     fun with(key: String, value: String) = copy(fields = fields + (key to value))
@@ -154,10 +159,10 @@ data class ProfileDraft(
         }
         applyEvents(person, baseline, unavailable)
         // Parts are stored for a new person and when edited: an untouched record from before keeps inheriting Geni's
-        if (isNew || changed(ProfileKey.FIRST) || changed(ProfileKey.MIDDLE)) GeniMapper.setGivenNameParts(person, GivenNameParts(first, middle))
+        if (!local && (isNew || changed(ProfileKey.FIRST) || changed(ProfileKey.MIDDLE))) GeniMapper.setGivenNameParts(person, GivenNameParts(first, middle))
         // An empty override is kept as an empty tag: it tells Geni to remove the display name
-        if (changed(ProfileKey.DISPLAY)) GeniMapper.setTag(person, GeniMapper.DISPLAY_NAME_TAG, this[ProfileKey.DISPLAY].trim())
-        if (changed(ProfileKey.TITLE)) GeniMapper.setTag(person, GeniMapper.NAME_TITLE_TAG, this[ProfileKey.TITLE].trim())
+        if (!local && changed(ProfileKey.DISPLAY)) GeniMapper.setTag(person, GeniMapper.DISPLAY_NAME_TAG, this[ProfileKey.DISPLAY].trim())
+        if (!local && changed(ProfileKey.TITLE)) GeniMapper.setTag(person, GeniMapper.NAME_TITLE_TAG, this[ProfileKey.TITLE].trim())
         applyLocales(person)
         if (changed(ProfileKey.BIRTH_SURNAME)) setBirthSurname(person, clean(ProfileKey.BIRTH_SURNAME))
         if (changed(ProfileKey.SUFFIX) || changed(ProfileKey.NICKNAMES)) {
@@ -167,7 +172,7 @@ data class ProfileDraft(
         }
         applyPrivacy(person)
         if (changed(ProfileKey.OCCUPATION)) setOccupation(person, this[ProfileKey.OCCUPATION].trim())
-        if (changed(ProfileKey.ABOUT)) GeniMapper.setTag(person, GeniMapper.ABOUT_TAG, this[ProfileKey.ABOUT].trim().ifEmpty { null })
+        if (!local && changed(ProfileKey.ABOUT)) GeniMapper.setTag(person, GeniMapper.ABOUT_TAG, this[ProfileKey.ABOUT].trim().ifEmpty { null })
     }
 
     /** Marks the new person's link to its family adopted or foster; the person is new, so its only parent link is the one just made. */
@@ -250,7 +255,7 @@ data class ProfileDraft(
     }
 
     private fun applyPrivacy(person: Person) {
-        if (!privacyUsable) return
+        if (local || !privacyUsable) return
         val value = dead && publicChoice
         if (publicTouched || value != (initialPublic ?: false)) GeniMapper.setBoolean(person, GeniMapper.PUBLIC_TAG, value)
     }
@@ -295,7 +300,9 @@ data class ProfileDraft(
             val surname: String? = null,
             val newRelative: Boolean = false,
             val lineageOffered: Boolean = false,
-            val dead: Boolean = false
+            val dead: Boolean = false,
+            /** Not a Geni tree: see [ProfileDraft.local]. */
+            val local: Boolean = false
         )
 
         /** Fills the form from [person] (new or existing). */
@@ -348,10 +355,11 @@ data class ProfileDraft(
             // An unknown sex is written as "U"; any other value counts as none
             val sex = person.eventsFacts.orEmpty().firstOrNull { it.tag == "SEX" }?.value?.trim()?.uppercase()?.takeIf { it in setOf("M", "F", "U") }
             val hadDeath = first(person, DEATH) != null
-            val events = EVENT_TAGS.associateWith { EventDraft.of(it, first(person, it), baseline?.event(it)) }
+            val local = start.local
+            val events = EVENT_TAGS.associateWith { EventDraft.of(it, first(person, it), baseline?.event(it), local) }
 
             val initialPublic = GeniMapper.getBoolean(person, GeniMapper.PUBLIC_TAG) ?: baseline?.isPublic
-            val localesShown = !isNew || start.newRelative
+            val localesShown = !local && (!isNew || start.newRelative)
             val locales = if (localesShown) LocaleNames.read(person).map { (code, name) -> LocaleDraft.of(code, name) } else emptyList()
             val primary = snapshot?.let { json ->
                 runCatching { LocaleNames.primaryKeys(com.google.gson.Gson().fromJson(json, app.familygem.geni.api.GeniProfile::class.java)) }.getOrNull()
@@ -360,12 +368,13 @@ data class ProfileDraft(
                 isNew = isNew, newRelative = start.newRelative, lineageOffered = start.lineageOffered, localesShown = localesShown,
                 unavailable = start.lookup.unavailable,
                 // A linked person whose version has no privacy yet (stored before it was read) waits for the next load
-                privacyUsable = initialPublic != null || (!start.lookup.unavailable && snapshot == null),
+                privacyUsable = !local && (initialPublic != null || (!start.lookup.unavailable && snapshot == null)),
                 initialPublic = initialPublic, primaryLocales = primary.toList(),
                 nameFromPieces = fromPieces, surnameBefore = surnameBefore, nameSuffix = suffix,
                 initial = trimmed, fields = trimmed, initialSex = sex, sex = sex,
                 initialDead = hadDeath, dead = hadDeath || start.dead, publicChoice = initialPublic == true,
-                events = events, initialLocales = if (localesShown) locales.associateBy { it.code } else null, locales = locales
+                events = events, initialLocales = if (localesShown) locales.associateBy { it.code } else null, locales = locales,
+                local = local
             )
         }
 

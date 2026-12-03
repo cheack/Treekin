@@ -33,17 +33,28 @@ import org.folg.gedcom.model.Person
  * Puts the Compose Edit profile screen in [PersonEditorActivity] for a person of a Geni tree (one GENI-HOOK at the start of `onCreate`).
  * The activity keeps its entry points and extras: [Extra.PERSON_ID] (the person, or with [Extra.RELATION] the pivot of a new relative),
  * [Extra.FAMILY_ID], [Extra.RELATION], [Extra.FROM_FAMILY], [Extra.DESTINATION] and [EXTRA_DEAD]. Saving writes the draft once and ends
- * with the same `TreeUtil.save(true, modifications)` as upstream's form; Close and Back discard it. Any other tree keeps upstream's form.
+ * with the same `TreeUtil.save(true, modifications)` as upstream's form; Close and Back discard it. A tree that is not a Geni tree gets the
+ * form only from the Tree ([EXTRA_ANY_TREE], see [ProfileDraft.local]); its other entry points keep upstream's form.
  */
 object EditProfileHost {
 
     /** Opens the form with Deceased switched on, in the form only: nothing is saved until Save. */
     const val EXTRA_DEAD = "app.familygem.geni.dead"
 
+    /** Opens the form for a person of any tree, not only a Geni tree: the Tree's person cards. */
+    const val EXTRA_ANY_TREE = "app.familygem.geni.anyTree"
+
+    /** Edit profile of an existing person, from a tap on their card in the Tree. */
+    @JvmStatic
+    fun open(context: android.content.Context, personId: String) {
+        context.startActivity(android.content.Intent(context, PersonEditorActivity::class.java)
+            .putExtra(Extra.PERSON_ID, personId).putExtra(EXTRA_ANY_TREE, true))
+    }
+
     /** True when the activity now shows the Compose form; false leaves upstream's form. */
     @JvmStatic
     fun attach(activity: PersonEditorActivity): Boolean {
-        if (!GeniFacts.isGeniTree()) return false
+        if (!GeniFacts.isGeniTree() && !activity.intent.getBooleanExtra(EXTRA_ANY_TREE, false)) return false
         val model = ViewModelProvider(activity)[EditProfileViewModel::class.java]
         val view = ComposeView(activity)
         activity.setContentView(view)
@@ -71,6 +82,11 @@ object EditProfileHost {
         private val relation = intent.getSerializableExtra(Extra.RELATION) as Relation?
         private val fromFamily = intent.getBooleanExtra(Extra.FROM_FAMILY, false)
         private val creating get() = personId == null || relation != null
+        /** Not a Geni tree: no Geni version is looked up, nothing Geni's is written. */
+        private val local = !GeniFacts.isGeniTree()
+
+        /** Geni's last version of [id] and whether it is unreadable; nothing for a local tree. */
+        private fun lookup(id: String) = if (local) GeniLocations.Lookup(false, null) else GeniLocations.lookup(activity, id)
 
         /** The person being edited; a new one is made fresh for each Save, so a refused or failed Save leaves nothing behind. */
         private fun existing(): Person? = if (creating) null else Global.gc?.getPerson(personId)
@@ -116,11 +132,12 @@ object EditProfileHost {
             }
             val newRelative = creating && (relation != null || fromFamily)
             val start = ProfileDraft.Companion.Start(
-                lookup = if (creating) GeniLocations.Lookup(false, null) else GeniLocations.lookup(activity, person.id),
+                lookup = if (creating) GeniLocations.Lookup(false, null) else lookup(person.id),
                 surname = if (relation != null) proposedSurname(gedcom) else null,
                 newRelative = newRelative,
                 lineageOffered = creating && (relation == Relation.CHILD || relation == Relation.SIBLING),
-                dead = intent.getBooleanExtra(EXTRA_DEAD, false)
+                dead = intent.getBooleanExtra(EXTRA_DEAD, false),
+                local = local
             )
             model.state = EditState(ProfileDraft.of(person, start))
         }
@@ -162,7 +179,7 @@ object EditProfileHost {
         private fun current(tag: String): Pair<LocationParts, Boolean> {
             val draft = model.state?.draft
             val fact = existing()?.eventsFacts.orEmpty().firstOrNull { it.tag == tag }
-            val lookup = existing()?.let { GeniLocations.lookup(activity, it.id) }
+            val lookup = existing()?.let { lookup(it.id) }
             val baseline = lookup?.snapshot?.let { ProfileFields.ofSnapshot(it) }?.event(tag)
             val legacy = (draft?.unavailable == true || lookup?.unavailable == true) && fact != null && GeniMapper.getLocation(fact) == null
             return GeniLocations.effective(fact, baseline) to legacy
@@ -199,7 +216,7 @@ object EditProfileHost {
                     activity.finish()
                     return false
                 }
-                val lookup = GeniLocations.lookup(activity, person.id)
+                val lookup = lookup(person.id)
                 draft.applyTo(person, lookup.snapshot?.let { ProfileFields.ofSnapshot(it) }, lookup.unavailable)
                 Global.indi = person.id // To show the person then in the diagram
                 TreeUtil.save(true, person, null)

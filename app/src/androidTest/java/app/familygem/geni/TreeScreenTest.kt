@@ -1,6 +1,9 @@
 package app.familygem.geni
 
 import android.view.View
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
@@ -33,6 +36,9 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class TreeScreenTest {
 
+    @get:org.junit.Rule val compose = androidx.compose.ui.test.junit4.createEmptyComposeRule()
+    private val form = EditProfileRobot(compose)
+
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private var treeId = 0
     private var scenario: ActivityScenario<MainActivity>? = null
@@ -47,6 +53,12 @@ class TreeScreenTest {
 
     @After
     fun tearDown() {
+        // Forms opened by a test go first
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                .filterIsInstance<app.familygem.PersonEditorActivity>().forEach { it.finish() }
+        }
+        if (treeId != 0) GeniTrees.remove(treeId)
         scenario?.close()
         if (treeId != 0) TreeFixture.close(context, treeId)
     }
@@ -185,5 +197,67 @@ class TreeScreenTest {
         onView(withText(R.string.geni_tree_panel_profile)).check(matches(isDisplayed()))
         onView(withText(containsString("children"))).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
         onView(withText(containsString("child"))).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
+    }
+
+    /** The Edit profile form on top, for [personId]. */
+    private fun editorOpenFor(personId: String): Boolean {
+        var shown = false
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            shown = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                .any { it is app.familygem.PersonEditorActivity && it.intent.getStringExtra(app.familygem.constant.Extra.PERSON_ID) == personId }
+        }
+        return shown
+    }
+
+    /** Taps the card of [personId] (its view ID is the number of the GEDCOM ID), wherever the diagram has scrolled or scaled it. */
+    private fun tapCard(personId: String) {
+        scenario!!.onActivity { it.findViewById<View>(app.familygem.U.extractNum(personId)).performClick() }
+    }
+
+    @Test
+    fun tappingAnyCardOpensEditProfileOnALocalTree() {
+        start()
+        tapCard("I3") // The focused person
+        waitFor { editorOpenFor("I3") }
+        form.waitFor("field:first")
+        form.assertText("field:first", "Anna")
+        // A local tree has no privacy and no Geni-only fields
+        compose.onNodeWithText(context.getString(app.familygem.geni.R.string.geni_edit_privacy)).assertDoesNotExist()
+        compose.onNodeWithTag("field:about", useUnmergedTree = true).assertDoesNotExist()
+        form.back() // Discards
+        waitFor { !editorOpenFor("I3") }
+        tapCard("I4") // Another person
+        waitFor { editorOpenFor("I4") }
+        form.waitFor("field:first")
+        form.assertText("field:first", "Nikolai")
+    }
+
+    @Test
+    fun aLocalSaveKeepsTheEditAndQueuesNothingForGeni() {
+        start()
+        tapCard("I4")
+        waitFor { editorOpenFor("I4") }
+        form.waitFor("field:first")
+        form.type("field:middle", "Ilyich")
+        form.action() // Save
+        waitFor { !editorOpenFor("I4") }
+        assertEquals("Nikolai Ilyich /Petrov/", Global.gc.getPerson("I4").names[0].value)
+        assertEquals("1948", Global.gc.getPerson("I4").eventsFacts.first { it.tag == "BIRT" }.date) // Untouched data stays as written
+        val json = com.google.gson.Gson().toJson(Global.gc.getPerson("I4"))
+        assertTrue(json, !json.contains("_GENI"))
+        assertTrue(kotlinx.coroutines.runBlocking { Geni.store(context).jobs(treeId) }.isEmpty())
+    }
+
+    @Test
+    fun tappingACardOfAGeniTreeOpensTheFullForm() {
+        start()
+        GeniTrees.add(treeId)
+        tapCard("I3")
+        waitFor { editorOpenFor("I3") }
+        form.waitFor("field:first")
+        compose.onNodeWithText(context.getString(app.familygem.geni.R.string.geni_edit_privacy)).performScrollTo().assertExists()
+        form.back()
+        waitFor { !editorOpenFor("I3") }
     }
 }
