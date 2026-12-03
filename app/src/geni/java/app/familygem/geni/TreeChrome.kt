@@ -34,6 +34,8 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
         fun openProfile(person: Person)
         fun canZoomIn(): Boolean
         fun canZoomOut(): Boolean
+        /** Makes the person with this ID the selected one (asking for the parent family when there are several); false if the person is gone. */
+        fun select(personId: String): Boolean
     }
 
     private val context: Context = parent.context
@@ -50,6 +52,9 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
     private val copy = TextView(context)
     private val profile = TextView(context)
     private var person: Person? = null
+    private val search: ImageButton
+    private var topInset = 0
+    private var rightInset = 0
 
     private fun dp(value: Float) = (value * density).toInt()
 
@@ -136,6 +141,13 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
         panel.addView(profile, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(panel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
+        search = button(R.drawable.geni_tree_search, R.string.geni_tree_search) { TreeSearchDialog.show(context, host) }
+        search.visibility = View.GONE
+        parent.addView(search, CoordinatorLayout.LayoutParams(dp(48f), dp(48f)).apply {
+            gravity = Gravity.TOP or Gravity.END
+            marginEnd = dp(56f)
+            topMargin = dp(4f)
+        })
         parent.addView(root, CoordinatorLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.BOTTOM
         })
@@ -144,14 +156,19 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
     private var bottomInset = 0
 
     /** Keeps the chrome clear of the system bars and the shared navigation: [bottom] is the space the page leaves below. */
-    fun setInsets(left: Int, right: Int, bottom: Int) {
+    fun setInsets(left: Int, top: Int, right: Int, bottom: Int) {
         bottomInset = bottom
+        topInset = top
+        rightInset = right
+        (search.layoutParams as CoordinatorLayout.LayoutParams).apply { topMargin = dp(4f) + top; marginEnd = dp(56f) + right }
+        search.requestLayout()
         root.setPadding(dp(16f) + left, 0, dp(16f) + right, dp(16f) + bottom)
     }
 
     /** Shows [selected] in the panel, or hides the chrome (an empty tree, or while the diagram is drawn). */
     fun showPerson(selected: Person?) {
         person = selected
+        search.visibility = if (selected == null) View.GONE else View.VISIBLE
         if (selected == null) {
             root.visibility = View.GONE
             return

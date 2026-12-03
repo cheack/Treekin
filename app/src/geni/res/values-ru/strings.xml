@@ -6,6 +6,8 @@
     <string name="diagram">Дерево</string>
     <string name="diagram_settings">Настройки вида дерева</string>
     <string name="generations_display_diagram">Установите, сколько поколений отображать в дереве:</string>
+    <string name="geni_tree_search">Найти человека в дереве</string>
+    <string name="geni_tree_search_none">Никто не найден</string>
     <string name="geni_tree_zoom_in">Увеличить</string>
     <string name="geni_tree_zoom_out">Уменьшить</string>
     <string name="geni_tree_center">Показать выбранного человека</string>

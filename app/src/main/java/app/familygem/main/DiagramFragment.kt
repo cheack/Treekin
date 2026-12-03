@@ -126,6 +126,11 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
             }
             override fun canZoomIn() = binding.diagramFrame.canZoomIn()
             override fun canZoomOut() = binding.diagramFrame.canZoomOut()
+            override fun select(personId: String): Boolean {
+                val person = Global.gc?.getPerson(personId) ?: return false
+                clickCard(person)
+                return true
+            }
         })
         binding.diagramHamburger.setOnClickListener {
             val drawer = requireActivity().findViewById<DrawerLayout>(R.id.main_layout)
@@ -158,7 +163,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
             binding.diagramFrame.setPadding(insets.left, insets.top, insets.right, insets.bottom)
             binding.diagramHamburger.updateLayoutParams<ViewGroup.MarginLayoutParams> { leftMargin = insets.left; topMargin = insets.top }
             binding.diagramOptions.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = insets.top; rightMargin = insets.right }
-            chrome?.setInsets(insets.left, insets.right, insets.bottom) // GENI-HOOK
+            chrome?.setInsets(insets.left, insets.top, insets.right, insets.bottom) // GENI-HOOK
         }
         FamilyNode.marriageYearProvider = {
             val converter = DateConverter(it)
