@@ -129,7 +129,12 @@ val RAIL_WIDTH = 96.dp
 fun MainNavigationRail(selected: MainTab, container: Color, indicator: Color, onBackground: Color, variant: Color, brand: Color, onBrand: Color,
                        onSelect: (MainTab) -> Unit) {
     val labels = tabs.map { stringResource(it.third) }
-    Column(Modifier.width(RAIL_WIDTH).fillMaxHeight().background(container).verticalScroll(rememberScrollState()),
+    // 96 dp at normal text; large text widens it so no label breaks inside a word
+    val style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Bold)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val width = maxOf(RAIL_WIDTH, with(density) { labels.maxOf { measurer.measure(it, style, maxLines = 1).size.width.toDp() } } + TAB_PADDING * 2)
+    Column(Modifier.width(width).fillMaxHeight().background(container).verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(top = 24.dp).size(56.dp).background(brand, RoundedCornerShape(20.dp))) {
             Icon(painterResource(GR.drawable.geni_nav_tree), null, tint = onBrand)
@@ -140,7 +145,7 @@ fun MainNavigationRail(selected: MainTab, container: Color, indicator: Color, on
                 val chosen = tab == selected
                 val tint = if (chosen) onBackground else variant
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.width(RAIL_WIDTH).defaultMinSize(minHeight = 56.dp)
+                    modifier = Modifier.width(width).defaultMinSize(minHeight = 56.dp)
                         .selectable(selected = chosen, role = Role.Tab, onClick = { onSelect(tab) }).padding(horizontal = 4.dp)) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(56.dp, 32.dp)
                         .then(if (chosen) Modifier.background(indicator, CircleShape) else Modifier)) {
