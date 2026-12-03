@@ -178,6 +178,12 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
 
     // Called after choosePersonLauncher
     override fun onResume() {
+        // GENI-HOOK the palette changed on another page (wallpaper colors): new colors around and on the cards, same person
+        if (chrome?.repaintIfStale() == true) {
+            app.familygem.geni.GeniDiagram.styleCanvas(binding.diagramFrame)
+            app.familygem.geni.GeniDiagram.styleButtons(binding.diagramHamburger, binding.diagramOptions)
+            mayShow = true
+        }
         // Reasons why we should continue, especially things that have changed
         mayShow = mayShow || graph.fulcrum == null || graph.fulcrum.id != Global.indi || graph.whichFamily != Global.familyNum
         super.onResume() // Must stay here to apply mayShow value

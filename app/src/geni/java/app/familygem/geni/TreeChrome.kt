@@ -40,7 +40,9 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
 
     private val context: Context = parent.context
     private val density = context.resources.displayMetrics.density
-    private val palette = GeniDiagram.palette(context)
+    private var palette = GeniDiagram.palette(context)
+    private val buttons = ArrayList<ImageButton>()
+    private lateinit var tile: FrameLayout
     private val root = LinearLayout(context)
     private val controls = LinearLayout(context)
     private val zoomIn: ImageButton
@@ -68,8 +70,7 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
 
     private fun button(icon: Int, description: Int, action: () -> Unit) = ImageButton(context).apply {
         setImageResource(icon)
-        androidx.core.widget.ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(palette.onBackground))
-        background = ripple(shape(palette.surface, 16f, palette.outline))
+        buttons.add(this)
         contentDescription = context.getString(description)
         setOnClickListener { action(); refreshZoom() }
     }
@@ -96,9 +97,7 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
         panel.gravity = Gravity.CENTER_VERTICAL
         panel.minimumHeight = dp(68f)
         panel.setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
-        panel.background = shape(palette.surface, 28f, palette.outline)
-        val tile = FrameLayout(context).apply {
-            background = shape(palette.portraits[0], 16f)
+        tile = FrameLayout(context).apply {
             outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, 16f * density)
             }
@@ -108,7 +107,6 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
         tile.addView(photo, FrameLayout.LayoutParams(dp(44f), dp(44f)))
         initials.gravity = Gravity.CENTER
         initials.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16f) // The tile is fixed: its letters do not grow with the font
-        initials.setTextColor(palette.portraitText)
         initials.typeface = TreekinTypeface.typeface(context, 700)
         tile.addView(initials, FrameLayout.LayoutParams(dp(44f), dp(44f)))
         panel.addView(tile, LinearLayout.LayoutParams(dp(44f), dp(44f)))
@@ -117,12 +115,10 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
         name.textSize = 15f
         name.maxLines = 2
         name.ellipsize = android.text.TextUtils.TruncateAt.END
-        name.setTextColor(palette.onBackground)
         name.typeface = TreekinTypeface.typeface(context, 700)
         copy.textSize = 13f
         copy.maxLines = 2
         copy.ellipsize = android.text.TextUtils.TruncateAt.END
-        copy.setTextColor(palette.onSurfaceVariant)
         copy.typeface = TreekinTypeface.typeface(context, 400)
         texts.addView(name)
         texts.addView(copy)
@@ -134,9 +130,7 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
         profile.minHeight = dp(48f)
         profile.minWidth = dp(72f)
         profile.setPadding(dp(16f), 0, dp(16f), 0)
-        profile.setTextColor(palette.onPrimary)
         profile.typeface = TreekinTypeface.typeface(context, 650)
-        profile.background = ripple(shape(palette.primary, 24f))
         profile.setOnClickListener { person?.let(host::openProfile) }
         panel.addView(profile, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(panel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -148,9 +142,37 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
             marginEnd = dp(56f)
             topMargin = dp(4f)
         })
+        paint()
         parent.addView(root, CoordinatorLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.BOTTOM
         })
+    }
+
+    /** Puts the colors of [palette] on every view. */
+    private fun paint() {
+        for (button in buttons) {
+            androidx.core.widget.ImageViewCompat.setImageTintList(button, ColorStateList.valueOf(palette.onBackground))
+            button.background = ripple(shape(palette.surface, 16f, palette.outline))
+        }
+        panel.background = shape(palette.surface, 28f, palette.outline)
+        tile.background = shape(palette.portraits[0], 16f)
+        initials.setTextColor(palette.portraitText)
+        name.setTextColor(palette.onBackground)
+        copy.setTextColor(palette.onSurfaceVariant)
+        profile.setTextColor(palette.onPrimary)
+        profile.background = ripple(shape(palette.primary, 24f))
+    }
+
+    /**
+     * Takes the current palette when it changed while the Tree was in the background (appearance or wallpaper colors chosen on another page);
+     * true when it did, so that the host redraws the cards too.
+     */
+    fun repaintIfStale(): Boolean {
+        val current = GeniDiagram.palette(context)
+        if (current === palette) return false
+        palette = current
+        paint()
+        return true
     }
 
     private var bottomInset = 0
