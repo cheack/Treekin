@@ -23,6 +23,7 @@ import androidx.core.view.MenuProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import app.familygem.Global
 import app.familygem.R
@@ -53,9 +54,12 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
 
     private lateinit var binding: MainActivityBinding
     lateinit var manager: FragmentManager
-    private var _frontFragment: BaseFragment? = null // The fragment visible on the main view
-    val frontFragment
-        get() = _frontFragment ?: manager.findFragmentById(R.id.main_fragment) as BaseFragment
+    /** The pages of the main view, bottom to top (GENI-HOOK: our own stack instead of the FragmentManager one). The last is on screen and resumed, the others are hidden and only started. */
+    private val pages = ArrayList<BaseFragment>()
+    val pageCount get() = pages.size
+    /** The fragment visible on the main view. */
+    val frontFragment: BaseFragment
+        get() = pages.lastOrNull() ?: manager.fragments.lastOrNull { it is BaseFragment } as BaseFragment
     private val menuIds: List<Int> = listOf(
         R.id.menu_home, // GENI-HOOK
         R.id.menu_diagram, R.id.menu_persons, R.id.menu_families, R.id.menu_media, R.id.menu_notes,
@@ -74,6 +78,9 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         binding = MainActivityBinding.inflate(layoutInflater)
         manager = supportFragmentManager
         setContentView(binding.root)
+        savedInstanceState?.getStringArrayList(STATE_PAGES)?.forEach { tag -> // GENI-HOOK the pages come back in their order
+            (manager.findFragmentByTag(tag) as BaseFragment?)?.let { pages.add(it) }
+        }
         InsetsUtil(binding.root) {
             binding.mainToolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 leftMargin = it.left; topMargin = it.top; rightMargin = it.right
@@ -129,65 +136,106 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
                 if (binding.mainLayout.isDrawerOpen(GravityCompat.START)) {
                     binding.mainLayout.closeDrawer(GravityCompat.START)
                 } else {
-                    if (manager.fragments.size <= 1) {
+                    if (pages.size <= 1) {
                         if (!app.familygem.geni.home.TreeMenu.leaveTree(this@MainActivity)) finish() // Goes back to TreesActivity GENI-HOOK closes the app instead
-                    } else {
-                        // Removes the last visible fragment from the backstack (and TreeSettingsFragment also)
-                        var last = true
-                        for (fragment in manager.fragments.asReversed()) {
-                            if (last || fragment is TreeSettingsFragment) {
-                                do {
-                                    manager.popBackStackImmediate()
-                                } while (fragment.isVisible)
-                                last = false
-                            } else {
-                                _frontFragment = fragment as BaseFragment
-                                break
-                            }
-                        }
-                        refreshToolbar()
-                        selectMenuItem()
-                        ViewCompat.requestApplyInsets(binding.root) // In case FAB is out of place in PersonsFragment
-                        frontFragment.onResume() // In case there was editing
-                    }
+                    } else goBack()
                 }
             }
         })
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(STATE_PAGES, ArrayList(pages.map { it.tag }))
+    }
+
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
         // If we click Diagram and diagram is already displayed, shows the root person, possibly asking about multiple parents
-        if (item.itemId == R.id.menu_diagram && isCurrentFragment(DiagramFragment::class.java)) {
+        if (item.itemId == R.id.menu_diagram && frontFragment is DiagramFragment) {
             Global.indi = Global.settings.currentTree.root
             val openDiagram = Runnable { U.whichParentsToShow(this, Global.gc.getPerson(Global.indi), 1) }
             if (TreeUtil.isGlobalGedcomOk(openDiagram)) openDiagram.run()
         } else {
             var fragmentClass = fragments[menuIds.indexOf(item.itemId)]
             if (item.itemId == R.id.menu_persons && intent.getBooleanExtra(Choice.PERSON, false)) fragmentClass = PersonsFragment::class.java // GENI-HOOK a picker stays on the upstream list
-            val existingFragment = manager.findFragmentByTag(fragmentClass.simpleName) as BaseFragment?
-            if (existingFragment != null) { // Recycles a fragment already existing in the back stack
-                manager.beginTransaction().remove(existingFragment).commit()
-                showFragment(existingFragment)
-            } else {
-                val fragment = fragmentClass.getDeclaredConstructor().newInstance() as BaseFragment
-                showFragment(fragment)
-            }
+            showFragment(pageOf(fragmentClass) ?: fragmentClass.getDeclaredConstructor().newInstance() as BaseFragment)
         }
         binding.mainLayout.closeDrawer(GravityCompat.START)
         return true
     }
 
-    /** Receives a class like 'DiagramFragment.class' and says whether it is the fragment currently visible. */
-    private fun isCurrentFragment(aClass: Class<*>): Boolean {
-        return aClass.isInstance(manager.findFragmentById(R.id.main_fragment))
+    /** The page of this class already in the stack, if any. */
+    fun pageOf(type: Class<*>): BaseFragment? = pages.firstOrNull { it.javaClass == type }
+
+    /**
+     * Displays a fragment in the main view. A page of the same class already in the stack comes to the front instead (no second history entry);
+     * with [replace], or a fragment carrying arguments, the new one takes its place. Only the front page is visible, focusable and resumed.
+     */
+    fun showFragment(fragment: BaseFragment, replace: Boolean = false) {
+        val tag = fragment.javaClass.simpleName
+        val old = pages.firstOrNull { it.javaClass == fragment.javaClass }
+        val front = pages.lastOrNull()
+        val target: BaseFragment
+        val transaction = manager.beginTransaction().setReorderingAllowed(true)
+        if (old != null && !replace && fragment.arguments == null) {
+            if (old === front) { // Selecting the page on screen again only refreshes it
+                old.redisplay()
+                return
+            }
+            transaction.hide(front!!).setMaxLifecycle(front, Lifecycle.State.STARTED).show(old).setMaxLifecycle(old, Lifecycle.State.RESUMED)
+            pages.remove(old)
+            target = old
+        } else {
+            if (old != null) {
+                transaction.remove(old)
+                pages.remove(old)
+            }
+            if (front != null && front !== old) transaction.hide(front).setMaxLifecycle(front, Lifecycle.State.STARTED)
+            transaction.add(R.id.main_fragment, fragment, tag)
+            target = fragment
+        }
+        pages.add(target)
+        transaction.commit()
+        pageChanged()
     }
 
-    /** Displays a fragment in the main view. */
-    fun showFragment(fragment: BaseFragment) {
-        manager.beginTransaction().add(R.id.main_fragment, fragment, fragment.javaClass.simpleName).addToBackStack(null).commit()
-        _frontFragment = fragment
+    /** Removes the front page and brings the one below it back; pages that cannot be returned to (Tree settings, a signed-out Account) are removed too. */
+    private fun goBack() {
+        val transaction = manager.beginTransaction().setReorderingAllowed(true)
+        transaction.remove(pages.removeAt(pages.lastIndex))
+        while (pages.size > 1 && !canReturnTo(pages.last())) transaction.remove(pages.removeAt(pages.lastIndex))
+        val front = pages.last()
+        transaction.show(front).setMaxLifecycle(front, Lifecycle.State.RESUMED).commit()
+        pageChanged()
+    }
+
+    private fun canReturnTo(page: BaseFragment) = page !is TreeSettingsFragment && page.canReturn()
+
+    /** Takes a page out of the stack without a trace in the history; if it was on screen, the one below comes forward. */
+    fun dropPage(page: BaseFragment) {
+        val index = pages.indexOf(page)
+        if (index < 0) return
+        val transaction = manager.beginTransaction().setReorderingAllowed(true).remove(page)
+        pages.removeAt(index)
+        if (index == pages.size && pages.isNotEmpty()) transaction.show(pages.last()).setMaxLifecycle(pages.last(), Lifecycle.State.RESUMED)
+        transaction.commit()
+        pageChanged()
+    }
+
+    /** Drops every page and displays [fragment] alone. */
+    private fun resetPages(fragment: BaseFragment) {
+        val transaction = manager.beginTransaction().setReorderingAllowed(true)
+        pages.forEach { transaction.remove(it) }
+        pages.clear()
+        pages.add(fragment)
+        transaction.add(R.id.main_fragment, fragment, fragment.javaClass.simpleName).commit()
+        pageChanged()
+    }
+
+    private fun pageChanged() {
         refreshToolbar()
         selectMenuItem()
+        binding.root.post { ViewCompat.requestApplyInsets(binding.root) } // The page that comes forward may have missed the insets (FAB in PersonsFragment)
     }
 
     /** Highlights one item of the main menu. */
@@ -290,10 +338,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
                         TreeUtil.openGedcom(Global.settings.openTree, false)
                         Global.edited = false
                         withContext(Dispatchers.Main) {
-                            while (manager.backStackEntryCount > 0) {
-                                manager.popBackStackImmediate()
-                            }
-                            showFragment(DiagramFragment())
+                            resetPages(DiagramFragment())
                             binding.mainLayout.closeDrawer(GravityCompat.START)
                             furnishMenu()
                         }
@@ -307,5 +352,9 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             saveButton.isEnabled = true
             View.VISIBLE
         } else View.GONE
+    }
+
+    private companion object {
+        const val STATE_PAGES = "geni_pages"
     }
 }

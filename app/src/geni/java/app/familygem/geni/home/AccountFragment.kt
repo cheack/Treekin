@@ -39,9 +39,6 @@ class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
     private var page: GeniAccountPage? = null
     private lateinit var model: GeniLoginViewModel
 
-    /** Follows the main screen's pages: this page runs its watches only while it is the one on top. */
-    private val stackWatch = androidx.fragment.app.FragmentManager.OnBackStackChangedListener { if (active()) activate() else page?.pause() }
-
     /** The Conflict screen: the counts are read again when it returns, resolved or not. */
     private val conflictScreen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { page?.refreshQueue() }
 
@@ -74,10 +71,12 @@ class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { model.state.collect(::render) }
         }
-        main.manager.addOnBackStackChangedListener(stackWatch)
     }
 
-    /** True while this page is the one on screen (MainActivity stacks its pages, the ones below stay resumed). */
+    /** Back skips this page once the login is gone. */
+    override fun canReturn() = MainTabs.signedIn(requireActivity() as MainActivity)
+
+    /** True while this page is the one on screen: only the front page of the main screen is resumed. */
     private fun active(): Boolean = isResumed && (activity as? MainActivity)?.frontFragment === this
 
     /**
@@ -89,6 +88,7 @@ class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
         if (!MainTabs.signedIn(main)) return leave(signIn = false) // Logged out on the Sign in screen meanwhile
         page?.resume()
         val state = model.state.value
+        if (state is LoginState.Failed && state.kind == LoginState.Kind.AUTH_REQUIRED) return leave(signIn = true) // The answer came while this page was covered
         if (state == LoginState.Idle || (state is LoginState.Failed && state.kind != LoginState.Kind.AUTH_REQUIRED)) model.openAccount()
     }
 
@@ -103,7 +103,7 @@ class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
         page?.pause()
         if (signIn) startActivity(Intent(main, GeniLoginActivity::class.java))
         MainTabs.show(main, MainTab.HOME)
-        main.manager.beginTransaction().remove(this).commit()
+        main.dropPage(this)
     }
 
     /** The account as the Sign in screen's model loads it; what only that screen can do sends the user there. */
@@ -138,7 +138,7 @@ class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
         bar.title = "" // The page has its own title
     }
 
-    /** Also called by BaseFragment.onStart and by MainActivity when Back brings this page on top: [activate] is idempotent. */
+    /** The page comes to the front (opened, Back, another page left): [activate] is idempotent. */
     override fun onResume() {
         super.onResume()
         if (active()) activate() else page?.pause()
@@ -150,7 +150,6 @@ class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
     }
 
     override fun onDestroyView() {
-        (activity as? MainActivity)?.manager?.removeOnBackStackChangedListener(stackWatch)
         page?.destroy()
         page = null
         interfacer = null

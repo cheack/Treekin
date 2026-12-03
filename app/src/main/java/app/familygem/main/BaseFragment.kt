@@ -78,11 +78,20 @@ abstract class BaseFragment(layout: Int) : Fragment(layout) {
         }
     }
 
-    // Called almost every time a fragment is displayed, except onBackPressed from another BaseFragment
+    /** False if Back must skip this page when it would come forward again (a signed-out Account). */
+    open fun canReturn(): Boolean = true
+
+    /** Displays the content again, as when the page is selected while it is already on screen. */
+    fun redisplay() {
+        mayShow = true
+        if (isResumed) display()
+    }
+
     override fun onStart() {
         super.onStart()
-        TreeUtil.isGlobalGedcomOk { // Checks for Global.gc not null
-            onResume()
+        // Only a tree that is still loading needs the content shown later; with a loaded tree onResume() follows by itself
+        TreeUtil.isGlobalGedcomOk {
+            if (isResumed) display()
             requireActivity().invalidateMenu()
         }
     }
@@ -90,12 +99,16 @@ abstract class BaseFragment(layout: Int) : Fragment(layout) {
     /** Responsible to display the content and invalidate Global.edited if necessary. */
     override fun onResume() {
         super.onResume()
+        display()
+    }
+
+    private fun display() {
         if (Global.gc != null) {
             val mainActivity = requireActivity() as MainActivity
             if ((Global.edited || mayShow) && this == mainActivity.frontFragment) {
                 showContent()
                 mainActivity.refreshInterface()
-                if (mainActivity.manager.fragments.size <= 1) Global.edited = false // Reset when first fragment of the stack is displayed
+                if (mainActivity.pageCount <= 1) Global.edited = false // Reset when first fragment of the stack is displayed
                 // TODO: There is a logic issue using ActivityResult from ProfileActivity or from DetailActivity: the loaded fragment is always the first one in fragment manager
                 mayShow = false
             }

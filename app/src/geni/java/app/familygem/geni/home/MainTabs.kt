@@ -18,9 +18,11 @@ object MainTabs {
     fun show(main: MainActivity, tab: MainTab) {
         when (tab) {
             MainTab.HOME -> bringOrShow(main, HomeFragment::class.java) { HomeFragment() }
-            MainTab.TREE -> main.showFragment(DiagramFragment())
+            MainTab.TREE -> bringOrShow(main, DiagramFragment::class.java) { DiagramFragment() }
             // A person picker keeps the upstream list
-            MainTab.PEOPLE -> main.showFragment(if (main.intent.getBooleanExtra(Choice.PERSON, false)) PersonsFragment() else PeopleFragment())
+            MainTab.PEOPLE ->
+                if (main.intent.getBooleanExtra(Choice.PERSON, false)) bringOrShow(main, PersonsFragment::class.java) { PersonsFragment() }
+                else bringOrShow(main, PeopleFragment::class.java) { PeopleFragment() }
             MainTab.ACCOUNT ->
                 if (signedIn(main)) bringOrShow(main, AccountFragment::class.java) { AccountFragment() }
                 else main.startActivity(Intent(main, GeniLoginActivity::class.java))
@@ -30,13 +32,9 @@ object MainTabs {
     /** True with a stored Geni login. */
     fun signedIn(main: MainActivity) = Geni.isConfigured && EncryptedTokenStore(main.applicationContext).get() != null
 
-    /** As the drawer does: a page already in the back stack comes to the front, else [create] makes a new one. */
+    /** The page on screen stays; one already in the stack comes to the front (no second history entry); else [create] makes a new one. */
     private fun bringOrShow(main: MainActivity, type: Class<out BaseFragment>, create: () -> BaseFragment) {
         if (type.isInstance(main.frontFragment)) return
-        val existing = main.manager.findFragmentByTag(type.simpleName) as BaseFragment?
-        if (existing != null) {
-            main.manager.beginTransaction().remove(existing).commit()
-            main.showFragment(existing)
-        } else main.showFragment(create())
+        main.showFragment(main.pageOf(type) ?: create())
     }
 }

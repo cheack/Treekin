@@ -86,15 +86,13 @@ object AccountActions {
             MainTarget.PEOPLE -> app.familygem.geni.people.PeopleFragment::class.java
         }
         if (!fresh && fragmentClass.isInstance(main.frontFragment)) return
-        val existing = if (fresh) null else main.manager.findFragmentByTag(fragmentClass.simpleName) as BaseFragment?
-        if (existing != null) {
-            main.manager.beginTransaction().remove(existing).commit()
-            main.showFragment(existing)
-        } else {
+        val existing = if (fresh) null else main.pageOf(fragmentClass)
+        if (existing != null) main.showFragment(existing)
+        else {
             val fragment = fragmentClass.getDeclaredConstructor().newInstance()
             // The PDF belongs to this diagram only
             if (pendingPdf && fragment is DiagramFragment) pdfTarget = WeakReference(fragment)
-            main.showFragment(fragment)
+            main.showFragment(fragment, replace = fresh)
         }
     }
 

@@ -742,16 +742,7 @@ public class U {
             Global.familyNum = whichFamily;
         if (whatToOpen < 2) { // Displays the diagram
             if (context instanceof MainActivity) { // DiagramFragment, PersonsFragment or MainActivity itself
-                // Recycles previous diagram from the backstack
-                FragmentManager manager = ((AppCompatActivity)context).getSupportFragmentManager();
-                DiagramFragment diagram = new DiagramFragment();
-                for (Fragment fragment : manager.getFragments()) {
-                    if (fragment instanceof DiagramFragment) {
-                        manager.beginTransaction().remove(fragment).commit();
-                        diagram = (DiagramFragment)fragment;
-                    }
-                }
-                ((MainActivity)context).showFragment(diagram);
+                ((MainActivity)context).showFragment(new DiagramFragment(), true); // GENI-HOOK replaces the diagram page in MainActivity's own stack
             } else { // From ProfileActivity or from FamilyActivity
                 Intent intent = app.familygem.geni.home.HomeFragment.treeIntent(context); // GENI-HOOK MainActivity opens on Home otherwise
                 intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK); // Creates a clear new back stack

@@ -1,0 +1,219 @@
+package app.familygem.geni
+
+import android.content.Intent
+import android.view.View
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.familygem.Global
+import app.familygem.Memory
+import app.familygem.constant.Choice
+import app.familygem.geni.home.HomeFragment
+import app.familygem.geni.home.MainTab
+import app.familygem.geni.home.MainTabs
+import app.familygem.geni.people.PeopleFragment
+import app.familygem.main.BaseFragment
+import app.familygem.main.DiagramFragment
+import app.familygem.main.MainActivity
+import app.familygem.main.PersonsFragment
+import app.familygem.main.TreeSettingsFragment
+import app.familygem.util.TreeUtil
+import org.folg.gedcom.model.Gedcom
+import org.folg.gedcom.model.Name
+import org.folg.gedcom.model.Person
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The main screen shows one page at a time: the page on screen is the only one resumed, visible and focusable, whatever mix of native
+ * (Tree) and Compose (Home, People) pages was stacked, and the stack comes back in order after Back and after the activity is recreated.
+ * Runs on the tree open on the device, replaced by an in-memory one with auto save off, and puts everything back afterwards.
+ */
+@RunWith(AndroidJUnit4::class)
+class MainShellTest {
+
+    private var autoSave = false
+
+    @Before
+    fun setUp() {
+        GeniGlue.install()
+        assumeTrue("needs an open tree", Global.settings.currentTree != null)
+        autoSave = Global.settings.autoSave
+        Global.settings.autoSave = false
+        val gedcom = Gedcom()
+        gedcom.header = TreeUtil.createHeader("test.json")
+        gedcom.addPerson(Person().apply { id = "I1"; addName(Name().apply { value = "Fyodor /Petrov/" }) })
+        gedcom.addPerson(Person().apply { id = "I2"; addName(Name().apply { value = "Ivan /Petrov/" }) })
+        gedcom.createIndexes()
+        Global.gc = gedcom
+        Global.shouldSave = false
+        Global.edited = false
+    }
+
+    @After
+    fun tearDown() {
+        Global.settings.autoSave = autoSave
+        Global.settings.save()
+        Global.gc = null
+        Memory.clear()
+    }
+
+    private fun ActivityScenario<MainActivity>.sync(settle: Long = 300, action: (MainActivity) -> Unit = {}) {
+        onActivity(action)
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        Thread.sleep(settle) // Fragment transactions and the Compose pages settle
+    }
+
+    /** [front] is the only page that is resumed, shown (so reachable by Tab, D-pad and TalkBack) and not hidden. */
+    private fun assertOnlyFront(main: MainActivity, front: Class<out BaseFragment>) {
+        assertTrue("front is ${main.frontFragment}", front.isInstance(main.frontFragment))
+        val pages = main.manager.fragments.filterIsInstance<BaseFragment>()
+        assertTrue(pages.contains(main.frontFragment))
+        for (page in pages) {
+            if (page === main.frontFragment) {
+                assertFalse("$page hidden", page.isHidden)
+                assertTrue("$page not resumed", page.isResumed)
+                assertTrue("$page view not shown", page.view!!.isShown)
+            } else {
+                assertTrue("$page not hidden", page.isHidden)
+                assertFalse("$page resumed under the front page", page.isResumed)
+                val view = page.view
+                if (view != null) {
+                    assertFalse("$page view still shown", view.isShown)
+                    assertTrue("$page still shows ${view.visibility}", view.visibility == View.GONE || !view.isShown)
+                }
+            }
+        }
+        // Nothing the user could Tab to belongs to a covered page
+        val focus = main.currentFocus
+        if (focus != null) for (page in pages) if (page !== main.frontFragment) assertFalse(isInside(focus, page.view))
+    }
+
+    private fun isInside(view: View, root: View?): Boolean {
+        var parent: Any? = view
+        while (parent is View) {
+            if (parent === root) return true
+            parent = parent.parent
+        }
+        return false
+    }
+
+    @Test
+    fun onlyTheFrontPageIsActive() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.sync { assertTrue(it.frontFragment is HomeFragment) }
+            scenario.sync { MainTabs.show(it, MainTab.PEOPLE) }
+            scenario.sync { assertOnlyFront(it, PeopleFragment::class.java) }
+            scenario.sync { MainTabs.show(it, MainTab.TREE) }
+            scenario.sync { assertOnlyFront(it, DiagramFragment::class.java); assertEquals(3, it.pageCount) }
+            // Home again: it comes forward, no second Home entry
+            scenario.sync { MainTabs.show(it, MainTab.HOME) }
+            scenario.sync { assertOnlyFront(it, HomeFragment::class.java); assertEquals(3, it.pageCount) }
+            // Back follows the order the pages were brought forward
+            scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
+            scenario.sync { assertOnlyFront(it, DiagramFragment::class.java); assertEquals(2, it.pageCount) }
+            scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
+            scenario.sync { assertOnlyFront(it, PeopleFragment::class.java); assertEquals(1, it.pageCount) }
+        }
+    }
+
+    @Test
+    fun recreationKeepsTheStackAndTheFront() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.sync { MainTabs.show(it, MainTab.PEOPLE) }
+            scenario.sync { MainTabs.show(it, MainTab.TREE) }
+            scenario.recreate()
+            scenario.sync { assertOnlyFront(it, DiagramFragment::class.java); assertEquals(3, it.pageCount) }
+            scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
+            scenario.sync { assertOnlyFront(it, PeopleFragment::class.java); assertEquals(2, it.pageCount) }
+            scenario.recreate()
+            scenario.sync { assertOnlyFront(it, PeopleFragment::class.java) }
+            scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
+            scenario.sync { assertOnlyFront(it, HomeFragment::class.java); assertEquals(1, it.pageCount) }
+        }
+    }
+
+    @Test
+    fun rapidTabTapsLeaveOnePagePerClass() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            // All in one step, before any transaction has run
+            scenario.sync {
+                repeat(3) { _ ->
+                    MainTabs.show(it, MainTab.PEOPLE)
+                    MainTabs.show(it, MainTab.TREE)
+                    MainTabs.show(it, MainTab.HOME)
+                }
+                MainTabs.show(it, MainTab.PEOPLE)
+            }
+            scenario.sync {
+                assertOnlyFront(it, PeopleFragment::class.java)
+                assertEquals(3, it.pageCount)
+                assertEquals(3, it.manager.fragments.filterIsInstance<BaseFragment>().size)
+            }
+        }
+    }
+
+    @Test
+    fun treeSettingsIsSkippedByBack() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.sync { MainTabs.show(it, MainTab.TREE) }
+            scenario.sync { it.showFragment(TreeSettingsFragment()) }
+            scenario.sync { assertOnlyFront(it, TreeSettingsFragment::class.java) }
+            scenario.sync { MainTabs.show(it, MainTab.PEOPLE) }
+            scenario.sync { assertOnlyFront(it, PeopleFragment::class.java) }
+            scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
+            // Settings sits below People and is not returned to
+            scenario.sync { assertOnlyFront(it, DiagramFragment::class.java); assertEquals(2, it.pageCount) }
+        }
+    }
+
+    @Test
+    fun aFreshDiagramReplacesTheOldOne() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            var first: BaseFragment? = null
+            scenario.sync { MainTabs.show(it, MainTab.TREE); first = it.frontFragment }
+            scenario.sync { MainTabs.show(it, MainTab.HOME) }
+            scenario.sync { it.showFragment(DiagramFragment(), replace = true) }
+            scenario.sync {
+                assertOnlyFront(it, DiagramFragment::class.java)
+                assertFalse(first === it.frontFragment)
+                assertEquals(2, it.pageCount)
+            }
+        }
+    }
+
+    @Test
+    fun aPickerKeepsItsListAndTheTabsStillSwitch() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java).putExtra(Choice.PERSON, true)).use { scenario ->
+            scenario.sync { assertNotNull(it.frontFragment) }
+            scenario.sync { MainTabs.show(it, MainTab.PEOPLE) }
+            scenario.sync { assertOnlyFront(it, PersonsFragment::class.java) }
+            scenario.sync { MainTabs.show(it, MainTab.TREE) }
+            scenario.sync { assertOnlyFront(it, DiagramFragment::class.java) }
+        }
+    }
+
+    @Test
+    fun accountCoveredBeforeItAnswersLeavesTheVisiblePageAlone() {
+        assumeTrue("needs a Geni login", Geni.isConfigured && app.familygem.geni.auth.EncryptedTokenStore(
+            InstrumentationRegistry.getInstrumentation().targetContext).get() != null)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            // Account is opened and left in one step: its check runs (or is skipped) while the user is already on People,
+            // and whatever it answers, a revoked login too, must not pull the user away
+            scenario.sync(settle = 0) {
+                MainTabs.show(it, MainTab.ACCOUNT)
+                MainTabs.show(it, MainTab.PEOPLE)
+            }
+            Thread.sleep(3000)
+            scenario.sync { assertOnlyFront(it, PeopleFragment::class.java) }
+        }
+    }
+}
