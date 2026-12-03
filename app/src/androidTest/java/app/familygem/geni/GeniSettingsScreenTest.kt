@@ -24,12 +24,14 @@ class GeniSettingsScreenTest {
 
     private var autoSave = false
     private var expert = false
+    private var reminders = true
 
     @Before
     fun remember() {
         assumeTrue("needs the app settings", Global.settings != null)
         autoSave = Global.settings.autoSave
         expert = Global.settings.expert
+        reminders = GeniSettings.birthdayReminders(context())
     }
 
     @After
@@ -37,7 +39,11 @@ class GeniSettingsScreenTest {
         Global.settings.autoSave = autoSave
         Global.settings.expert = expert
         Global.settings.save()
+        // Back as it was, alarms included
+        settingsRule.activityRule.scenario.onActivity { app.familygem.geni.home.AccountActions.setBirthdayReminders(it, reminders) }
     }
+
+    private fun context() = InstrumentationRegistry.getInstrumentation().targetContext
 
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
@@ -53,6 +59,27 @@ class GeniSettingsScreenTest {
         settingsRule.onNodeWithText(auto).assertIsOn()
         settingsRule.onNodeWithText(auto).performClick()
         assertFalse(Global.settings.autoSave)
+    }
+
+    /**
+     * Birthday reminders: the switch above the time writes the preference the Account page reads, and shows what was set elsewhere
+     * (the Account page) when the screen is built again. Settings works signed out too: nothing here needs a login.
+     */
+    @Test
+    fun birthdayRemindersFollowThePreference() {
+        val title = text(app.familygem.geni.R.string.geni_account_reminders)
+        settingsRule.activityRule.scenario.onActivity { app.familygem.geni.home.AccountActions.setBirthdayReminders(it, true) }
+        settingsRule.activityRule.scenario.recreate()
+        settingsRule.onNodeWithText(title).assertIsOn()
+        settingsRule.onNodeWithText(title).performClick()
+        assertFalse(GeniSettings.birthdayReminders(context()))
+        settingsRule.onNodeWithText(text(app.familygem.R.string.notification_time)).assertExists() // The time stays reachable when off
+        settingsRule.activityRule.scenario.recreate()
+        settingsRule.onNodeWithText(title).assertIsOff()
+        // Switched on elsewhere (the Account page): shown on return
+        GeniSettings.setBirthdayReminders(context(), true)
+        settingsRule.activityRule.scenario.recreate()
+        settingsRule.onNodeWithText(title).assertIsOn()
     }
 
     /** No Advanced tools switch, also for an upgraded install that had it on: the stored preference stays as it was. */

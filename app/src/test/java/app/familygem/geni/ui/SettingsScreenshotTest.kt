@@ -39,6 +39,7 @@ class SettingsScreenshotTest {
     private val noSettingsActions = object : SettingsActions {
         override fun back() {}
         override fun setAutoSave(on: Boolean) {}
+        override fun setBirthdayReminders(on: Boolean) {}
         override fun chooseReminderTime() {}
         override fun allowAlarms() {}
         override fun backup() {}

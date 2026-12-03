@@ -52,6 +52,7 @@ object SettingsHost {
         fun read() {
             val settings = Global.settings
             state.autoSave = settings.autoSave
+            state.birthdayReminders = app.familygem.geni.GeniSettings.birthdayReminders(activity)
             val reminder = AccountActions.reminder(activity)
             state.reminderTime = reminder.time
             state.alarmsNeeded = reminder.needsPermission
@@ -70,6 +71,12 @@ object SettingsHost {
                 Global.settings.autoSave = on
                 Global.settings.save()
                 state.autoSave = on
+            }
+
+            /** As the Account page's switch: the same preference, alarms scheduled or cancelled for every tree. */
+            override fun setBirthdayReminders(on: Boolean) {
+                AccountActions.setBirthdayReminders(activity, on)
+                state.birthdayReminders = on
             }
 
             override fun chooseReminderTime() {

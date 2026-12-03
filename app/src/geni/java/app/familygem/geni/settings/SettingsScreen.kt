@@ -46,6 +46,8 @@ import app.familygem.geni.R as GR
 /** What the Settings screen shows; read from the app by [SettingsHost] and read again when the screen resumes. */
 class SettingsState {
     var autoSave by mutableStateOf(false)
+    /** The same preference as the Account page's switch. */
+    var birthdayReminders by mutableStateOf(true)
     /** The birthday reminder time as the device shows it. */
     var reminderTime by mutableStateOf("")
     /** The exact alarm permission is missing: the row that opens its system page shows. */
@@ -61,6 +63,7 @@ class SettingsState {
 interface SettingsActions {
     fun back()
     fun setAutoSave(on: Boolean)
+    fun setBirthdayReminders(on: Boolean)
     fun chooseReminderTime()
     fun allowAlarms()
     fun backup()
@@ -85,6 +88,8 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions) {
                 SettingsSwitchRow(stringResource(app.familygem.R.string.auto_save), stringResource(GR.string.geni_settings_auto_save_note), state.autoSave, actions::setAutoSave)
             }
             SettingsCard {
+                SettingsSwitchRow(stringResource(GR.string.geni_account_reminders), null, state.birthdayReminders, actions::setBirthdayReminders)
+                SettingsDivider()
                 SettingsRow(stringResource(app.familygem.R.string.notification_time), trailing = { Value(state.reminderTime) }, onClick = actions::chooseReminderTime)
                 if (state.alarmsNeeded) {
                     SettingsDivider()

@@ -32,7 +32,7 @@ There is no artboard for either screen: the export has only the About link in "A
 16 dp gutters, 14 dp between cards, 28 dp corners, 64 dp rows with 1 dp dividers, 52 x 32 dp switches, the 34 sp title, 13 sp legal copy on a container card.
 Goldens: `settings_screen_*` and `about_screen_*` (light, dark, large text, RTL) from `SettingsScreenshotTest`.
 
-- Settings keeps what the legacy page had (Auto save, birthday time, exact alarms, local backup, Appearance, Language, About) and adds the wallpaper colors switch (Android 12+). The Advanced tools switch was removed on 2026-12-03, with the drawer entries and exports only it showed. The Account page opens it from "App settings". The exact alarms row shows only while the permission is missing.
+- Settings keeps what the legacy page had (Auto save, birthday time, exact alarms, local backup, Appearance, Language, About) and adds the wallpaper colors switch (Android 12+). The Advanced tools switch was removed on 2026-12-03, with the drawer entries and exports only it showed. The Account page opens it from "App settings". The exact alarms row shows only while the permission is missing. A Birthday reminders switch (the Account page's preference) sits above the time since 2026-12-03.
 - Appearance offers Light and Dark, as Account does. A reading column of at most 640 dp centers the cards on wide screens. The back arrow is the only toolbar.
 - The Language row uses the same code as Account (`AccountActions`); "System language" is shown in the device's language, as the old page did.
 - About: app icon, name, tagline and real version, then the disclaimer card with the privacy and terms links. The website link of the old page still shows only for a premium install. The Premium advertisement is gone.
