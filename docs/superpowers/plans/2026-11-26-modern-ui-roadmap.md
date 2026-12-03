@@ -134,7 +134,7 @@ Found in the first device pass; each row of the [results table](2026-12-03-treek
 
 #### Owner requests (2026-12-03)
 
-- [ ] Main menu (drawer): remove Notes.
+- [x] Main menu (drawer): remove Notes.
 - [ ] Main menu: redesign it in the Treekin style (palette, type, what it holds next to the bottom bar or rail).
 - [ ] Remove the toolbar above Home, People and Account; each page already has its own title, and the drawer stays reachable another way.
 - [ ] Remove the "Create Geni tree" button: after login, import the user's Geni tree (or create it) automatically.

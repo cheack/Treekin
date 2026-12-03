@@ -39,7 +39,6 @@ import app.familygem.util.InsetsUtil
 import app.familygem.util.TreeUtil
 import app.familygem.visitor.FindStack
 import app.familygem.visitor.MediaList
-import app.familygem.visitor.NoteList
 import app.familygem.visitor.NoteSourcesList
 import com.google.android.material.navigation.NavigationView
 import kotlinx.coroutines.Dispatchers
@@ -64,13 +63,13 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         get() = pages.lastOrNull() ?: manager.fragments.lastOrNull { it is BaseFragment } as BaseFragment
     private val menuIds: List<Int> = listOf(
         R.id.menu_home, // GENI-HOOK
-        R.id.menu_diagram, R.id.menu_persons, R.id.menu_families, R.id.menu_media, R.id.menu_notes,
+        R.id.menu_diagram, R.id.menu_persons, R.id.menu_families, R.id.menu_media, // GENI-HOOK no Notes entry
         R.id.menu_sources, R.id.menu_repositories, R.id.menu_submitters, R.id.menu_settings
     )
     private val fragments = listOf<Class<*>>(
         app.familygem.geni.home.HomeFragment::class.java, // GENI-HOOK
         DiagramFragment::class.java, app.familygem.geni.people.PeopleFragment::class.java, FamiliesFragment::class.java, // GENI-HOOK People is PeopleFragment, a picker keeps PersonsFragment
-        GalleryFragment::class.java, NotesFragment::class.java, SourcesFragment::class.java, RepositoriesFragment::class.java,
+        GalleryFragment::class.java, SourcesFragment::class.java, RepositoriesFragment::class.java,
         SubmittersFragment::class.java, TreeSettingsFragment::class.java
     )
 
@@ -308,32 +307,27 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
                 treeNumView.text = "${Global.settings.openTree}"
                 treeNumView.visibility = ImageView.VISIBLE
             }
-            // Puts count of existing records in menu items
-            for (i in 1..7) {
-                var count = 0
-                when (i) {
-                    1 -> count = Global.gc.people.size
-                    2 -> count = Global.gc.families.size
-                    3 -> {
-                        val mediaList1 = MediaList(Global.gc)
-                        Global.gc.accept(mediaList1)
-                        count = mediaList1.list.size
-                    }
-                    4 -> {
-                        val noteList = NoteList()
-                        Global.gc.accept(noteList)
-                        count = noteList.noteList.size + Global.gc.notes.size
-                    }
-                    5 -> {
-                        val noteSources = NoteSourcesList()
-                        Global.gc.accept(noteSources)
-                        count = Global.gc.sources.size + noteSources.list.size
-                    }
-                    6 -> count = Global.gc.repositories.size
-                    7 -> count = Global.gc.submitters.size
-                }
-                val countView = binding.mainMenu.menu.getItem(i + 1).actionView!!.findViewById<TextView>(R.id.menu_item_text) // GENI-HOOK Home is item 0
-                countView.text = if (count > 0) count.toString() else ""
+            // Puts count of existing records in menu items (GENI-HOOK bound by item ID: entries come and go)
+            val counts = mapOf<Int, () -> Int>(
+                R.id.menu_persons to { Global.gc.people.size },
+                R.id.menu_families to { Global.gc.families.size },
+                R.id.menu_media to {
+                    val mediaList1 = MediaList(Global.gc)
+                    Global.gc.accept(mediaList1)
+                    mediaList1.list.size
+                },
+                R.id.menu_sources to {
+                    val noteSources = NoteSourcesList()
+                    Global.gc.accept(noteSources)
+                    Global.gc.sources.size + noteSources.list.size
+                },
+                R.id.menu_repositories to { Global.gc.repositories.size },
+                R.id.menu_submitters to { Global.gc.submitters.size }
+            )
+            for ((id, count) in counts) {
+                val countView = binding.mainMenu.menu.findItem(id)?.actionView?.findViewById<TextView>(R.id.menu_item_text) ?: continue
+                val number = count()
+                countView.text = if (number > 0) number.toString() else ""
             }
         }
         // Save button

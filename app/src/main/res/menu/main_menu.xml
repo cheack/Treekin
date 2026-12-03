@@ -26,11 +26,6 @@
             android:title="@string/media"
             app:actionLayout="@layout/menu_item_extra" />
         <item
-            android:id="@+id/menu_notes"
-            android:icon="@drawable/menu_nota"
-            android:title="@string/notes"
-            app:actionLayout="@layout/menu_item_extra" />
-        <item
             android:id="@+id/menu_sources"
             android:icon="@drawable/menu_fonte"
             android:title="@string/sources"
