@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -71,6 +72,7 @@ import app.familygem.R
 import app.familygem.U
 import app.familygem.geni.ui.MainPhoto
 import app.familygem.geni.ui.components.PersonRow as SharedPersonRow
+import app.familygem.geni.ui.components.DrawerButton
 import app.familygem.geni.ui.theme.SyncStatus
 import app.familygem.geni.ui.theme.TreekinColors
 import app.familygem.geni.ui.theme.TreekinTheme
@@ -114,7 +116,7 @@ private val OrderSaver = listSaver<PeopleOrder?, Any?>(
 @Composable
 internal fun PeopleScreen(
     entries: List<PersonEntry>?, syncStates: Map<String, PersonSync>, idsNumeric: Boolean, expert: Boolean,
-    focusSearch: Boolean, onFocusSearchDone: () -> Unit, actions: PeopleActions
+    focusSearch: Boolean, onFocusSearchDone: () -> Unit, actions: PeopleActions, openMenu: (() -> Unit)? = null
 ) {
     val c = TreekinTheme.colors
     var filter by rememberSaveable(stateSaver = FilterSaver) { mutableStateOf(PeopleFilter()) }
@@ -154,8 +156,11 @@ internal fun PeopleScreen(
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 96.dp)) {
                 item {
-                    Text(stringResource(GR.string.geni_home_nav_people), color = c.onBackground, style = TreekinTheme.typography.display,
-                        modifier = Modifier.semantics { heading() })
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (openMenu != null) DrawerButton(openMenu)
+                        Text(stringResource(GR.string.geni_home_nav_people), color = c.onBackground, style = TreekinTheme.typography.display,
+                            modifier = Modifier.semantics { heading() }.offset(x = if (openMenu != null) (-8).dp else 0.dp))
+                    }
                 }
                 item {
                     SearchField(c, filter.query, focusRequester, { filter = filter.copy(query = it) })

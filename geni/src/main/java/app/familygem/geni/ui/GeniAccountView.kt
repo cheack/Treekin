@@ -66,7 +66,13 @@ internal interface AccountCallbacks {
  * sync card, appearance and settings card, legal card, Log out, and the bottom bar with Account selected.
  * The settings scroll; the bar stays. Sizes are the artboard's CSS px read as dp.
  */
-internal class GeniAccountView(private val activity: AppCompatActivity, private val c: AccountColors, private val callbacks: AccountCallbacks) {
+internal class GeniAccountView(
+    private val activity: AppCompatActivity,
+    private val c: AccountColors,
+    private val callbacks: AccountCallbacks,
+    /** Puts a menu button before the title when set. */
+    private val onMenu: (() -> Unit)? = null
+) {
 
     private val density = activity.resources.displayMetrics.density
 
@@ -133,7 +139,13 @@ internal class GeniAccountView(private val activity: AppCompatActivity, private 
             letterSpacing = -0.0147f // -0.5 px at 34 px, as the artboard
             if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
         }
-        content.addView(title)
+        if (onMenu == null) content.addView(title)
+        else content.addView(LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(menuButton(onMenu), LinearLayout.LayoutParams(px(48), px(48)).apply { marginStart = -px(12); marginEnd = px(4) })
+            addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        })
         content.addView(accountCard(), gap())
         content.addView(stateSlot, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) // Empty (no height) unless there is a status to show
         content.addView(syncCard(), gap())
@@ -144,6 +156,18 @@ internal class GeniAccountView(private val activity: AppCompatActivity, private 
             gravity = Gravity.START
         })
         buildNav()
+    }
+
+    /** The drawer button of the main screen's Account tab: a 48 dp target whose 24 dp icon lines up with the column's start. */
+    private fun menuButton(click: () -> Unit) = ImageView(activity).apply {
+        setImageResource(R.drawable.geni_menu)
+        imageTintList = ColorStateList.valueOf(c.text)
+        scaleType = ImageView.ScaleType.CENTER
+        background = ripple(null, 24)
+        contentDescription = activity.getString(R.string.geni_open_menu)
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { click() }
     }
 
     /** 14 dp between the blocks of the column (the artboard's gap). */

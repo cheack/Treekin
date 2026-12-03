@@ -53,12 +53,19 @@ class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
                 override fun openConflict(intent: Intent) = conflictScreen.launch(intent)
 
                 override fun repainted() = root.setBackgroundColor(this@AccountFragment.page?.background ?: 0)
+
+                override val menu = MainShell.ownsTop(main, this@AccountFragment)
+
+                override fun openMenu() = MainShell.openDrawer(main)
             })
         this.page = page
         view.findViewById<FrameLayout>(R.id.geni_account_page).addView(page.root)
         root.setBackgroundColor(page.background)
-        // The toolbar took the top inset; the sides and the bottom pad the page, the bar or rail is outside it
-        interfacer = { insets -> root.updatePadding(left = insets.left, right = insets.right, bottom = insets.bottom) }
+        // No toolbar above: the page pads the status bar and the cutout, the sides and the bottom too; the bar or rail is outside it
+        interfacer = { insets ->
+            val top = if (MainShell.ownsTop(main, this)) insets.top else 0
+            root.updatePadding(left = insets.left, top = top, right = insets.right, bottom = insets.bottom)
+        }
 
         model = ViewModelProvider(this, GeniLoginViewModelFactory(main.applicationContext))[GeniLoginViewModel::class.java]
         viewLifecycleOwner.lifecycleScope.launch {

@@ -82,7 +82,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         savedInstanceState?.getStringArrayList(STATE_PAGES)?.forEach { tag -> // GENI-HOOK the pages come back in their order
             (manager.findFragmentByTag(tag) as BaseFragment?)?.let { pages.add(it) }
         }
-        shell = app.familygem.geni.home.MainShell(this, binding.mainBar, binding.mainRail) // GENI-HOOK
+        shell = app.familygem.geni.home.MainShell(this, binding.mainBar, binding.mainRail, binding.mainToolbar) // GENI-HOOK
         lateinit var insetsUtil: InsetsUtil
         insetsUtil = InsetsUtil(binding.root) { full ->
             val it = shell.adjust(full, insetsUtil.last) // GENI-HOOK what the bar or rail leaves for the page
@@ -117,7 +117,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         addMenuProvider(object : MenuProvider {
             override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
                 binding.mainToolbar.apply {
-                    visibility = if (frontFragment is DiagramFragment) View.GONE else View.VISIBLE
+                    visibility = if (shell.toolbarShown(frontFragment)) View.VISIBLE else View.GONE // GENI-HOOK Home, People and Account have their own titles
                     post { // Because sometimes onCreateMenu() is called before the fragment creation
                         if (isDestroyed) return@post // GENI-HOOK a screen rebuilt meanwhile (appearance, wallpaper colors) has no fragment any more
                         menu.clear()

@@ -159,6 +159,58 @@ class MainShellTest {
         }
     }
 
+    /** Home, People and Account have no toolbar: they pad the status bar themselves and open the drawer from their own button. */
+    @Test
+    fun ownTitlesReplaceTheToolbar() {
+        val signedIn = Geni.isConfigured && app.familygem.geni.auth.EncryptedTokenStore(
+            InstrumentationRegistry.getInstrumentation().targetContext).get() != null
+        fun toolbar(main: MainActivity) = main.findViewById<View>(app.familygem.R.id.main_toolbar).visibility
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            fun checkOwnTop(main: MainActivity) {
+                assertEquals("toolbar over ${main.frontFragment}", View.GONE, toolbar(main))
+                // The page starts at the top of the window and pads the status bar: no blank toolbar space, the title clears the status bar
+                val top = androidx.core.view.ViewCompat.getRootWindowInsets(main.window.decorView)!!
+                    .getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout()).top
+                val page = main.frontFragment.requireView()
+                val content = if (page is android.view.ViewGroup && page !is androidx.compose.ui.platform.ComposeView)
+                    page.findViewById(app.familygem.R.id.geni_account_root) ?: page.getChildAt(0) else page
+                assertEquals("${main.frontFragment} starts", 0, IntArray(2).also { content.getLocationInWindow(it) }[1])
+                assertEquals("${main.frontFragment} pads", top, content.paddingTop)
+            }
+            fun drawer(main: MainActivity) = main.findViewById<androidx.drawerlayout.widget.DrawerLayout>(app.familygem.R.id.main_layout)
+            val tabs = listOf(MainTab.HOME, MainTab.PEOPLE) + if (signedIn) listOf(MainTab.ACCOUNT) else emptyList()
+            for (tab in tabs) {
+                scenario.sync { MainTabs.show(it, tab) }
+                scenario.sync(settle = 600) { checkOwnTop(it) }
+                // Its drawer button opens the drawer
+                scenario.sync(settle = 600) { app.familygem.geni.home.MainShell.drawerAction(it, it.frontFragment)!!.invoke() }
+                scenario.sync {
+                    assertTrue("$tab drawer", drawer(it).isDrawerOpen(androidx.core.view.GravityCompat.START))
+                    drawer(it).closeDrawer(androidx.core.view.GravityCompat.START, false)
+                }
+            }
+            // After a recreation and after Back too
+            scenario.recreate()
+            scenario.sync(settle = 600) { checkOwnTop(it) }
+            scenario.sync { MainTabs.show(it, MainTab.TREE) }
+            scenario.sync { assertEquals(View.GONE, toolbar(it)) }
+            scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
+            scenario.sync(settle = 600) { checkOwnTop(it) }
+            // A drawer page keeps the toolbar and its drawer button
+            scenario.sync { it.showFragment(TreeSettingsFragment()) }
+            scenario.sync { assertEquals(View.VISIBLE, toolbar(it)) }
+        }
+        // A picker keeps the toolbar on every page
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java).putExtra(Choice.PERSON, true)).use { scenario ->
+            scenario.sync { MainTabs.show(it, MainTab.HOME) }
+            scenario.sync {
+                assertEquals(View.VISIBLE, toolbar(it))
+                assertEquals(null, app.familygem.geni.home.MainShell.drawerAction(it, it.frontFragment))
+            }
+        }
+    }
+
     @Test
     fun recreationKeepsTheStackAndTheFront() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->

@@ -429,6 +429,7 @@
 
     <!-- Account screen (signed in) -->
     <string name="geni_account_title">Account</string>
+    <string name="geni_open_menu">Open menu</string>
     <string name="geni_account_signed_in">Signed in with Geni</string>
     <string name="geni_account_signed_in_profiles">Signed in with Geni · %1$s</string>
     <plurals name="geni_account_profiles">

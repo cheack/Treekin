@@ -77,10 +77,11 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
         val composeView = view.findViewById<ComposeView>(R.id.geni_people_content)
         // The host disposes the view with the fragment's view, sets the background behind the inset padding and pads for the system bars
         ScreenHost.setContent(composeView) {
-            PeopleScreen(entries, syncStates, idsNumeric, Global.settings.expert, focusSearch, { focusSearch = false }, this)
+            PeopleScreen(entries, syncStates, idsNumeric, Global.settings.expert, focusSearch, { focusSearch = false }, this,
+                app.familygem.geni.home.MainShell.drawerAction(requireActivity() as app.familygem.main.MainActivity, this))
         }
-        // Side margins live in the list; the shared bar is outside the page and the keyboard hides it
-        interfacer = ScreenHost.insets(composeView) {}
+        // Side margins live in the list; the shared bar is outside the page and the keyboard hides it; no toolbar above, so the page pads the status bar
+        interfacer = ScreenHost.insets(composeView, top = { app.familygem.geni.home.MainShell.ownsTop(requireActivity() as app.familygem.main.MainActivity, this) }) {}
         ViewCompat.requestApplyInsets(view)
         observeSync()
     }

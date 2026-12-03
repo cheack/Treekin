@@ -52,6 +52,12 @@ class GeniAccountPage(
 
         /** The page was rebuilt in new colors: a host that put views into [stateSlot] moves them into the new one. */
         fun repainted() {}
+
+        /** True puts a menu button before the title, which calls [openMenu] (a host without a toolbar of its own). */
+        val menu: Boolean get() = false
+
+        /** The menu button was tapped. */
+        fun openMenu() {}
     }
 
     /** What the host adds to its layout. */
@@ -86,7 +92,7 @@ class GeniAccountPage(
     private fun build(): GeniAccountView {
         val colors = colors()
         background = colors.background
-        return GeniAccountView(activity, colors, callbacks).also { if (!bottomBar) it.hideBar() }
+        return GeniAccountView(activity, colors, callbacks, if (events.menu) events::openMenu else null).also { if (!bottomBar) it.hideBar() }
     }
 
     private fun attach() {

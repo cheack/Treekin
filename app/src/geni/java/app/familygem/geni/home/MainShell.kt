@@ -1,5 +1,6 @@
 package app.familygem.geni.home
 
+import android.content.res.Configuration
 import android.view.View
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -9,12 +10,15 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import app.familygem.constant.Choice
+import app.familygem.geni.GeniSettings
 import app.familygem.geni.people.PeopleFragment
 import app.familygem.geni.ui.ScreenHost
 import app.familygem.geni.ui.theme.TreekinTheme
+import app.familygem.geni.ui.theme.TreekinThemeMode
 import app.familygem.main.BaseFragment
 import app.familygem.main.DiagramFragment
 import app.familygem.main.MainActivity
@@ -24,8 +28,10 @@ import app.familygem.main.MainActivity
  * It shows for the four destinations (Home, Tree, People, Account) of a normal session; a picker, or a drawer page like Media, has none.
  * It also tells the page on screen which insets are left for it, so the system bars are padded once: the bar takes the bottom inset, the rail the
  * start one. A phone's keyboard hides the bar; the rail stays.
+ * Home, People and Account have their own titles: the shared [toolbar] is hidden for them and they take the top inset themselves;
+ * the drawer opens from the Tree's menu button.
  */
-class MainShell(private val main: MainActivity, private val bar: ComposeView, private val rail: ComposeView) {
+class MainShell(private val main: MainActivity, private val bar: ComposeView, private val rail: ComposeView, private val toolbar: View) {
 
     private var tab by mutableStateOf<MainTab?>(null)
     private var wide = main.resources.configuration.screenWidthDp >= WIDE_DP
@@ -52,8 +58,7 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
 
     /** The page on screen changed. */
     fun show(front: BaseFragment) {
-        val picker = listOf(Choice.PERSON, Choice.MEDIA, Choice.NOTE, Choice.SOURCE, Choice.REPOSITORY).any { main.intent.getBooleanExtra(it, false) }
-        tab = if (picker) null else when (front) {
+        tab = if (picker(main)) null else when (front) {
             is HomeFragment -> MainTab.HOME
             is DiagramFragment -> MainTab.TREE
             is PeopleFragment -> MainTab.PEOPLE
@@ -61,7 +66,15 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
             else -> null
         }
         apply()
+        toolbar.visibility = if (toolbarShown(front)) View.VISIBLE else View.GONE
+        // Status bar icons: light over the dark toolbar, the palette's own over a page drawn under the status bar
+        val night = (main.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val dark = TreekinThemeMode.fromStored(GeniSettings.storedAppearance(main)).isDark(night)
+        WindowCompat.getInsetsController(main.window, main.window.decorView).isAppearanceLightStatusBars = !toolbarShown(front) && !dark
     }
+
+    /** False for the pages that draw under the status bar: the Tree (its own buttons), Home, People and Account (their own titles). */
+    fun toolbarShown(front: BaseFragment) = front !is DiagramFragment && !ownsTop(main, front)
 
     /** The window got narrower or wider (split screen, a foldable). True if the layout changed and the insets must be dispatched again. */
     fun resized(widthPx: Int): Boolean {
@@ -99,7 +112,21 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
         return Insets.of(left, insets.top, right, bottom)
     }
 
-    private companion object {
-        const val WIDE_DP = 600
+    companion object {
+        private const val WIDE_DP = 600
+
+        private fun picker(main: MainActivity) =
+            listOf(Choice.PERSON, Choice.MEDIA, Choice.NOTE, Choice.SOURCE, Choice.REPOSITORY).any { main.intent.getBooleanExtra(it, false) }
+
+        /** Opens the drawer: the button of a page without a toolbar. */
+        fun openDrawer(main: MainActivity) =
+            main.findViewById<androidx.drawerlayout.widget.DrawerLayout>(app.familygem.R.id.main_layout).openDrawer(androidx.core.view.GravityCompat.START)
+
+        /** What the drawer button before the title of [page] does; null where the toolbar is shown (it has the drawer button then). */
+        fun drawerAction(main: MainActivity, page: BaseFragment): (() -> Unit)? = if (ownsTop(main, page)) ({ openDrawer(main) }) else null
+
+        /** True if [page] has no toolbar above it and pads itself for the status bar and the cutout. A picker keeps the toolbar on every page. */
+        fun ownsTop(main: MainActivity, page: BaseFragment) =
+            !picker(main) && (page is HomeFragment || page is PeopleFragment || page is AccountFragment)
     }
 }

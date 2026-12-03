@@ -459,6 +459,7 @@
 
     <!-- Экран «Аккаунт» -->
     <string name="geni_account_title">Аккаунт</string>
+    <string name="geni_open_menu">Открыть меню</string>
     <string name="geni_account_signed_in">Вход в Geni выполнен</string>
     <string name="geni_account_signed_in_profiles">Вход в Geni выполнен · %1$s</string>
     <plurals name="geni_account_profiles">

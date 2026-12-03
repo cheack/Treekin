@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -67,6 +68,7 @@ import app.familygem.geni.ui.components.PersonRow
 import app.familygem.geni.ui.components.PersonRowsCard
 import app.familygem.geni.ui.components.SectionHeader
 import app.familygem.geni.ui.initialsOf
+import app.familygem.geni.ui.components.DrawerButton
 import app.familygem.geni.ui.theme.TreekinColors
 import app.familygem.geni.ui.theme.TreekinTheme
 import app.familygem.geni.backlog.BacklogSection
@@ -123,7 +125,8 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
         super.onViewCreated(view, savedInstanceState)
         val composeView = view.findViewById<ComposeView>(R.id.geni_home_list)
         ScreenHost.setContent(composeView) { HomeScreen() }
-        interfacer = ScreenHost.insets(composeView) {} // Side margins live in the list; the shared bar is outside the page
+        // Side margins live in the list; the shared bar is outside the page; no toolbar above, so the page pads the status bar
+        interfacer = ScreenHost.insets(composeView, top = { MainShell.ownsTop(requireActivity() as MainActivity, this) }) {}
         ViewCompat.requestApplyInsets(view)
         viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -264,7 +267,9 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
     private fun HomeHeader(c: TreekinColors) {
         val t = TreekinTheme.typography
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
+            val openMenu = remember { MainShell.drawerAction(requireActivity() as MainActivity, this@HomeFragment) }
+            if (openMenu != null) DrawerButton(openMenu)
+            Column(modifier = Modifier.weight(1f).offset(x = if (openMenu != null) (-8).dp else 0.dp)) {
                 val today = remember {
                     DateUtils.formatDateTime(requireContext(), System.currentTimeMillis(),
                         DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_YEAR)

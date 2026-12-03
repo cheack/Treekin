@@ -52,17 +52,18 @@ object ScreenHost {
     }
 
     /**
-     * The callback for `BaseFragment.interfacer`: pads [view] for the system bars and the display cutout once (the toolbar already took
-     * the top inset). [keyboard] receives whether the soft keyboard is shown, which hides bottom bars. The keyboard of a dialog can hide
-     * without a last insets pass that drops its height, so its height counts only while it is shown.
+     * The callback for `BaseFragment.interfacer`: pads [view] for the system bars and the display cutout once. The top inset is padded only
+     * while [top] answers true, that is while no toolbar above the page took it. [keyboard] receives whether the soft keyboard is shown,
+     * which hides bottom bars. The keyboard of a dialog can hide without a last insets pass that drops its height, so its height counts
+     * only while it is shown.
      */
-    fun insets(view: ComposeView, keyboard: (Boolean) -> Unit): (Insets) -> Unit = { insets ->
+    fun insets(view: ComposeView, top: () -> Boolean = { false }, keyboard: (Boolean) -> Unit): (Insets) -> Unit = { insets ->
         val root = ViewCompat.getRootWindowInsets(view)
         val open = root?.isVisible(WindowInsetsCompat.Type.ime()) == true
         keyboard(open)
         // Never more than the activity left for the page: with the bar shown that is nothing
         val bottom = if (open || root == null) insets.bottom
         else minOf(insets.bottom, root.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()).bottom)
-        view.updatePadding(insets.left, 0, insets.right, bottom)
+        view.updatePadding(insets.left, if (top()) insets.top else 0, insets.right, bottom)
     }
 }
