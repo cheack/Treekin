@@ -54,6 +54,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
 
     private lateinit var binding: MainActivityBinding
     lateinit var manager: FragmentManager
+    private lateinit var shell: app.familygem.geni.home.MainShell // GENI-HOOK
     /** The pages of the main view, bottom to top (GENI-HOOK: our own stack instead of the FragmentManager one). The last is on screen and resumed, the others are hidden and only started. */
     private val pages = ArrayList<BaseFragment>()
     val pageCount get() = pages.size
@@ -81,11 +82,18 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         savedInstanceState?.getStringArrayList(STATE_PAGES)?.forEach { tag -> // GENI-HOOK the pages come back in their order
             (manager.findFragmentByTag(tag) as BaseFragment?)?.let { pages.add(it) }
         }
-        InsetsUtil(binding.root) {
+        shell = app.familygem.geni.home.MainShell(this, binding.mainBar, binding.mainRail) // GENI-HOOK
+        lateinit var insetsUtil: InsetsUtil
+        insetsUtil = InsetsUtil(binding.root) { full ->
+            val it = shell.adjust(full, insetsUtil.last) // GENI-HOOK what the bar or rail leaves for the page
             binding.mainToolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 leftMargin = it.left; topMargin = it.top; rightMargin = it.right
             }
             frontFragment.interfacer?.invoke(it)
+        }
+        if (pages.isNotEmpty()) shell.show(pages.last()) // GENI-HOOK after a restore
+        binding.mainShell.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> // GENI-HOOK the window was resized: bar or rail
+            if (shell.resized(v.width)) ViewCompat.requestApplyInsets(binding.root)
         }
         setSupportActionBar(binding.mainToolbar)
         val toggle = ActionBarDrawerToggle(this, binding.mainLayout, binding.mainToolbar, R.string.drawer_open, R.string.drawer_close)
@@ -233,6 +241,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     }
 
     private fun pageChanged() {
+        shell.show(frontFragment) // GENI-HOOK
         refreshToolbar()
         selectMenuItem()
         binding.root.post { ViewCompat.requestApplyInsets(binding.root) } // The page that comes forward may have missed the insets (FAB in PersonsFragment)

@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Treekin Account in the main screen: the Account page above the shared bottom bar.
-     Opaque and clickable: MainActivity stacks fragments with add(), so another screen may lie underneath. -->
+<!-- Treekin Account in the main screen: the Account page; the shared bar or rail is outside it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/geni_account_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/geni_background"
-    android:clickable="true"
-    android:focusable="false"
     android:orientation="vertical">
 
     <FrameLayout
@@ -15,10 +12,5 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
-
-    <androidx.compose.ui.platform.ComposeView
-        android:id="@+id/geni_account_bar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
 
 </LinearLayout>

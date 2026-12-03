@@ -8,9 +8,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -49,7 +54,7 @@ private val tabs = listOf(
 private val TAB_PADDING = 8.dp
 
 /**
- * The bottom bar of the design, shared by Home and People: [selected] is bold with a pill behind its icon.
+ * The bottom bar of the design, shared by Home, Tree, People and Account (placed by [MainShell]): [selected] is bold with a pill behind its icon.
  * When a label does not fit a quarter of the width (large text), the tabs share the width in proportion to their labels,
  * the bar grows to fit, and a label that still has no room wraps instead of being cut.
  */
@@ -108,6 +113,42 @@ private fun WideBar(selected: MainTab, labels: List<String>, weights: List<Float
                 }
                 Text(labels[index], color = tint, fontSize = 12.sp, letterSpacing = 0.sp, textAlign = TextAlign.Center,
                     fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium, style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+}
+
+/** Width of the rail on wide screens, as in the tablet artboard. */
+val RAIL_WIDTH = 96.dp
+
+/**
+ * The start rail of the design for windows 600 dp wide and more: a 56 dp brand mark, then the four destinations 68 dp apart, each a 56 × 32 pill
+ * over its label. The destinations scroll when the height is short (large text, a keyboard), so none is ever out of reach.
+ */
+@Composable
+fun MainNavigationRail(selected: MainTab, container: Color, indicator: Color, onBackground: Color, variant: Color, brand: Color, onBrand: Color,
+                       onSelect: (MainTab) -> Unit) {
+    val labels = tabs.map { stringResource(it.third) }
+    Column(Modifier.width(RAIL_WIDTH).fillMaxHeight().background(container).verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(top = 24.dp).size(56.dp).background(brand, RoundedCornerShape(20.dp))) {
+            Icon(painterResource(GR.drawable.geni_nav_tree), null, tint = onBrand)
+        }
+        Column(Modifier.padding(top = 28.dp, bottom = 24.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            tabs.forEachIndexed { index, (tab, icon, _) ->
+                val chosen = tab == selected
+                val tint = if (chosen) onBackground else variant
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.width(RAIL_WIDTH).defaultMinSize(minHeight = 56.dp)
+                        .selectable(selected = chosen, role = Role.Tab, onClick = { onSelect(tab) }).padding(horizontal = 4.dp)) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(56.dp, 32.dp)
+                        .then(if (chosen) Modifier.background(indicator, CircleShape) else Modifier)) {
+                        Icon(painterResource(icon), null, tint = tint)
+                    }
+                    Text(labels[index], color = tint, fontSize = 12.sp, letterSpacing = 0.sp, textAlign = TextAlign.Center,
+                        fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium, style = MaterialTheme.typography.labelMedium)
+                }
             }
         }
     }

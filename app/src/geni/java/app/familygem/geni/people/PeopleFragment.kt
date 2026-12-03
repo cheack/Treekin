@@ -22,7 +22,6 @@ import app.familygem.U
 import app.familygem.constant.Extra
 import app.familygem.geni.Geni
 import app.familygem.geni.GeniGlue
-import app.familygem.geni.home.MainTab
 import app.familygem.geni.home.MainTabs
 import app.familygem.geni.ui.ScreenHost
 import app.familygem.geni.sync.JobKind
@@ -64,7 +63,6 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
     private var entries by mutableStateOf<List<PersonEntry>?>(null)
     private var idsNumeric by mutableStateOf(true)
     private var syncStates by mutableStateOf<Map<String, PersonSync>>(emptyMap())
-    private var keyboardOpen by mutableStateOf(false)
     private var focusSearch by mutableStateOf(false)
     private var building: Job? = null
 
@@ -79,10 +77,10 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
         val composeView = view.findViewById<ComposeView>(R.id.geni_people_content)
         // The host disposes the view with the fragment's view, sets the background behind the inset padding and pads for the system bars
         ScreenHost.setContent(composeView) {
-            PeopleScreen(entries, syncStates, idsNumeric, Global.settings.expert, focusSearch, { focusSearch = false }, keyboardOpen, this)
+            PeopleScreen(entries, syncStates, idsNumeric, Global.settings.expert, focusSearch, { focusSearch = false }, this)
         }
-        // Side margins live in the list, so the bottom bar spans the full width; the keyboard hides the bar
-        interfacer = ScreenHost.insets(composeView) { keyboardOpen = it }
+        // Side margins live in the list; the shared bar is outside the page and the keyboard hides it
+        interfacer = ScreenHost.insets(composeView) {}
         ViewCompat.requestApplyInsets(view)
         observeSync()
     }
@@ -197,9 +195,5 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
         Global.gc.people = people
         TreeUtil.save(false) // Immediately saves persons sorting
         if (!Global.settings.autoSave) (requireActivity() as MainActivity).furnishMenu() // Displays the Save button
-    }
-
-    override fun select(tab: MainTab) {
-        if (tab != MainTab.PEOPLE) MainTabs.show(requireActivity() as MainActivity, tab)
     }
 }

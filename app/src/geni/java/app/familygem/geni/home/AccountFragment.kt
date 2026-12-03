@@ -10,7 +10,6 @@ import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.ActionBar
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -23,7 +22,6 @@ import app.familygem.geni.ui.GeniLoginActivity
 import app.familygem.geni.ui.GeniLoginViewModel
 import app.familygem.geni.ui.GeniLoginViewModelFactory
 import app.familygem.geni.ui.LoginState
-import app.familygem.geni.ui.ScreenHost
 import app.familygem.geni.ui.theme.TreekinThemeMode
 import app.familygem.main.BaseFragment
 import app.familygem.main.MainActivity
@@ -31,7 +29,7 @@ import kotlinx.coroutines.launch
 import app.familygem.geni.R as GR
 
 /**
- * The Account tab as a page of the main screen, under the same bottom bar as Home and People, so switching tabs moves no bar.
+ * The Account tab as a page of the main screen, under the same bar or rail as Home, Tree and People, so switching tabs moves no bar.
  * The page is [GeniAccountPage]; signing in, creating a Geni tree and a login Geni refuses go to the Sign in screen.
  */
 class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
@@ -59,12 +57,7 @@ class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
         this.page = page
         view.findViewById<FrameLayout>(R.id.geni_account_page).addView(page.root)
         root.setBackgroundColor(page.background)
-        val bar = view.findViewById<ComposeView>(R.id.geni_account_bar)
-        ScreenHost.setContent(bar) {
-            val c = app.familygem.geni.ui.theme.TreekinTheme.colors
-            MainNavigationBar(MainTab.ACCOUNT, c.navigation, c.primaryContainer, c.onBackground, c.onSurfaceVariant) { MainTabs.show(main, it) }
-        }
-        // The toolbar took the top inset; the sides and the bottom pad the whole page, bar included
+        // The toolbar took the top inset; the sides and the bottom pad the page, the bar or rail is outside it
         interfacer = { insets -> root.updatePadding(left = insets.left, right = insets.right, bottom = insets.bottom) }
 
         model = ViewModelProvider(this, GeniLoginViewModelFactory(main.applicationContext))[GeniLoginViewModel::class.java]

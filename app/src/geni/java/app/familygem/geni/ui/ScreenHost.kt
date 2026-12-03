@@ -60,8 +60,9 @@ object ScreenHost {
         val root = ViewCompat.getRootWindowInsets(view)
         val open = root?.isVisible(WindowInsetsCompat.Type.ime()) == true
         keyboard(open)
+        // Never more than the activity left for the page: with the bar shown that is nothing
         val bottom = if (open || root == null) insets.bottom
-        else root.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()).bottom
+        else minOf(insets.bottom, root.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()).bottom)
         view.updatePadding(insets.left, 0, insets.right, bottom)
     }
 }

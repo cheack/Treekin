@@ -123,7 +123,7 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
         super.onViewCreated(view, savedInstanceState)
         val composeView = view.findViewById<ComposeView>(R.id.geni_home_list)
         ScreenHost.setContent(composeView) { HomeScreen() }
-        interfacer = ScreenHost.insets(composeView) {} // Side margins live in the list, so the bottom bar spans the full width
+        interfacer = ScreenHost.insets(composeView) {} // Side margins live in the list; the shared bar is outside the page
         ViewCompat.requestApplyInsets(view)
         viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -257,7 +257,6 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
                 }
                 item { RecentSection(c) }
             }
-            HomeNavigation(c)
         }
     }
 
@@ -354,13 +353,6 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
             if (initials != null) Text(initials, color = c.portraitText, fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
             else Icon(Icons.Default.Person, null, tint = c.portraitText, modifier = Modifier.size(size * 0.6f))
             MainPhoto(person)
-        }
-    }
-
-    @Composable
-    private fun HomeNavigation(c: TreekinColors) {
-        MainNavigationBar(MainTab.HOME, c.navigation, c.primaryContainer, c.onBackground, c.onSurfaceVariant) { tab -> // Bar color from the design
-            MainTabs.show(requireActivity() as MainActivity, tab)
         }
     }
 

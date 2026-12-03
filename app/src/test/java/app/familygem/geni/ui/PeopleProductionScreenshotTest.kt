@@ -2,6 +2,12 @@ package app.familygem.geni.ui
 
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.semantics.SemanticsActions
@@ -9,10 +15,10 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.onRoot
-import androidx.core.graphics.Insets
 import app.familygem.Global
 import app.familygem.geni.AppearanceMode
 import app.familygem.geni.GeniSettings
+import app.familygem.geni.home.MainNavigationBar
 import app.familygem.geni.home.MainTab
 import app.familygem.geni.people.PeopleActions
 import app.familygem.geni.people.PeopleEntries
@@ -78,7 +84,6 @@ class PeopleProductionScreenshotTest {
             override fun delete(person: Person) {}
             override fun familyLabels(person: Person): Array<String?> = arrayOfNulls(2)
             override fun saveSort(people: List<Person>) {}
-            override fun select(tab: MainTab) {}
         }
         rule.mainClock.autoAdvance = false
         rule.activityRule.scenario.onActivity { activity ->
@@ -86,9 +91,18 @@ class PeopleProductionScreenshotTest {
             activity.setContentView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             GeniSettings.setAppearance(activity, if (look.dark) AppearanceMode.GENI_DARK else AppearanceMode.GENI_LIGHT) // The host reads the stored appearance
             app.familygem.geni.ui.ScreenHost.setContent(view) {
-                PeopleScreen(entries, mapOf("I3" to PersonSync.WAITING, "I4" to PersonSync.CONFLICT), true, false, false, {}, false, actions)
+                // The page above the shared bar, which MainShell pads for the 48 px of system bar below it (the same 48 px the screen was padded with before the bar moved out of it)
+                val c = app.familygem.geni.ui.theme.TreekinTheme.colors
+                Column {
+                    Box(Modifier.weight(1f)) {
+                        PeopleScreen(entries, mapOf("I3" to PersonSync.WAITING, "I4" to PersonSync.CONFLICT), true, false, false, {}, actions)
+                    }
+                    Column(Modifier.background(c.navigation)) {
+                        MainNavigationBar(MainTab.PEOPLE, c.navigation, c.primaryContainer, c.onBackground, c.onSurfaceVariant) {}
+                        Spacer(Modifier.height(with(androidx.compose.ui.platform.LocalDensity.current) { 48.toDp() }))
+                    }
+                }
             }
-            app.familygem.geni.ui.ScreenHost.insets(view) {}(Insets.of(0, 0, 0, 48))
         }
         // The list is filtered and sorted off the main thread after a 100 ms debounce: step the paused clock until the first person is shown
         var shown = false

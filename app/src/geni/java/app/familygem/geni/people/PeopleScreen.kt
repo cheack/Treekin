@@ -69,8 +69,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.familygem.R
 import app.familygem.U
-import app.familygem.geni.home.MainNavigationBar
-import app.familygem.geni.home.MainTab
 import app.familygem.geni.ui.MainPhoto
 import app.familygem.geni.ui.components.PersonRow as SharedPersonRow
 import app.familygem.geni.ui.theme.SyncStatus
@@ -97,7 +95,6 @@ interface PeopleActions {
     fun familyLabels(person: Person): Array<String?>
     /** The people in the new order of an unfiltered list: the tree takes this order, as in the upstream list. */
     fun saveSort(people: List<Person>)
-    fun select(tab: MainTab)
 }
 
 private val FilterSaver = listSaver<PeopleFilter, Any?>(
@@ -117,7 +114,7 @@ private val OrderSaver = listSaver<PeopleOrder?, Any?>(
 @Composable
 internal fun PeopleScreen(
     entries: List<PersonEntry>?, syncStates: Map<String, PersonSync>, idsNumeric: Boolean, expert: Boolean,
-    focusSearch: Boolean, onFocusSearchDone: () -> Unit, keyboardOpen: Boolean, actions: PeopleActions
+    focusSearch: Boolean, onFocusSearchDone: () -> Unit, actions: PeopleActions
 ) {
     val c = TreekinTheme.colors
     var filter by rememberSaveable(stateSaver = FilterSaver) { mutableStateOf(PeopleFilter()) }
@@ -223,7 +220,6 @@ internal fun PeopleScreen(
                 Icon(Icons.Default.Add, contentDescription = stringResource(GR.string.geni_people_add))
             }
         }
-        if (!keyboardOpen) MainNavigationBar(MainTab.PEOPLE, c.navigation, c.primaryContainer, c.onBackground, c.onSurfaceVariant, actions::select)
     }
 
     if (bornDialog) BornDialog(c, filter, onDismiss = { bornDialog = false }, onApply = { from, to ->
