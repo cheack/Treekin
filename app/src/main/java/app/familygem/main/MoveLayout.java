@@ -72,6 +72,8 @@ public class MoveLayout extends FrameLayout {
     void zoomBy(float factor) {
         if (child == null || childWidth == 0 || childHeight == 0) return;
         scroller.forceFinished(true);
+        // Stops exactly at the maximum: a step that would pass it is shortened, so that the button can tell that it has reached the end
+        if (scale * factor > 5) factor = 5f / scale * .99999f;
         applyScale(factor, getWidth() / 2f, getHeight() / 2f);
     }
 
