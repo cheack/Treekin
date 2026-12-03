@@ -118,6 +118,19 @@ Replaces the persons list.
 
 - Close the pending TalkBack, RTL, landscape and 200% text checks recorded in the parity notes. Cover Tree, the shared shell, the new editors and the remaining fallback paths. Check light, dark and wallpaper contrast where those screens expose wallpaper colors.
 - Check Back and keyboard traversal across the drawer, pickers and detail screens. Exercise offline, sync backlog and conflict recovery on disposable fixtures. Record startup and large-Tree responsiveness on the current shipping UI as a baseline for future changes. [Device verification plan](2026-12-03-treekin-device-verification.md)
+- First pass recorded 2026-12-03 (results in the plan). Still open there: Edit profile / Relative / Family on a Geni tree, signed-out Account, backlog and conflict fixtures, TalkBack, switching tabs while Account's PDF waits.
+
+#### Device pass follow-ups (2026-12-03)
+
+Found in the first device pass; each row of the [results table](2026-12-03-treekin-device-verification.md#device-pass-2026-12-03) has the reproduction.
+
+- [ ] Drawer: with advanced tools on, the last item (Settings) sits under the 3-button navigation bar and cannot be reached; pad the list for the navigation bar.
+- [ ] Drawer: the selected row uses the old orange accent; take the selection colors from the Treekin palette.
+- [ ] Status bar: crimson (upstream `primary_dark`) above Home, People and Account; take it from the palette (likely the framework `colorPrimaryDark` read by `DrawerLayout`).
+- [ ] Account's "Export the tree as PDF": cancelling the picker leaves the user on Tree instead of Account.
+- [ ] Tree: the zoom and center buttons cover cards at the trailing edge; leave room for them or let the diagram pan clear of them.
+- [ ] Keyboard focus indicator is faint on People rows and the add button; make it clearly visible.
+- [x] Tree did not follow wallpaper colors chosen on another page (fixed in `d5467ce`).
 
 ## Cross-cutting
 
