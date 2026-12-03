@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Treekin overlay of the upstream card: photo at the start, text beside it. Same view IDs as upstream.
-     Fixed size, so the texts are plain TextViews (match_parent, ellipsized) in dp: the font scale must not overflow the card. -->
+<!-- Treekin node of the Tree: min 110 x 72 dp, grows with its text. Same view IDs as upstream; GeniDiagram.styleCard sets colors, fonts and shapes.
+     Text sizes are sp so that the node grows at large font scales. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="232dp"
-    android:layout_height="100dp">
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:minWidth="110dp"
+    android:minHeight="72dp">
 
     <ImageView
         android:id="@+id/card_background"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="@drawable/person_background"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -21,22 +22,21 @@
         android:id="@+id/card_border"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="@drawable/geni_person_border_undefined"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:background="?android:attr/selectableItemBackground"
-        android:gravity="top"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="4dp"
-        android:paddingTop="4dp"
-        android:paddingEnd="6dp"
-        android:paddingBottom="4dp"
+        android:paddingStart="10dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="10dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -44,58 +44,57 @@
 
         <ImageView
             android:id="@+id/card_picture"
-            android:layout_width="90dp"
-            android:layout_height="90dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/geni_picture_frame"
-            android:padding="2dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="8dp"
             android:scaleType="centerCrop"
             tools:src="@drawable/person_image" />
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
                 android:id="@+id/card_name"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:maxWidth="150dp"
                 android:maxLines="2"
-                android:textSize="15dp"
+                android:textSize="14sp"
                 tools:text="Name Surname" />
 
             <TextView
                 android:id="@+id/card_title"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:maxWidth="150dp"
                 android:maxLines="1"
-                android:textSize="13dp"
+                android:textSize="12sp"
                 android:textStyle="italic"
                 tools:text="Title" />
 
             <TextView
                 android:id="@+id/card_data"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:maxWidth="150dp"
                 android:maxLines="2"
-                android:textColor="@color/text_veiled"
-                android:textSize="13dp"
-                tools:text="Personal details" />
+                android:textSize="12sp"
+                tools:text="1950 – 2020" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Corner of the picture: 4dp card padding + 2dp frame -->
+    <!-- Corner of the picture: 10dp card padding -->
     <ImageView
         android:id="@+id/card_mourn"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
-        android:layout_marginStart="6dp"
-        android:layout_marginTop="6dp"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginTop="10dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:srcCompat="@drawable/geni_mourn" />

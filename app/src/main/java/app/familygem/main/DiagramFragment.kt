@@ -115,6 +115,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
 
         binding = DiagramFragmentBinding.inflate(inflater, container, false)
         app.familygem.geni.GeniDiagram.styleButtons(binding.diagramHamburger, binding.diagramOptions) // GENI-HOOK
+        app.familygem.geni.GeniDiagram.styleCanvas(binding.diagramFrame) // GENI-HOOK
         binding.diagramHamburger.setOnClickListener {
             val drawer = requireActivity().findViewById<DrawerLayout>(R.id.main_layout)
             drawer.openDrawer(GravityCompat.START)
@@ -411,7 +412,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
         }
 
         override fun onDraw(canvas: Canvas) {
-            paint.color = app.familygem.geni.GeniAppearance.color(context, app.familygem.geni.GeniAppearance.accent) // GENI-HOOK
+            paint.color = app.familygem.geni.GeniDiagram.glowColor(context) // GENI-HOOK
             paint.maskFilter = bmf
             setLayerType(LAYER_TYPE_SOFTWARE, paint)
             canvas.drawRect(
@@ -464,6 +465,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
             val data = U.twoDates(person, true)
             if (data.isEmpty()) dataView.visibility = GONE else dataView.text = data
             if (!U.isDead(person)) findViewById<View>(R.id.card_mourn).visibility = GONE
+            app.familygem.geni.GeniDiagram.styleCard(this, person.id == Global.indi, personNode.acquired) // GENI-HOOK
             layoutDirection = LAYOUT_DIRECTION_LOCALE
             registerForContextMenu(this)
             setOnClickListener {
@@ -485,6 +487,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
                     background.setBackgroundResource(R.drawable.person_background_partner_print)
                 else // Removes fulcrum background
                     background.setBackgroundResource(R.drawable.person_background)
+                app.familygem.geni.GeniDiagram.styleCard(this, false, (metric as PersonNode).acquired, true) // GENI-HOOK
             }
         }
     }
@@ -545,6 +548,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
             } else if (personNode.acquired) {
                 layout.setBackgroundResource(R.drawable.person_background_partner)
             }
+            app.familygem.geni.GeniDiagram.styleMiniCard(layout, miniCardText, personNode.person.id == Global.indi, personNode.acquired) // GENI-HOOK
             setOnClickListener { if (!diagramJob!!.isActive) clickCard(personNode.person) }
         }
 
@@ -554,6 +558,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
                     layout.setBackgroundResource(R.drawable.person_background_partner_print)
                 else
                     layout.setBackgroundResource(R.drawable.person_background)
+                app.familygem.geni.GeniDiagram.styleMiniCard(layout, layout.findViewById(R.id.minicard_text), false, (metric as PersonNode).acquired, true) // GENI-HOOK
             }
         }
     }
