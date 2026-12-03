@@ -132,6 +132,17 @@ Found in the first device pass; each row of the [results table](2026-12-03-treek
 - [ ] Keyboard focus indicator is faint on People rows and the add button; make it clearly visible.
 - [x] Tree did not follow wallpaper colors chosen on another page (fixed in `d5467ce`).
 
+#### Owner requests (2026-12-03)
+
+- [ ] Main menu (drawer): remove Notes.
+- [ ] Main menu: redesign it in the Treekin style (palette, type, what it holds next to the bottom bar or rail).
+- [ ] Remove the toolbar above Home, People and Account; each page already has its own title, and the drawer stays reachable another way.
+- [ ] Remove the "Create Geni tree" button: after login, import the user's Geni tree (or create it) automatically.
+- [ ] Remove the "Show advanced tools" switch and what only it shows (sources, repositories, submitters, extra exports), or decide which of them stay for everyone.
+- [ ] Birthday reminders: an on/off switch in Settings too (today the switch is on Account; Settings only has the time).
+- [ ] Tapping a person in the Tree always opens the new Edit profile form, also on a tree that is not a Geni tree (today the new form covers Geni trees only and others get upstream's editor).
+- [ ] Remove "Set as root" from the Profile menu. The root stays as data: the Geni import sets it to the user's own profile and uses it to tell a finished import.
+
 ## Cross-cutting
 
 - **Accessibility:** TalkBack labels, 200% font scale, contrast, touch targets; part of each screen's checks.
