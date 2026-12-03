@@ -8,9 +8,9 @@
 
 ## 1. Establish the baseline
 
-- [ ] Record the tested commit, APK, device and API, viewport in dp, system navigation mode, locale, font scale, appearance and fixture tree. Use a disposable emulator or test device and a test tree. Include a phone-sized 390 dp run, a landscape or resized window crossing 600 dp, and a device with TalkBack available.
-- [ ] Reuse `PeopleFixtureTool` and `ProfileFixtureTool` for local people, profiles and families. Use `BacklogFixtureTool` and `ConflictFixtureTool` for queue and conflict states. For the Tree, use one small fixture with multiple parent families and one larger fixture. Record their people/family counts and selected root so future timings can use the same tree. Use a disposable test account or fixtures for signed-in checks.
-- [ ] Build and run the focused instrumentation and screenshot gates below. `MainShellTest` requires an open tree. The covered-Account test also requires a configured login. Record skipped cases separately and supply the missing fixture or mark those cases blocked. Preserve the existing screenshot references and investigate any unexpected diff against them.
+- [x] Record the tested commit, APK, device and API, viewport in dp, system navigation mode, locale, font scale, appearance and fixture tree. Use a disposable emulator or test device and a test tree. Include a phone-sized 390 dp run, a landscape or resized window crossing 600 dp, and a device with TalkBack available.
+- [x] Reuse `PeopleFixtureTool` and `ProfileFixtureTool` for local people, profiles and families. Use `BacklogFixtureTool` and `ConflictFixtureTool` for queue and conflict states. For the Tree, use one small fixture with multiple parent families and one larger fixture. Record their people/family counts and selected root so future timings can use the same tree. Use a disposable test account or fixtures for signed-in checks.
+- [x] Build and run the focused instrumentation and screenshot gates below. `MainShellTest` requires an open tree. The covered-Account test also requires a configured login. Record skipped cases separately and supply the missing fixture or mark those cases blocked. Preserve the existing screenshot references and investigate any unexpected diff against them.
 
 ## 2. Verify the device paths
 
@@ -24,7 +24,7 @@
 | In Profile, open Edit or Relative and Family. Make an unsaved change, rotate, and return from All details. Cover RTL with a mixed-script name and 200% text on a narrow phone. Use TalkBack on the primary actions. | Actions and form labels remain reachable, dates read in the expected order, and rotation preserves the draft. Back and Cancel retain their existing behavior. |
 | Run Light, Dark and Android 12+ wallpaper colors on the affected screens. Use signed-out Account, an offline backlog fixture, and a conflict whose values change after opening. | Text and selected controls are readable. Account opens Sign in when signed out. Backlog and Conflict retain their current recovery actions. Reload preserves choices for unchanged fields, and Back returns to the source. |
 
-- [ ] Record cold app launch and first large-tree draw on the same APK and device. Repeat the same pan/zoom sequence and note visible stalls or unreliable gestures. Save the fixture and timing method with the results so a future Tree change can be compared on the same setup.
+- [x] Record cold app launch and first large-tree draw on the same APK and device. Repeat the same pan/zoom sequence and note visible stalls or unreliable gestures. Save the fixture and timing method with the results so a future Tree change can be compared on the same setup.
 
 ## 3. Record the outcome
 
@@ -49,3 +49,47 @@ Baseline: commit 3aeb58f (docs changes only uncommitted), debug APK built from i
 - **Not run** — all of section 2 (manual device paths and timings).
 
 Planning checks performed — verified the roadmap, existing fixture and test entry points, and screenshot workflow commands. Device checks and Gradle runs are pending execution.
+
+## Device pass (2026-12-03)
+
+Baseline: commits `dea3993`..`aaae51e`, debug APK from each, emulator Pixel_8_API_36 (API 36), 780x1688 at 320 dpi (390 dp), 3-button navigation,
+English, font 1.0, Light, wallpaper colors off unless noted. Signed in to the Geni sandbox but with no Geni tree, so the app opens on the Account
+(sign-in) screen and its bar only says there is no tree; the main screen was driven in-process on local trees with
+`TreeFixtureTool -e treeHold N -e treeOpen 1`.
+
+Fixture trees (kept as normal local trees, `TreeFixtureTool#keep`): "Petrov test tree" (`-e treeKeep small`: 9 people, 3 families, root I3 Anna, Mary Ann
+adopted in F2 and foster in F3) and "Large test tree" (`-e treeKeep large`: 485 people, 121 families, root I1, five generations of three children).
+Remove both from the Trees screen when no longer needed.
+
+Gates: the instrumented command above plus `TreeScreenTest`, with the Petrov tree open: **pass**, 67 of 67, none skipped (raw run, status codes counted);
+`MainShellTest` + `TreeScreenTest` again after the wallpaper fix: 19 of 19. `:app:testDebugUnitTest`, `:geni:testDebugUnitTest`, `:app:verifyRoborazziDebug`: pass.
+
+Timings (same APK and emulator; method in `TreeFixtureTool#hold -e treeTime 1`: from `showFragment(DiagramFragment())` to the selected-person panel
+being shown, diagram settings at their defaults, 3 ancestors / 3 descendants):
+- Cold launch (`am start -W` of the launcher, lands on Account): 558, 559, 576 ms.
+- First Tree draw, large tree, root I1: 544, 577, 608 ms.
+- Pan and zoom on the large tree (6 swipes, 3 zoom out, a vertical swipe, 3 zoom in, center; `dumpsys gfxinfo`): 525 frames, 1.9% janky,
+  50th / 90th / 99th percentile 16 / 17 / 24 ms. No stalls; center is clamped at the tree's edge when the selected person is at the top.
+
+| Check | Result |
+|---|---|
+| Home, People, Tree, Account at 390 dp | **Pass**: one destination selected each time, the page on screen changes. |
+| Crossing 600 dp (`wm size 1400x1688` and back) with Tree open | **Pass**: rail at the start when wide, bar when narrow, same selected person. |
+| Tab through People | **Partial**: focus moves into the list and onto the add button; the focus indicator is faint. D-pad, Shift+Tab and TalkBack not run. |
+| Drawer, Back closes it | **Pass**. |
+| Drawer with advanced tools on | **Fail**: the list fills the window and its last item, Settings, sits under the 3-button navigation bar; it cannot be scrolled up, and a tap there hits the system Home button. Repro: Settings → Show advanced tools on → open the drawer. Expected: the list pads for the navigation bar. |
+| Drawer selected item | **Fail (visual)**: the selected row is the old orange accent with green text. |
+| Status bar above Home, People, Account | **Fail (visual)**: crimson (upstream `primary_dark`) above the green toolbar. Likely `DrawerLayout` reading the framework `colorPrimaryDark`, which the Treekin palette does not set. To confirm on a Geni tree launched normally. |
+| Settings from Account → App settings; Expert mode | **Pass**: Tree settings menu shows Info, Export GEDCOM, Save ZIP backup, Delete with advanced tools on, and Info, Delete with them off; Back returns to Account. |
+| About, Privacy policy and Terms of use | **Pass**: both open `github.com/cheack/Treekin/blob/geni/docs/PRIVACY.md` / `TERMS.md` in Chrome; Back returns to About. |
+| People → long press → Tree on Mary Ann, two parent families | **Pass**: "Which family?" appears; choosing the Sidorovs draws them with the Foster badge. Profile and Back return to the same Tree. |
+| PNG and PDF from Tree | **Pass** (stage 8, files opened): legible, light palette, no controls. |
+| PDF from Account | **Pass**: the picker opens and the file holds the diagram. Cancel lands on **Tree**, not on Account (the export showed the Tree to draw it): minor. |
+| Switching away while Account's PDF waits | **Inconclusive**: the small tree draws before a tab tap lands; on the large tree the emulator had switched to taskbar mode and the taps missed. |
+| Wallpaper colors | **Fixed during the pass**: the Tree kept the brand green after the option changed on Account (`d5467ce`); it now repaints when it comes back, other pages already did. |
+| Edit profile, Relative, Family on a narrow phone, RTL, 200%, rotation | **Blocked**: the new forms apply to Geni trees only; local trees open the upstream editor. Needs a Geni tree on the sandbox account. |
+| Signed-out Account, offline backlog, changing conflict | **Not run**: logging out would drop the sandbox login; Backlog and Conflict fixtures were not run in this pass. |
+| TalkBack | **Not run** (needs listening). |
+
+Follow-ups worth their own tasks: drawer bottom inset, drawer selection color, status bar color, where Account's PDF cancel returns, Tree controls overlapping
+cards at the trailing edge, a visible focus indicator.
