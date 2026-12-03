@@ -25,3 +25,20 @@ Intentional differences:
 - Status bar and the system navigation bar are real: the content starts below the status bar, and the bar's color extends under the navigation bar.
 - Real data: account name, profile count (83 here, 120 in the artboard), sync text, switch value.
 - Line heights use font metrics without extra font padding; text grows with large text and the legal links wrap to a second line.
+
+## App Settings and About (stage 7, 2026-12-03)
+
+There is no artboard for either screen: the export has only the About link in "Account and settings". Both take the Account page's geometry and the approved tokens:
+16 dp gutters, 14 dp between cards, 28 dp corners, 64 dp rows with 1 dp dividers, 52 x 32 dp switches, the 34 sp title, 13 sp legal copy on a container card.
+Goldens: `settings_screen_*` and `about_screen_*` (light, dark, large text, RTL) from `SettingsScreenshotTest`.
+
+- Settings keeps what the legacy page had (Auto save, advanced tools, birthday time, exact alarms, local backup, Appearance, Language, About) and adds the wallpaper colors switch (Android 12+). The Account page opens it from "App settings". The exact alarms row shows only while the permission is missing.
+- Appearance offers Light and Dark, as Account does. A reading column of at most 640 dp centers the cards on wide screens. The back arrow is the only toolbar.
+- The Language row uses the same code as Account (`AccountActions`); "System language" is shown in the device's language, as the old page did.
+- About: app icon, name, tagline and real version, then the disclaimer card with the privacy and terms links. The website link of the old page still shows only for a premium install. The Premium advertisement is gone.
+- Differences: the old Settings rows were plain text lines; the new ones carry a note line. In RTL the Light and Dark segments mirror.
+
+## Navigation bar and rail (stage 7)
+
+One shell for Home, Tree, People and Account (`MainShell`): a bottom bar below 600 dp of window width, a 96 dp start rail from 600 dp. The rail has the 56 dp brand mark (radius 20, `primary` with the tree icon) 24 dp from the top, then the four 56 x 32 pills 68 dp apart; the artboard's mark is not specified beyond its size, so the tree icon on `primary` is a choice. Large text widens the rail to its widest label (96 dp at normal size). The bar is the 80 dp Material bar with the 64 x 32 pill (the artboard measures 78); a picker and the drawer pages have none.
+
