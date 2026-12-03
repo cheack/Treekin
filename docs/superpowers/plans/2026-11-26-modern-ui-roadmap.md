@@ -137,7 +137,7 @@ Found in the first device pass; each row of the [results table](2026-12-03-treek
 - [x] Main menu (drawer): remove Notes.
 - [ ] Main menu: redesign it in the Treekin style (palette, type, what it holds next to the bottom bar or rail).
 - [x] Remove the toolbar above Home, People and Account; each page already has its own title, and the drawer stays reachable another way (a menu button before each title, and the Tree's own).
-- [ ] Remove the "Create Geni tree" button: after login, import the user's Geni tree (or create it) automatically.
+- [x] Remove the "Create Geni tree" button: after login, import the user's Geni tree (or create it) automatically.
 - [ ] Remove the "Show advanced tools" switch and what only it shows (sources, repositories, submitters, extra exports), or decide which of them stay for everyone.
 - [ ] Birthday reminders: an on/off switch in Settings too (today the switch is on Account; Settings only has the time).
 - [ ] Tapping a person in the Tree always opens the new Edit profile form, also on a tree that is not a Geni tree (today the new form covers Geni trees only and others get upstream's editor).

@@ -165,9 +165,9 @@
                         android:visibility="gone" />
 
                     <Button
-                    android:id="@+id/geni_create_tree_button"
+                    android:id="@+id/geni_retry_button"
                     style="@style/Geni.Login.Filled"
-                    android:text="@string/geni_create_tree"
+                    android:text="@string/geni_setup_retry"
                     android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>

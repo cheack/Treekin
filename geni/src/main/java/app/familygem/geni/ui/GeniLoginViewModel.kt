@@ -47,6 +47,7 @@ interface LoginFlow {
 sealed interface LoginState {
     object Idle : LoginState
     object LoadingProfile : LoginState
+    /** [canCreate]: the account's tree is missing or its setup unfinished, and a tree host is there to set it up. */
     data class Account(val name: String, val canCreate: Boolean) : LoginState
     data class Creating(val name: String) : LoginState
 
@@ -59,7 +60,7 @@ sealed interface LoginState {
     /** The tree is on screen. Every login screen of this operation, also a replacement made by rotation, should close. */
     object Opened : LoginState
 
-    /** [name] and [canCreate] are known when the profile was loaded. */
+    /** [name] and [canCreate] are known when the profile was loaded; [canCreate] offers Try again, which runs the tree setup. */
     data class Failed(val kind: Kind, val message: String?, val name: String?, val canCreate: Boolean) : LoginState
 
     enum class Kind { OFFLINE, AUTH_REQUIRED, OPEN_FAILED, ACCOUNT_MISMATCH, OTHER }
@@ -80,11 +81,18 @@ class GeniLoginViewModel(private val flow: LoginFlow, scope: CoroutineScope? = n
     private var profile: AccountProfile? = null
     private val createLock = Mutex()
 
-    /** Saved login: shows the account, never opens a tree. */
-    fun openAccount() = start(null) { mine, p ->
+    /**
+     * Saved login: shows the account and never opens a complete tree. With [setup] (the Sign in screen) a missing tree is imported, or an
+     * interrupted import finished, at once and then opened, as after a fresh login; without it (the Account tab) [LoginState.Account]
+     * says so with `canCreate`, and the page sends the user to the Sign in screen.
+     */
+    fun openAccount(setup: Boolean = false) = start(null) { mine, p ->
         when (val own = flow.ownership(p.id)) {
             TreeOwnership.Other -> mismatch(mine, p)
-            else -> publish(mine, LoginState.Account(p.name, flow.canCreateTrees && !(own is TreeOwnership.Own && own.complete)))
+            else -> {
+                val needed = flow.canCreateTrees && !(own is TreeOwnership.Own && own.complete)
+                if (needed && setup) create(mine, p) else publish(mine, LoginState.Account(p.name, needed))
+            }
         }
     }
 
@@ -113,7 +121,7 @@ class GeniLoginViewModel(private val flow: LoginFlow, scope: CoroutineScope? = n
     /** True while a screen with no stored login must keep showing this state (a login being checked, or its failure) instead of the logged-out view. */
     fun holdsState(): Boolean = _state.value.let { it is LoginState.LoadingProfile || it is LoginState.Failed }
 
-    /** The "Create tree" button. A tree registered by an attempt that failed later is reused. */
+    /** The Try again button after a failed setup: runs it again. A tree registered by an attempt that failed later is reused. */
     fun createTree() {
         val p = profile ?: return
         val s = _state.value

@@ -371,6 +371,66 @@ class GeniLoginViewModelTest {
     }
 
     @Test
+    fun savedLoginOnTheSignInScreenImportsAMissingTree() = runTest {
+        val flow = FakeFlow()
+        val vm = model(flow)
+        vm.openAccount(setup = true)
+        advanceUntilIdle()
+        assertEquals(LoginState.ReadyToOpen("V P", 7, created = true), vm.state.value)
+        assertEquals(1, flow.createCalls)
+        assertTrue(flow.accepted.isEmpty()) // The stored login is used as it is
+    }
+
+    @Test
+    fun savedLoginOnTheSignInScreenFinishesAnInterruptedImport() = runTest {
+        val flow = FakeFlow().apply {
+            ownershipOverride = TreeOwnership.Own(5, complete = false)
+            create = { 5 }
+        }
+        val vm = model(flow)
+        vm.openAccount(setup = true)
+        advanceUntilIdle()
+        assertEquals(LoginState.ReadyToOpen("V P", 5, created = true), vm.state.value)
+    }
+
+    @Test
+    fun savedLoginOnTheSignInScreenNeverReopensACompleteTree() = runTest {
+        val flow = FakeFlow().apply { existing = { 5 } }
+        val vm = model(flow)
+        vm.openAccount(setup = true)
+        advanceUntilIdle()
+        assertEquals(LoginState.Account("V P", canCreate = false), vm.state.value)
+        assertEquals(0, flow.createCalls)
+    }
+
+    @Test
+    fun failedAutomaticImportIsTriedAgainOnTheSameTree() = runTest {
+        var attempts = 0
+        val flow = FakeFlow().apply {
+            ownershipOverride = TreeOwnership.Own(5, complete = false) // Reserved by the first attempt
+            create = { if (++attempts == 1) throw IOException("no network") else 5 }
+        }
+        val vm = model(flow)
+        vm.openAccount(setup = true)
+        advanceUntilIdle()
+        assertEquals(LoginState.Failed(LoginState.Kind.OFFLINE, null, "V P", canCreate = true), vm.state.value)
+        vm.createTree() // Try again
+        advanceUntilIdle()
+        assertEquals(LoginState.ReadyToOpen("V P", 5, created = true), vm.state.value)
+        assertEquals(2, flow.createCalls)
+    }
+
+    @Test
+    fun savedLoginOfAnotherAccountImportsNothing() = runTest {
+        val flow = FakeFlow().apply { other = true }
+        val vm = model(flow)
+        vm.openAccount(setup = true)
+        advanceUntilIdle()
+        assertEquals(LoginState.Failed(LoginState.Kind.ACCOUNT_MISMATCH, null, "V P", canCreate = false), vm.state.value)
+        assertEquals(0, flow.createCalls)
+    }
+
+    @Test
     fun lookupOfTheCandidateFailingOfflineStoresNothing() = runTest {
         val flow = FakeFlow().apply { profile = { throw IOException("no network") } }
         val vm = model(flow)

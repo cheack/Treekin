@@ -30,7 +30,8 @@ import app.familygem.geni.R as GR
 
 /**
  * The Account tab as a page of the main screen, under the same bar or rail as Home, Tree and People, so switching tabs moves no bar.
- * The page is [GeniAccountPage]; signing in, creating a Geni tree and a login Geni refuses go to the Sign in screen.
+ * The page is [GeniAccountPage]; signing in, setting up the Geni tree (missing, or its import interrupted) and a login Geni refuses go
+ * to the Sign in screen, which imports the tree and opens it.
  */
 class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
 
@@ -89,6 +90,7 @@ class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
         page?.resume()
         val state = model.state.value
         if (state is LoginState.Failed && state.kind == LoginState.Kind.AUTH_REQUIRED) return leave(signIn = true) // The answer came while this page was covered
+        if (state is LoginState.Account && state.canCreate) return leave(signIn = true) // The tree still needs its setup (the answer came while covered)
         if (state == LoginState.Idle || (state is LoginState.Failed && state.kind != LoginState.Kind.AUTH_REQUIRED)) model.openAccount()
     }
 
@@ -114,7 +116,10 @@ class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
             is LoginState.Account -> {
                 page.showName(state.name)
                 page.showStatus(null)
-                page.showAction(if (state.canCreate) getString(GR.string.geni_create_tree) else null) { openSignIn() }
+                page.showAction(null) {}
+                // The tree is missing or its import unfinished: the Sign in screen sets it up and opens it.
+                // Only from the page on screen: a late answer must not pull the user away from another tab ([activate] does it on return)
+                if (state.canCreate && active()) leave(signIn = true)
             }
             is LoginState.Failed -> when (state.kind) {
                 // Once, and only from the page on screen: a late answer must not pull the user away from another tab
@@ -126,13 +131,13 @@ class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
                         LoginState.Kind.ACCOUNT_MISMATCH -> GR.string.geni_account_mismatch
                         else -> GR.string.geni_login_failed
                     }))
+                    // Offline or another failure: Try again loads the account again (and so finds a tree that still needs its setup)
+                    page.showAction(if (state.kind == LoginState.Kind.ACCOUNT_MISMATCH) null else getString(GR.string.geni_setup_retry)) { model.openAccount() }
                 }
             }
             else -> Unit // Creating and opening a tree happen on the Sign in screen
         }
     }
-
-    private fun openSignIn() = startActivity(Intent(requireContext(), GeniLoginActivity::class.java))
 
     override fun updateToolbar(bar: ActionBar, menu: Menu, inflater: MenuInflater) {
         bar.title = "" // The page has its own title

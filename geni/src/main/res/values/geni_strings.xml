@@ -10,7 +10,7 @@
     <string name="geni_offline">No connection to Geni. You are still logged in; changes will be uploaded when the network is back.</string>
     <string name="geni_offline_login">No connection to Geni. Sign in again when the network is back.</string>
     <string name="geni_tap_account">Tap to sign in to Geni.</string>
-    <string name="geni_create_tree">Create Geni tree</string>
+    <string name="geni_setup_retry">Try again</string>
     <string name="geni_tree_created">Geni tree created</string>
     <string name="geni_login_again">Log in to Geni again to load relatives</string>
     <string name="geni_keep_offline">Keep offline</string>

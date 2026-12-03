@@ -121,7 +121,7 @@ class GeniAccountPage(
         }
     }
 
-    /** One extra action under the account card ([text] null hides it), such as Create Geni tree. Only with [recovery]. */
+    /** One extra action under the account card ([text] null hides it), such as Try again. Only with [recovery]. */
     fun showAction(text: String?, onClick: () -> Unit) {
         actionText = text
         actionClick = onClick

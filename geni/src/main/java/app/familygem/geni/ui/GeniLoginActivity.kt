@@ -50,7 +50,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
     private lateinit var status: TextView
     private lateinit var progress: ProgressBar
     private lateinit var loginButton: Button
-    private lateinit var createTreeButton: Button
+    private lateinit var retryButton: Button
     private lateinit var pendingStatus: TextView
     private lateinit var failedButton: Button
     private lateinit var conflictsButton: Button
@@ -105,7 +105,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         status = findViewById(R.id.geni_login_status)
         progress = findViewById(R.id.geni_login_progress)
         loginButton = findViewById(R.id.geni_login_button)
-        createTreeButton = findViewById(R.id.geni_create_tree_button)
+        retryButton = findViewById(R.id.geni_retry_button)
         pendingStatus = findViewById(R.id.geni_pending_status)
         failedButton = findViewById(R.id.geni_failed_button)
         failedButton.setOnClickListener { SyncRecovery.showFailed(this, lifecycleScope, ::showQueue) }
@@ -137,7 +137,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
             tokens.pendingState = state
             startActivity(Intent(Intent.ACTION_VIEW, OAuth.authorizeUrl(Geni.config, state).toUri()))
         }
-        createTreeButton.setOnClickListener { model.createTree() }
+        retryButton.setOnClickListener { model.createTree() }
         // On recreation Android gives back the original launch intent, redirect included: it must not be handled again
         if (savedInstanceState == null) handleIntent(intent) else showSavedState()
     }
@@ -176,7 +176,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
                 model.reset()
                 showLoggedOut(null)
             }
-        } else if (model.state.value == LoginState.Idle) model.openAccount() // Not after rotation: the retained state is shown instead
+        } else if (model.state.value == LoginState.Idle) model.openAccount(setup = true) // Not after rotation: the retained state is shown instead
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -218,13 +218,13 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
                 progress.visibility = View.VISIBLE
                 loginButton.visibility = View.GONE
                 logoutButton.visibility = View.GONE
-                createTreeButton.visibility = View.GONE
+                retryButton.visibility = View.GONE
                 showStatus(null)
             }
-            is LoginState.Account -> showAccount(state.name, busy = false, canCreate = state.canCreate)
-            is LoginState.Creating -> showAccount(state.name, busy = true, canCreate = true)
-            is LoginState.ReadyToOpen -> showAccount(state.name, busy = true, canCreate = false)
-            is LoginState.Opening -> showAccount(state.name, busy = true, canCreate = false)
+            is LoginState.Account -> showAccount(state.name, busy = false)
+            is LoginState.Creating -> showAccount(state.name, busy = true)
+            is LoginState.ReadyToOpen -> showAccount(state.name, busy = true)
+            is LoginState.Opening -> showAccount(state.name, busy = true)
             LoginState.Opened -> finish()
             is LoginState.Failed -> when (state.kind) {
                 LoginState.Kind.AUTH_REQUIRED -> showLoggedOut(null)
@@ -236,18 +236,18 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         }
     }
 
-    private fun showAccount(name: String, busy: Boolean, canCreate: Boolean) {
+    /** The account; [busy] while its tree is imported (or its import finished) and opened: no button, the progress says it. */
+    private fun showAccount(name: String, busy: Boolean) {
         setAccountMode(true)
         progress.visibility = if (busy) View.VISIBLE else View.GONE
         loginButton.visibility = View.GONE
         showStatus(null)
         showName(name)
         logoutButton.visibility = View.VISIBLE
-        createTreeButton.visibility = if (canCreate) View.VISIBLE else View.GONE
-        createTreeButton.isEnabled = !busy
+        retryButton.visibility = View.GONE
     }
 
-    /** A recoverable failure: a stored login is kept and, if the account has no tree yet, the button tries again. */
+    /** A recoverable failure: a stored login is kept and, if the account's tree is not set up yet, Try again runs the setup again. */
     private fun showFailure(state: LoginState.Failed, text: String) {
         progress.visibility = View.GONE
         // A login that was not stored (offline check, other account) leaves the way to sign in again
@@ -256,8 +256,8 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         if (loggedIn) showName(state.name)
         loginButton.visibility = if (loggedIn) View.GONE else View.VISIBLE
         logoutButton.visibility = if (loggedIn) View.VISIBLE else View.GONE
-        createTreeButton.visibility = if (state.canCreate) View.VISIBLE else View.GONE
-        createTreeButton.isEnabled = true
+        retryButton.visibility = if (state.canCreate) View.VISIBLE else View.GONE
+        retryButton.isEnabled = true
         showStatus(text)
     }
 
@@ -330,7 +330,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
 
     private fun showLoggedOut(message: String?) {
         setAccountMode(false)
-        createTreeButton.visibility = View.GONE
+        retryButton.visibility = View.GONE
         progress.visibility = View.GONE
         showStatus(message)
         loginButton.visibility = View.VISIBLE
@@ -420,7 +420,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         pendingStatus.setTextColor(c.text)
         progress.indeterminateTintList = ColorStateList.valueOf(c.primary)
         loginButton.filled()
-        createTreeButton.filled()
+        retryButton.filled()
         listOf(failedButton, conflictsButton).forEach { it.tonal() }
         findViewById<TextView>(R.id.geni_login_disclaimer).setTextColor(c.variant)
         listOf(R.id.geni_privacy_policy_link, R.id.geni_terms_link).forEach {
