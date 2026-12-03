@@ -13,7 +13,7 @@
 ## Principles
 
 - **One tree, Geni only:** there are no local trees left to keep upstream's screens for, so a rebuilt screen replaces the upstream one everywhere. The upstream screen remains reachable only for what the new one doesn't cover yet (expert details, sources, notes).
-- **Own code in the fork's packages:** new screens live in `app/src/geni` (package `app.familygem.geni.ui.*`). Upstream gets only a one-line `GENI-HOOK` where it starts the old screen, registered in `geni/UPSTREAM-HOOKS.md`.
+- **Treekin owns its UI:** keep new UI code in `app/src/geni` and let the existing activity routes host it. Treat `MainActivity` as Treekin's shell and keep its entry point. Register changes to inherited files in `geni/UPSTREAM-HOOKS.md`. Prefer one route per screen and shared integration points for tree saves, sync and other reusable behavior.
 - **Jetpack Compose** for new screens, mixed into the existing Views app (`ComposeView`) until the shell is replaced.
 - **Same data and save path:** screens read the GEDCOM person and the Geni link snapshot through ViewModels, and save through `TreeUtil.save`, so the sync hook and upload queue stay unchanged.
 - **Design before code:** every screen is mocked up and approved before it is built.
@@ -97,14 +97,27 @@ Replaces the persons list.
 
 ### 7. App shell and remaining screens
 
+**Done 2026-12-03.** The app shell, login, account, sync backlog, conflicts, Settings and About are in place. Follow-up `3aeb58f` covers picker mode, Media menus, background diagram export and refreshed Expert mode actions. [Stage 7 plan](2026-12-03-treekin-stage-7-app-shell.md)
+
 - New navigation shell (bottom bar or rail) replacing the drawer `MainActivity`; deep links from notifications.
 - Login and onboarding, Geni account, Sync backlog and conflicts, Settings, About.
 - After this the upstream drawer and the hidden trees list only remain as fallback code.
 
-### 8. Tree view restyle
+### 8. Tree view restyle (built 2026-12-03, device pass open)
 
-- The diagram engine stays. Cards, lines, selection and controls follow the design system (the existing `GeniDiagram` hooks), with zoom and center controls in the new style.
-- Later option: draw cards with Compose inside the diagram's layout, if it stays fast with large trees.
+- Keep the shipping Tree and its shared navigation. Use stage 10 to test finding a person, navigating a dense tree, recentering and exporting. Use observed friction to decide whether to schedule a targeted Tree fix.
+- Keep the proposed cards, connectors and controls as [design reference](2026-12-03-treekin-stage-8-tree-view.md).
+
+### 9. Tablet and foldable layouts
+
+- Schedule after device verification.
+- Add People list-detail using the existing People and Profile surfaces. Keep People selected while viewing a profile. Restore the list's search, selection and scroll on Back or when resizing into a single pane.
+- Use the reviewed 840 dp threshold and minimum 320 dp per usable pane. Check the existing Edit profile event pane against the tablet artboard and preserve unsaved drafts when the window changes. [Stage 0 adaptive layout and artboards](2026-11-29-treekin-stage-0-review.md)
+
+### 10. Modern UI device verification (next)
+
+- Close the pending TalkBack, RTL, landscape and 200% text checks recorded in the parity notes. Cover Tree, the shared shell, the new editors and the remaining fallback paths. Check light, dark and wallpaper contrast where those screens expose wallpaper colors.
+- Check Back and keyboard traversal across the drawer, pickers and detail screens. Exercise offline, sync backlog and conflict recovery on disposable fixtures. Record startup and large-Tree responsiveness on the current shipping UI as a baseline for future changes. [Device verification plan](2026-12-03-treekin-device-verification.md)
 
 ## Cross-cutting
 
@@ -112,11 +125,11 @@ Replaces the persons list.
 - **Adaptive layouts:** list-detail on tablets and foldables (people list + profile side by side).
 - **Translations:** new strings in English and Russian first. Upstream's translated strings are reused where the meaning is the same, and the other 37 languages get a translation pass before a public release.
 - **Performance:** startup and scrolling of large trees measured with Macrobenchmark before and after each screen.
-- **Upstream merges:** each replaced screen removes upstream code from the paths users take. Watch the weekly trial-merge CI; when merges stop being worth it, decide to stop merging.
+- **Upstream merges:** keep the weekly trial-merge CI. If merges repeatedly require substantial reconciliation in screens Treekin owns, bring over individual fixes for the shared code. [Trial-merge workflow](../../../.github/workflows/upstream-check.yml)
 
 ## Order with the full-editing roadmap
 
-Decided 2026-11-26: the full-editing roadmap is built first, all of it, in the current screens; the UI code (stages 1–8) comes after it. Stage 0 (design) runs now, and draws every field and screen the full-editing roadmap adds (date ranges, structured places, event descriptions, privacy, unknown sex, other languages, read-only Geni data, adoption and foster, photo tags, documents, videos, merge, follow, projects), so nothing is redesigned later.
+The full-editing roadmap came first in the existing screens, followed by modern UI stages 1–7. Stage 0 designs cover the full-editing fields and actions. Device verification (stage 10) is next, then adaptive layouts (stage 9). The Tree restyle (stage 8) is deferred.
 
 Design so far, on the [Treekin UI directions](https://claude.ai/artifact/8aAr3fXFUMUbN1oikZEuGv) canvas: the page "Directions (A vs B)" compares A "Expressive" (Material 3 Expressive) with B "Quiet" (minimal). **A was chosen.** The page "Core screens (A)" has the first full set with every future field: profile, edit profile, event editor (date ranges, structured place, description), name in another language, family (adopted and foster children), add a child (relationship, email at creation, privacy), photo details and tags, photos / documents / videos, and the more-actions sheet (merge, follow, project). The page "App screens (A)" adds Home, people and search, tree, sign in with Geni (following Geni's branding rules: "Log in with Geni", own colors, a slot for the official Geni logo linked to geni.com and smaller than Treekin's, the not-endorsed disclaimer, privacy policy and terms links), sync backlog, a conflict, account and settings, dark Home and Profile, and two tablet layouts (people list with profile; editor with the event beside it). Still to do in stage 0: the design system artifact (tokens and components) and approval.
 
