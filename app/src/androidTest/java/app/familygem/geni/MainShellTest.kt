@@ -162,8 +162,6 @@ class MainShellTest {
     /** Home, People and Account have no toolbar: they pad the status bar themselves and open the drawer from their own button. */
     @Test
     fun ownTitlesReplaceTheToolbar() {
-        val signedIn = Geni.isConfigured && app.familygem.geni.auth.EncryptedTokenStore(
-            InstrumentationRegistry.getInstrumentation().targetContext).get() != null
         fun toolbar(main: MainActivity) = main.findViewById<View>(app.familygem.R.id.main_toolbar).visibility
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             fun checkOwnTop(main: MainActivity) {
@@ -178,8 +176,8 @@ class MainShellTest {
                 assertEquals("${main.frontFragment} pads", top, content.paddingTop)
             }
             fun drawer(main: MainActivity) = main.findViewById<androidx.drawerlayout.widget.DrawerLayout>(app.familygem.R.id.main_layout)
-            val tabs = listOf(MainTab.HOME, MainTab.PEOPLE) + if (signedIn) listOf(MainTab.ACCOUNT) else emptyList()
-            for (tab in tabs) {
+            // Not Account: on this in-memory tree it finds no Geni tree and hands over to the Sign in screen (checked on the device)
+            for (tab in listOf(MainTab.HOME, MainTab.PEOPLE)) {
                 scenario.sync { MainTabs.show(it, tab) }
                 scenario.sync(settle = 600) { checkOwnTop(it) }
                 // Its drawer button opens the drawer
@@ -196,6 +194,13 @@ class MainShellTest {
             scenario.sync { assertEquals(View.GONE, toolbar(it)) }
             scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
             scenario.sync(settle = 600) { checkOwnTop(it) }
+            // The drawer has no Notes, Sources, Repositories or Submitters, also for an upgraded install with advanced tools on
+            scenario.sync {
+                val menu = it.findViewById<com.google.android.material.navigation.NavigationView>(app.familygem.R.id.main_menu).menu
+                val titles = (0 until menu.size()).map { i -> menu.getItem(i).title.toString() }
+                for (gone in listOf(app.familygem.R.string.notes, app.familygem.R.string.sources, app.familygem.R.string.repositories, app.familygem.R.string.submitters))
+                    assertFalse(titles.contains(it.getString(gone)))
+            }
             // A drawer page keeps the toolbar and its drawer button
             scenario.sync { it.showFragment(TreeSettingsFragment()) }
             scenario.sync { assertEquals(View.VISIBLE, toolbar(it)) }

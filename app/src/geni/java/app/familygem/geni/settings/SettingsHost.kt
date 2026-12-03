@@ -52,7 +52,6 @@ object SettingsHost {
         fun read() {
             val settings = Global.settings
             state.autoSave = settings.autoSave
-            state.expert = settings.expert
             val reminder = AccountActions.reminder(activity)
             state.reminderTime = reminder.time
             state.alarmsNeeded = reminder.needsPermission
@@ -71,12 +70,6 @@ object SettingsHost {
                 Global.settings.autoSave = on
                 Global.settings.save()
                 state.autoSave = on
-            }
-
-            override fun setExpert(on: Boolean) {
-                Global.settings.expert = on
-                Global.settings.save()
-                state.expert = on // The drawer and the exports read it when the main screen returns
             }
 
             override fun chooseReminderTime() {

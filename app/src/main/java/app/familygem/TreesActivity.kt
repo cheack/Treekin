@@ -173,10 +173,7 @@ class TreesActivity : AppCompatActivity() {
                     if (exists && !derived && !exhausted && Global.settings.expert && Global.settings.trees.size > 1
                         && tree.shares != null && tree.grade != 0 // Must be 9 or 10
                     ) menu.add(0, 7, 0, R.string.compare) // TODO: remove menu item and compare automatically
-                    if (exists && Global.settings.expert)
-                        menu.add(0, 8, 0, R.string.make_backup)
-                    if (exists && Global.settings.expert && !exhausted)
-                        menu.add(0, 9, 0, R.string.export_gedcom)
+                    // GENI-HOOK no ZIP backup (8) and GEDCOM export (9) items: Settings has the local backup
                     menu.add(0, 10, 0, R.string.delete)
                     app.familygem.geni.GeniGlue.trimTreeMenu(treeId, menu) // GENI-HOOK
                     popup.setOnMenuItemClickListener(MenuItemClickListener(position, treeId))

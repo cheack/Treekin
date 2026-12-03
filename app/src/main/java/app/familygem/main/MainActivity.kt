@@ -39,7 +39,6 @@ import app.familygem.util.InsetsUtil
 import app.familygem.util.TreeUtil
 import app.familygem.visitor.FindStack
 import app.familygem.visitor.MediaList
-import app.familygem.visitor.NoteSourcesList
 import com.google.android.material.navigation.NavigationView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -54,7 +53,6 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     private lateinit var binding: MainActivityBinding
     lateinit var manager: FragmentManager
     private lateinit var shell: app.familygem.geni.home.MainShell // GENI-HOOK
-    private var shownExpert: Boolean? = null // GENI-HOOK
     /** The pages of the main view, bottom to top (GENI-HOOK: our own stack instead of the FragmentManager one). The last is on screen and resumed, the others are hidden and only started. */
     private val pages = ArrayList<BaseFragment>()
     val pageCount get() = pages.size
@@ -63,14 +61,13 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         get() = pages.lastOrNull() ?: manager.fragments.lastOrNull { it is BaseFragment } as BaseFragment
     private val menuIds: List<Int> = listOf(
         R.id.menu_home, // GENI-HOOK
-        R.id.menu_diagram, R.id.menu_persons, R.id.menu_families, R.id.menu_media, // GENI-HOOK no Notes entry
-        R.id.menu_sources, R.id.menu_repositories, R.id.menu_submitters, R.id.menu_settings
+        R.id.menu_diagram, R.id.menu_persons, R.id.menu_families, R.id.menu_media, // GENI-HOOK no Notes, Sources, Repositories, Submitters entries
+        R.id.menu_settings
     )
     private val fragments = listOf<Class<*>>(
         app.familygem.geni.home.HomeFragment::class.java, // GENI-HOOK
         DiagramFragment::class.java, app.familygem.geni.people.PeopleFragment::class.java, FamiliesFragment::class.java, // GENI-HOOK People is PeopleFragment, a picker keeps PersonsFragment
-        GalleryFragment::class.java, SourcesFragment::class.java, RepositoriesFragment::class.java,
-        SubmittersFragment::class.java, TreeSettingsFragment::class.java
+        GalleryFragment::class.java, TreeSettingsFragment::class.java
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -111,7 +108,6 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             showFragment(fragment)
         }
 
-        showExpertItems()
         app.familygem.geni.home.TreeMenu.addDrawerItems(this, binding.mainLayout, binding.mainMenu.menu) // GENI-HOOK what the hidden trees list offered
 
         addMenuProvider(object : MenuProvider {
@@ -144,24 +140,6 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
                 }
             }
         })
-    }
-
-    /** Hides some menu items for non-expert users. */
-    private fun showExpertItems() {
-        val menu = binding.mainMenu.menu
-        val expert = Global.settings.expert
-        if (expert != shownExpert) { // The page's toolbar offers expert actions too (Tree settings exports)
-            if (shownExpert != null) refreshToolbar()
-            shownExpert = expert
-        }
-        menu.findItem(R.id.menu_sources).isVisible = expert
-        menu.findItem(R.id.menu_repositories).isVisible = expert
-        menu.findItem(R.id.menu_submitters).isVisible = expert
-    }
-
-    override fun onResume() {
-        super.onResume()
-        showExpertItems() // GENI-HOOK expert mode may have been switched in the Settings screen
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -315,14 +293,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
                     val mediaList1 = MediaList(Global.gc)
                     Global.gc.accept(mediaList1)
                     mediaList1.list.size
-                },
-                R.id.menu_sources to {
-                    val noteSources = NoteSourcesList()
-                    Global.gc.accept(noteSources)
-                    Global.gc.sources.size + noteSources.list.size
-                },
-                R.id.menu_repositories to { Global.gc.repositories.size },
-                R.id.menu_submitters to { Global.gc.submitters.size }
+                }
             )
             for ((id, count) in counts) {
                 val countView = binding.mainMenu.menu.findItem(id)?.actionView?.findViewById<TextView>(R.id.menu_item_text) ?: continue

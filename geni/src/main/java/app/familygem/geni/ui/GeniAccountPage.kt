@@ -273,8 +273,6 @@ class GeniAccountPage(
             if (exports.isEmpty()) return Toast.makeText(activity, R.string.geni_account_export_none, Toast.LENGTH_SHORT).show()
             val labels = exports.map {
                 activity.getString(when (it) {
-                    TreeExport.GEDCOM -> R.string.geni_account_export_gedcom
-                    TreeExport.BACKUP -> R.string.geni_account_export_backup
                     TreeExport.PDF -> R.string.geni_account_export_pdf
                 })
             }

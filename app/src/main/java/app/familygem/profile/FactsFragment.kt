@@ -78,22 +78,9 @@ class FactsFragment : BaseFragment() {
             MediaUtil.placeMedia(otherLayout, obj as MediaContainer, false)
             eventView.setOnClickListener {
                 if (app.familygem.geni.GeniFacts.editName(requireActivity(), person, obj)) return@setOnClickListener // GENI-HOOK
-                // If it is a complex name, suggests expert mode
-                if (!Global.settings.expert && isNameComplex(obj)) {
-                    AlertDialog.Builder(requireContext()).setMessage(R.string.complex_tree_advanced_tools)
-                        .setPositiveButton(android.R.string.ok) { _, _ ->
-                            Global.settings.expert = true
-                            Global.settings.save()
-                            Memory.add(obj)
-                            startActivity(Intent(context, NameActivity::class.java))
-                        }.setNegativeButton(android.R.string.cancel) { _, _ ->
-                            Memory.add(obj)
-                            startActivity(Intent(context, NameActivity::class.java))
-                        }.show()
-                } else {
-                    Memory.add(obj)
-                    startActivity(Intent(context, NameActivity::class.java))
-                }
+                // GENI-HOOK no advanced tools to suggest for a complex name
+                Memory.add(obj)
+                startActivity(Intent(context, NameActivity::class.java))
             }
         } else if (obj is EventFact) {
             // Sex fact

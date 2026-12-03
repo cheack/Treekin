@@ -187,25 +187,18 @@ object AccountActions {
 
     // Exports of the open tree
 
-    /** GEDCOM and ZIP backup only in expert mode (as the Tree settings menu offers them), the PDF when the diagram has people. */
+    /** The diagram as a PDF, when it has people. */
     fun availableExports(): List<TreeExport> {
         val treeId = Global.settings.openTree
         if (Global.gc == null || treeId <= 0 || Global.settings.getTree(treeId) == null) return emptyList()
         return buildList {
-            if (Global.settings.expert) {
-                add(TreeExport.GEDCOM)
-                add(TreeExport.BACKUP)
-            }
             if (Global.gc.people.isNotEmpty()) add(TreeExport.PDF)
         }
     }
 
     fun export(activity: AppCompatActivity, export: TreeExport) {
         if (export !in availableExports()) return
-        val treeId = Global.settings.openTree
         when (export) {
-            TreeExport.GEDCOM -> TreeMenu.exportGedcom(activity, treeId)
-            TreeExport.BACKUP -> TreeMenu.makeBackup(activity, treeId)
             TreeExport.PDF -> {
                 // The PDF is drawn from the diagram on screen: a new diagram is shown and exports itself once drawn
                 pendingPdf = true

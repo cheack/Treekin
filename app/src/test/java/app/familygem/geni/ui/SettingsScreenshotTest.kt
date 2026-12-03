@@ -29,7 +29,6 @@ class SettingsScreenshotTest {
 
     private val settings = SettingsState().apply {
         autoSave = true
-        expert = false
         reminderTime = "12:00 PM"
         alarmsNeeded = true
         appearance = AppearanceMode.GENI_LIGHT
@@ -40,7 +39,6 @@ class SettingsScreenshotTest {
     private val noSettingsActions = object : SettingsActions {
         override fun back() {}
         override fun setAutoSave(on: Boolean) {}
-        override fun setExpert(on: Boolean) {}
         override fun chooseReminderTime() {}
         override fun allowAlarms() {}
         override fun backup() {}

@@ -191,8 +191,7 @@ object TreeUtil {
     }
 
     /** Saves the GEDCOM tree as JSON. */
-    suspend fun saveJson(gedcom: Gedcom, treeId: Int, makeBackup: Boolean = Global.settings.backup): Boolean { // GENI-HOOK returns whether the file was written
-        var written = true // GENI-HOOK
+    suspend fun saveJson(gedcom: Gedcom, treeId: Int, makeBackup: Boolean = Global.settings.backup) {
         gedcom.header?.apply {
             if (generator?.value == "FAMILY_GEM") { // Only if header is by Family Gem
                 dateTime = ChangeUtil.actualDateTime()
@@ -203,10 +202,8 @@ object TreeUtil {
         try {
             FileUtils.writeStringToFile(File(Global.context.filesDir, "$treeId.json"), JsonParser().toJson(gedcom), "UTF-8")
         } catch (exception: Exception) {
-            written = false // GENI-HOOK
             Util.toast(exception.localizedMessage)
         } catch (error: Error) {
-            written = false // GENI-HOOK
             val message = if (error is OutOfMemoryError) string(R.string.not_memory_tree)
             else error.localizedMessage ?: string(R.string.something_wrong)
             Util.toast(message)
@@ -214,7 +211,6 @@ object TreeUtil {
         Notifier(Global.context, gedcom, treeId, Notifier.What.DEFAULT)
         if (makeBackup) Global.backupViewModel.backupDelayed(treeId)
         app.familygem.geni.GeniGlue.onTreeSaved(gedcom, treeId) // GENI-HOOK
-        return written // GENI-HOOK
     }
 
     // Temporary hack to call a suspend function from Java
@@ -400,16 +396,7 @@ object TreeUtil {
             Global.settings.addTree(Tree(id, name, gedcom.people.size, countGenerations(gedcom, null), findRootId(gedcom), null, null, 0))
             Notifier(context, gedcom, id, Notifier.What.CREATE)
             withContext(Main) {
-                // If necessary propose to show advanced tools
-                if (gedcom.sources.isNotEmpty() && !Global.settings.expert) {
-                    AlertDialog.Builder(context).setMessage(R.string.complex_tree_advanced_tools)
-                        .setPositiveButton(android.R.string.ok) { _, _ ->
-                            Global.settings.expert = true
-                            Global.settings.save()
-                            onSuccessWithMessage()
-                        }.setNegativeButton(android.R.string.cancel) { _, _ -> onSuccessWithMessage() }
-                        .show()
-                } else onSuccessWithMessage()
+                onSuccessWithMessage() // GENI-HOOK no advanced tools to propose
             }
         } catch (exception: Exception) {
             withContext(Main) {

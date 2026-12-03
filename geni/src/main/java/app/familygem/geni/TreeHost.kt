@@ -107,8 +107,8 @@ enum class MainTarget { HOME, TREE, PEOPLE }
 /** The birthday reminder: [time] as the user reads it (for example "12:00"), [needsPermission] while exact alarms are not allowed. */
 data class Reminder(val time: String, val needsPermission: Boolean)
 
-/** An export of the open tree: the GEDCOM file, a ZIP backup with the media, the diagram as a PDF. */
-enum class TreeExport { GEDCOM, BACKUP, PDF }
+/** An export of the open tree: the diagram as a PDF. */
+enum class TreeExport { PDF }
 
 /** The app keeps one tree and it already has it. */
 class TreeLimitException : IllegalStateException("Treekin keeps one tree: delete it before making another")

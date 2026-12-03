@@ -498,8 +498,6 @@
     <string name="geni_account_export_all">GEDCOM, ZIP-копия, дерево в PDF</string>
     <string name="geni_account_export_pdf_only">Дерево в PDF</string>
     <string name="geni_account_export_none">Откройте дерево, чтобы его экспортировать</string>
-    <string name="geni_account_export_gedcom">Экспорт GEDCOM</string>
-    <string name="geni_account_export_backup">Сделать резервную копию</string>
     <string name="geni_account_export_pdf">Экспорт дерева в PDF</string>
     <string name="geni_account_refresh_off">Выключено</string>
     <string name="geni_account_network">Сеть для ежедневного обновления</string>
@@ -619,7 +617,6 @@
     <string name="geni_edit_more_names">Другие поля имени</string>
     <string name="geni_ui_back">Назад</string>
     <string name="geni_settings_auto_save_note">Сохранять каждое изменение сразу</string>
-    <string name="geni_settings_expert_note">Источники, хранилища, авторы и экспорт</string>
     <string name="geni_settings_alarms">Разрешить точные будильники</string>
     <string name="geni_settings_alarms_note">Нужно, чтобы напоминания о днях рождения приходили вовремя</string>
     <string name="geni_settings_backup_note">Копия дерева и его медиа в ZIP-файле</string>

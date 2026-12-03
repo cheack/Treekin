@@ -42,22 +42,27 @@ class GeniSettingsScreenTest {
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
     @Test
-    fun autoSaveAndExpertSurviveRecreation() {
+    fun autoSaveSurvivesRecreation() {
         val auto = text(app.familygem.R.string.auto_save)
-        val advanced = text(app.familygem.R.string.show_advanced_functions)
         Global.settings.autoSave = false
-        Global.settings.expert = false
         settingsRule.activityRule.scenario.recreate()
         settingsRule.onNodeWithText(auto).assertIsOff()
         settingsRule.onNodeWithText(auto).performClick()
-        settingsRule.onNodeWithText(advanced).performClick()
         assertTrue(Global.settings.autoSave)
-        assertTrue(Global.settings.expert)
         settingsRule.activityRule.scenario.recreate()
         settingsRule.onNodeWithText(auto).assertIsOn()
-        settingsRule.onNodeWithText(advanced).assertIsOn()
         settingsRule.onNodeWithText(auto).performClick()
         assertFalse(Global.settings.autoSave)
+    }
+
+    /** No Advanced tools switch, also for an upgraded install that had it on: the stored preference stays as it was. */
+    @Test
+    fun noAdvancedToolsSwitch() {
+        Global.settings.expert = true
+        settingsRule.activityRule.scenario.recreate()
+        settingsRule.onNodeWithText(text(app.familygem.R.string.auto_save)).assertExists()
+        settingsRule.onNodeWithText(text(app.familygem.R.string.show_advanced_functions)).assertDoesNotExist()
+        assertTrue(Global.settings.expert)
     }
 
     @Test
