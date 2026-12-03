@@ -82,7 +82,13 @@ object FamilyOverviewModel {
 
     private fun lineage(gedcom: Gedcom, family: Family, ref: SpouseRef): ChildLineage? {
         val child = ref.getPerson(gedcom) ?: return null
-        return when (child.parentFamilyRefs.firstOrNull { it.ref == family.id }?.relationshipType) {
+        return lineageIn(child, family.id)
+    }
+
+    /** How [child] belongs to the family with ID [familyId]: only that family's link counts, never the child's link to another family. */
+    fun lineageIn(child: Person, familyId: String?): ChildLineage? {
+        if (familyId == null) return null
+        return when (child.parentFamilyRefs.firstOrNull { it.ref == familyId }?.relationshipType) {
             "adopted" -> ChildLineage.ADOPTED
             "foster" -> ChildLineage.FOSTER
             else -> null

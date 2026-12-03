@@ -42,7 +42,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <ImageView
+        <app.familygem.geni.RoundImageView
             android:id="@+id/card_picture"
             android:layout_width="44dp"
             android:layout_height="44dp"
@@ -85,6 +85,22 @@
                 android:maxLines="2"
                 android:textSize="12sp"
                 tools:text="1950 – 2020" />
+
+            <!-- Adopted or Foster, by the family the card hangs from -->
+            <TextView
+                android:id="@+id/card_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:minHeight="20dp"
+                android:gravity="center_vertical"
+                android:textSize="11sp"
+                android:visibility="gone"
+                tools:text="Adopted" />
         </LinearLayout>
     </LinearLayout>
 

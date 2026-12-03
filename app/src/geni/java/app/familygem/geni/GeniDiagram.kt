@@ -5,7 +5,6 @@ import android.content.res.Configuration
 import android.graphics.Path
 import android.graphics.drawable.GradientDrawable
 import android.view.View
-import android.view.ViewOutlineProvider
 import android.widget.TextView
 import app.familygem.geni.ui.TreekinPalette
 import app.familygem.geni.ui.theme.TreekinThemeMode
@@ -86,6 +85,7 @@ object GeniDiagram {
         val frame = rounded(context, fill, if (selected) 22f else 18f, if (selected) 3f else 1f, stroke)
         card.findViewById<View>(app.familygem.R.id.card_background).background = frame
         card.findViewById<View>(app.familygem.R.id.card_border).background = null
+        card.findViewById<android.widget.ImageView>(app.familygem.R.id.card_mourn)?.setColorFilter(p.onBackground) // Black band, light on dark
         val main = if (selected) p.onPrimaryContainer else p.onBackground
         val faint = if (selected) p.onPrimaryContainer else p.onSurfaceVariant
         card.findViewById<TextView>(app.familygem.R.id.card_name).apply {
@@ -93,12 +93,44 @@ object GeniDiagram {
         }
         card.findViewById<TextView>(app.familygem.R.id.card_title).apply { setTextColor(faint); typeface = TreekinTypeface.typeface(context, 400) }
         card.findViewById<TextView>(app.familygem.R.id.card_data).apply { setTextColor(faint); typeface = TreekinTypeface.typeface(context, 400) }
-        card.findViewById<View>(app.familygem.R.id.card_picture).apply {
-            background = null
-            outlineProvider = object : ViewOutlineProvider() {
-                override fun getOutline(view: View, outline: android.graphics.Outline) = outline.setOval(0, 0, view.width, view.height)
-            }
-            clipToOutline = true
+        card.findViewById<View>(app.familygem.R.id.card_picture).background = null
+        card.findViewById<TextView>(app.familygem.R.id.card_badge)?.let { badge ->
+            (badge.tag as? app.familygem.geni.family.ChildLineage)?.let { paintBadge(badge, it, p) }
+        }
+    }
+
+    /**
+     * Shows "Adopted" or "Foster" on the card of [node] when the child link to the family the card hangs from (its displayed origin) says so.
+     * A link to another family never counts here.
+     */
+    fun showLineage(card: View, node: graph.gedcom.PersonNode) {
+        val badge = card.findViewById<TextView>(app.familygem.R.id.card_badge) ?: return
+        val familyId = node.origin?.spouseFamily?.id
+        val lineage = app.familygem.geni.family.FamilyOverviewModel.lineageIn(node.person, familyId)
+        if (lineage == null) { badge.visibility = View.GONE; return }
+        badge.tag = lineage
+        badge.setText(if (lineage == app.familygem.geni.family.ChildLineage.ADOPTED) app.familygem.R.string.adopted else app.familygem.R.string.foster)
+        paintBadge(badge, lineage, palette(card.context))
+        badge.visibility = View.VISIBLE
+    }
+
+    private fun paintBadge(badge: TextView, lineage: app.familygem.geni.family.ChildLineage, p: TreekinPalette) {
+        val context = badge.context
+        val (fill, ink) = when (lineage) {
+            app.familygem.geni.family.ChildLineage.ADOPTED -> p.warningContainer to p.onWarningContainer
+            app.familygem.geni.family.ChildLineage.FOSTER -> p.portraits[0] to p.portraitText
+        }
+        badge.setTextColor(ink)
+        badge.typeface = TreekinTypeface.typeface(context, 650)
+        badge.background = rounded(context, fill, 10f, 0f, 0)
+    }
+
+    /** The "add the first person" button of an empty tree: primary fill, onPrimary plus. */
+    fun styleAddButton(button: View) {
+        val p = palette(button.context)
+        androidx.core.view.ViewCompat.setBackgroundTintList(button, android.content.res.ColorStateList.valueOf(p.primary))
+        (button as? android.widget.ImageView)?.let {
+            androidx.core.widget.ImageViewCompat.setImageTintList(it, android.content.res.ColorStateList.valueOf(p.onPrimary))
         }
     }
 

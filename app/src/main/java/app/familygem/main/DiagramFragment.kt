@@ -216,6 +216,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
         if (fulcrum == null) {
             box.removeAllViews()
             val button = LayoutInflater.from(context()).inflate(R.layout.diagram_button, null)
+            app.familygem.geni.GeniDiagram.styleAddButton(button) // GENI-HOOK
             button.findViewById<View>(R.id.diagram_new).setOnClickListener {
                 startActivity(Intent(context(), PersonEditorActivity::class.java))
             }
@@ -494,6 +495,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
             if (data.isEmpty()) dataView.visibility = GONE else dataView.text = data
             if (!U.isDead(person)) findViewById<View>(R.id.card_mourn).visibility = GONE
             app.familygem.geni.GeniDiagram.styleCard(this, person.id == Global.indi, personNode.acquired) // GENI-HOOK
+            app.familygem.geni.GeniDiagram.showLineage(this, personNode) // GENI-HOOK
             layoutDirection = LAYOUT_DIRECTION_LOCALE
             registerForContextMenu(this)
             setOnClickListener {

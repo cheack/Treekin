@@ -27,7 +27,8 @@ import java.io.File
 /**
  * Not a test: opens the Tree tab on the Petrov lineage of the Tree artboard (a throwaway local tree, deleted at the end) and keeps it open
  * for `-e treeHold <seconds>`, so that it can be driven and captured with adb. Skipped without the argument.
- * `-e treeSelect I2` selects another person; `-e treeLong 1` gives Anna a long mixed-script name.
+ * `-e treeSelect I6` selects another person; `-e treeLong 1` gives Anna a long mixed-script name; `-e treeMulti 1` adds a second parent family
+ * for Mary Ann (I6); `-e treeMode empty|one` an empty tree or one person.
  */
 @RunWith(AndroidJUnit4::class)
 class TreeFixtureTool {
@@ -38,6 +39,10 @@ class TreeFixtureTool {
         addEventFact(EventFact().apply { tag = "SEX"; value = sex })
         birth?.let { addEventFact(EventFact().apply { tag = "BIRT"; date = it }) }
         death?.let { addEventFact(EventFact().apply { tag = "DEAT"; date = it }) }
+    }
+
+    private fun lineage(gedcom: Gedcom, child: String, family: String, type: String) {
+        gedcom.getPerson(child).parentFamilyRefs.first { it.ref == family }.relationshipType = type
     }
 
     private fun family(gedcom: Gedcom, id: String, husband: String?, wife: String?, vararg children: String) {
@@ -59,7 +64,7 @@ class TreeFixtureTool {
         assumeTrue("not requested", seconds != null)
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         GeniGlue.install()
-        val gedcom = Gedcom()
+        var gedcom = Gedcom()
         val anna = if (args.getString("treeLong") != null) "Anna Maria Alexandrovna /Orlova-Petrova Ольга/" else "Anna /Orlova/"
         gedcom.addPerson(person("I1", "Pyotr /Orlov/", "M", "1925", "1990"))
         gedcom.addPerson(person("I2", "Maria /Orlova/", "F", "1928", "2001"))
@@ -71,6 +76,20 @@ class TreeFixtureTool {
         gedcom.createIndexes()
         family(gedcom, "F1", "I1", "I2", "I3")
         family(gedcom, "F2", "I4", "I3", "I5", "I6", "I7")
+        if (args.getString("treeMulti") != null) {
+            // Mary Ann is also a child of a second family, as a foster child there: the badge follows the family the card hangs from
+            gedcom.addPerson(person("I8", "Boris /Sidorov/", "M", "1940"))
+            gedcom.addPerson(person("I9", "Vera /Sidorova/", "F", "1942"))
+            gedcom.createIndexes()
+            family(gedcom, "F3", "I8", "I9", "I6")
+            lineage(gedcom, "I6", "F3", "foster")
+        }
+        lineage(gedcom, "I6", "F2", "adopted")
+        lineage(gedcom, "I7", "F2", "foster")
+        when (args.getString("treeMode")) {
+            "empty" -> gedcom = Gedcom()
+            "one" -> gedcom = Gedcom().also { it.addPerson(person("I3", anna, "F", "ABT 1950")) }
+        }
         gedcom.header = TreeUtil.createHeader("fixture.json")
         gedcom.createIndexes()
         val treeId = Global.settings.max() + 1

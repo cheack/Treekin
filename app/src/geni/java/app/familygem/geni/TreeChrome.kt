@@ -107,7 +107,7 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
         photo.scaleType = ImageView.ScaleType.CENTER_CROP
         tile.addView(photo, FrameLayout.LayoutParams(dp(44f), dp(44f)))
         initials.gravity = Gravity.CENTER
-        initials.textSize = 16f
+        initials.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16f) // The tile is fixed: its letters do not grow with the font
         initials.setTextColor(palette.portraitText)
         initials.typeface = TreekinTypeface.typeface(context, 700)
         tile.addView(initials, FrameLayout.LayoutParams(dp(44f), dp(44f)))
@@ -160,8 +160,12 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
         bottomInset = bottom
         topInset = top
         rightInset = right
-        (search.layoutParams as CoordinatorLayout.LayoutParams).apply { topMargin = dp(4f) + top; marginEnd = dp(56f) + right }
-        search.requestLayout()
+        // Set again as new params: a margin changed in place is not resolved for the layout direction
+        search.layoutParams = CoordinatorLayout.LayoutParams(dp(48f), dp(48f)).apply {
+            gravity = Gravity.TOP or Gravity.END
+            topMargin = dp(4f) + top
+            marginEnd = dp(56f) + right
+        }
         root.setPadding(dp(16f) + left, 0, dp(16f) + right, dp(16f) + bottom)
     }
 
