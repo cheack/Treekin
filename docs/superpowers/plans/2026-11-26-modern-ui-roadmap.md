@@ -141,7 +141,7 @@ Found in the first device pass; each row of the [results table](2026-12-03-treek
 - [x] Remove the "Show advanced tools" switch and what only it shows (sources, repositories, submitters, extra exports), or decide which of them stay for everyone. All removed; records and pickers stay.
 - [x] Birthday reminders: an on/off switch in Settings too (today the switch is on Account; Settings only has the time).
 - [x] Tapping a person in the Tree always opens the new Edit profile form, also on a tree that is not a Geni tree (today the new form covers Geni trees only and others get upstream's editor).
-- [ ] Remove "Set as root" from the Profile menu. The root stays as data: the Geni import sets it to the user's own profile and uses it to tell a finished import.
+- [x] Remove "Set as root" from the Profile menu. The root stays as data: the Geni import sets it to the user's own profile and uses it to tell a finished import.
 
 ## Cross-cutting
 

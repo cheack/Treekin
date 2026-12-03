@@ -503,8 +503,7 @@ class ProfileActivity : AppCompatActivity() {
         val familyLabels = person!!.getFamilyLabels(this)
         if (familyLabels[0] != null) menu.add(0, 1, 0, familyLabels[0])
         if (familyLabels[1] != null) menu.add(0, 2, 0, familyLabels[1])
-        if (Global.settings.currentTree.root == null || Global.settings.currentTree.root != person?.id)
-            menu.add(0, 3, 0, R.string.make_root)
+        // GENI-HOOK no "Set as root" (3): the root is data, set by the Geni import to the user's own profile
         menu.add(0, 4, 0, R.string.modify)
         menu.add(0, 5, 0, R.string.delete)
         app.familygem.geni.GeniGlue.addProfileMenu(this, menu, person) // GENI-HOOK
@@ -516,13 +515,6 @@ class ProfileActivity : AppCompatActivity() {
             0 -> U.whichParentsToShow(this, person, 1) // DiagramFragment
             1 -> U.whichParentsToShow(this, person, 2) // Family as child
             2 -> U.whichSpousesToShow(this, person) // Family as partner
-            3 -> { // Set as root
-                val tree = Global.settings.currentTree
-                if (tree.shareRoot == tree.root) tree.shareRoot = person?.id
-                tree.root = person?.id
-                Global.settings.save()
-                Toast.makeText(this, getString(R.string.this_is_root, U.properName(person)), Toast.LENGTH_LONG).show()
-            }
             4 -> { // Edit
                 val intent = Intent(this, PersonEditorActivity::class.java)
                 intent.putExtra(Extra.PERSON_ID, person?.id)

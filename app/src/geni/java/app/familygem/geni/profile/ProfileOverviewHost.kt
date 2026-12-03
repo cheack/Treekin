@@ -241,7 +241,7 @@ object ProfileOverviewHost {
 
         /**
          * The sheet is made from the activity's own menu, so every action and every visibility rule stays the one of the old card:
-         * diagram, families, root and delete come from upstream (delete keeps the local or Geni choice), the Geni ones from [GeniGlue].
+         * diagram, families and delete come from upstream (delete keeps the local or Geni choice), the Geni ones from [GeniGlue].
          */
         private fun openSheet() {
             val overview = holder.overview ?: return
@@ -257,7 +257,6 @@ object ProfileOverviewHost {
                 when (item.itemId) {
                     0 -> main += SheetItem(ProfileIcons.diagram, title, action = dismissThen { activity.onOptionsItemSelected(item) })
                     1, 2 -> main += SheetItem(ProfileIcons.family, title, action = dismissThen { activity.onOptionsItemSelected(item) })
-                    3 -> main += SheetItem(ProfileIcons.root, title, action = dismissThen { activity.onOptionsItemSelected(item) })
                     5 -> delete = SheetItem(ProfileIcons.trash, title, danger = true, action = dismissThen { activity.onOptionsItemSelected(item) })
                 }
             }
