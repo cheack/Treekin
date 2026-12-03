@@ -586,4 +586,13 @@
     <string name="geni_settings_backup_note">Copy a tree and its media to a ZIP file</string>
     <string name="geni_account_app_settings">App settings</string>
     <string name="geni_account_app_settings_note">Auto save, advanced tools, local backup</string>
+    <!-- Main menu (drawer) -->
+    <string name="geni_drawer_close">Close menu</string>
+    <string name="geni_drawer_this_tree">This tree</string>
+    <string name="geni_drawer_app">App</string>
+    <string name="geni_drawer_go_to">Go to</string>
+    <string name="geni_drawer_go_to_root">Go to tree root</string>
+    <string name="geni_drawer_more">More options</string>
+    <string name="geni_drawer_unsaved">Changes not saved yet</string>
+    <string name="geni_drawer_title">Main menu</string>
 </resources>

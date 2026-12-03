@@ -622,4 +622,13 @@
     <string name="geni_settings_backup_note">Копия дерева и его медиа в ZIP-файле</string>
     <string name="geni_account_app_settings">Настройки приложения</string>
     <string name="geni_account_app_settings_note">Автосохранение, расширенные инструменты, локальная копия</string>
+    <!-- Главное меню (боковая панель) -->
+    <string name="geni_drawer_close">Закрыть меню</string>
+    <string name="geni_drawer_this_tree">Это дерево</string>
+    <string name="geni_drawer_app">Приложение</string>
+    <string name="geni_drawer_go_to">Перейти</string>
+    <string name="geni_drawer_go_to_root">К корню дерева</string>
+    <string name="geni_drawer_more">Ещё</string>
+    <string name="geni_drawer_unsaved">Изменения ещё не сохранены</string>
+    <string name="geni_drawer_title">Главное меню</string>
 </resources>

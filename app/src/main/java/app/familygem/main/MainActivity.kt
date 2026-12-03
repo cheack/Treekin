@@ -1,6 +1,5 @@
 package app.familygem.main
 
-import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Menu
@@ -8,16 +7,12 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
-import android.widget.ImageView
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.GravityCompat
 import androidx.core.view.MenuProvider
 import androidx.core.view.ViewCompat
@@ -29,17 +24,9 @@ import app.familygem.Global
 import app.familygem.R
 import app.familygem.U
 import app.familygem.constant.Choice
-import app.familygem.constant.Extra
-import app.familygem.constant.Image
-import app.familygem.constant.Type
 import app.familygem.databinding.MainActivityBinding
-import app.familygem.detail.MediaActivity
-import app.familygem.util.FileUtil
 import app.familygem.util.InsetsUtil
 import app.familygem.util.TreeUtil
-import app.familygem.visitor.FindStack
-import app.familygem.visitor.MediaList
-import com.google.android.material.navigation.NavigationView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
@@ -48,11 +35,12 @@ import kotlinx.coroutines.withContext
 /**
  * Layout containing the main menu and displaying fragments.
  */
-class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelectedListener {
+class MainActivity : AppCompatActivity() { // GENI-HOOK the drawer is MainDrawer, no NavigationView
 
     private lateinit var binding: MainActivityBinding
     lateinit var manager: FragmentManager
     private lateinit var shell: app.familygem.geni.home.MainShell // GENI-HOOK
+    lateinit var drawer: app.familygem.geni.home.MainDrawerHost // GENI-HOOK
     /** The pages of the main view, bottom to top (GENI-HOOK: our own stack instead of the FragmentManager one). The last is on screen and resumed, the others are hidden and only started. */
     private val pages = ArrayList<BaseFragment>()
     val pageCount get() = pages.size
@@ -80,9 +68,11 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             (manager.findFragmentByTag(tag) as BaseFragment?)?.let { pages.add(it) }
         }
         shell = app.familygem.geni.home.MainShell(this, binding.mainBar, binding.mainRail, binding.mainToolbar) // GENI-HOOK
+        drawer = app.familygem.geni.home.MainDrawerHost(this, shell, binding.mainLayout, binding.mainMenu, binding.mainToolbar) // GENI-HOOK
         lateinit var insetsUtil: InsetsUtil
         insetsUtil = InsetsUtil(binding.root) { full ->
             val it = shell.adjust(full, insetsUtil.last) // GENI-HOOK what the bar or rail leaves for the page
+            drawer.pad(insetsUtil.last) // GENI-HOOK
             binding.mainToolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 leftMargin = it.left; topMargin = it.top; rightMargin = it.right
             }
@@ -96,7 +86,6 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         val toggle = ActionBarDrawerToggle(this, binding.mainLayout, binding.mainToolbar, R.string.drawer_open, R.string.drawer_close)
         binding.mainLayout.addDrawerListener(toggle)
         toggle.syncState()
-        binding.mainMenu.setNavigationItemSelectedListener(this)
         if (savedInstanceState == null) { // Loads only the first time, not rotating the screen
             val fragment: BaseFragment = if (intent.getBooleanExtra(Choice.PERSON, false)) PersonsFragment()
             else if (intent.getBooleanExtra(Choice.MEDIA, false)) GalleryFragment()
@@ -107,8 +96,6 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             else app.familygem.geni.home.HomeFragment() // GENI-HOOK regular opening
             showFragment(fragment)
         }
-
-        app.familygem.geni.home.TreeMenu.addDrawerItems(this, binding.mainLayout, binding.mainMenu.menu) // GENI-HOOK what the hidden trees list offered
 
         addMenuProvider(object : MenuProvider {
             override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
@@ -147,19 +134,19 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         outState.putStringArrayList(STATE_PAGES, ArrayList(pages.map { it.tag }))
     }
 
-    override fun onNavigationItemSelected(item: MenuItem): Boolean {
+    /** Opens the page of a main menu entry (GENI-HOOK called by MainDrawer, was onNavigationItemSelected). */
+    fun openMenuItem(itemId: Int) {
         // If we click Diagram and diagram is already displayed, shows the root person, possibly asking about multiple parents
-        if (item.itemId == R.id.menu_diagram && frontFragment is DiagramFragment) {
+        if (itemId == R.id.menu_diagram && frontFragment is DiagramFragment) {
             Global.indi = Global.settings.currentTree.root
             val openDiagram = Runnable { U.whichParentsToShow(this, Global.gc.getPerson(Global.indi), 1) }
             if (TreeUtil.isGlobalGedcomOk(openDiagram)) openDiagram.run()
         } else {
-            var fragmentClass = fragments[menuIds.indexOf(item.itemId)]
-            if (item.itemId == R.id.menu_persons && intent.getBooleanExtra(Choice.PERSON, false)) fragmentClass = PersonsFragment::class.java // GENI-HOOK a picker stays on the upstream list
+            var fragmentClass = fragments[menuIds.indexOf(itemId)]
+            if (itemId == R.id.menu_persons && intent.getBooleanExtra(Choice.PERSON, false)) fragmentClass = PersonsFragment::class.java // GENI-HOOK a picker stays on the upstream list
             showFragment(pageOf(fragmentClass) ?: fragmentClass.getDeclaredConstructor().newInstance() as BaseFragment)
         }
         binding.mainLayout.closeDrawer(GravityCompat.START)
-        return true
     }
 
     /** The page of this class already in the stack, if any. */
@@ -239,8 +226,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
 
     /** Highlights one item of the main menu. */
     private fun selectMenuItem() {
-        val fragmentPosition = fragments.indexOf(frontFragment.javaClass).let { if (it < 0 && frontFragment is PersonsFragment) menuIds.indexOf(R.id.menu_persons) else it } // GENI-HOOK
-        if (fragmentPosition >= 0) binding.mainMenu.setCheckedItem(menuIds[fragmentPosition]) // GENI-HOOK a page without a drawer entry (Account)
+        drawer.refresh() // GENI-HOOK MainDrawer finds the page on screen itself
     }
 
     private fun refreshToolbar() {
@@ -253,92 +239,36 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         furnishMenu()
     }
 
-    /** Updates title, random image, 'Save' button in menu header, and menu items count. */
+    /** Updates title, 'Save' button and menu items count (GENI-HOOK of MainDrawer: no random image, no tree number). */
     fun furnishMenu() {
-        val menuHeader = binding.mainMenu.getHeaderView(0)
-        val mainTitle = menuHeader.findViewById<TextView>(R.id.menuHeader_title)
-        mainTitle.text = ""
-        if (Global.gc != null) {
-            val mediaList = MediaList(Global.gc)
-            Global.gc.accept(mediaList)
-            mediaList.getRandomPreviewMedia()?.let { media ->
-                val imageView = menuHeader.findViewById<ImageView>(R.id.menuHeader_image)
-                FileUtil.showImage(media, imageView, Image.DARK) { _, type ->
-                    imageView.visibility = if (type == Type.NONE || type == Type.PLACEHOLDER || type == Type.DOCUMENT) ImageView.INVISIBLE
-                    else {
-                        imageView.setOnClickListener {
-                            FindStack(Global.gc, media, true)
-                            val intent = Intent(this, MediaActivity::class.java)
-                            if (media.id == null) intent.putExtra(Extra.ALONE, true) // Simple Media always display cabinet
-                            startActivity(intent)
-                        }
-                        ImageView.VISIBLE
-                    }
-                }
-            }
-            mainTitle.text = Global.settings.currentTree.title
-            mainTitle.setOnClickListener {
-                TreeUtil.renameTree(this, Global.settings.openTree) { refreshInterface() }
-            }
-            if (Global.settings.expert) {
-                val treeNumView = menuHeader.findViewById<TextView>(R.id.menuHeader_number)
-                treeNumView.text = "${Global.settings.openTree}"
-                treeNumView.visibility = ImageView.VISIBLE
-            }
-            // Puts count of existing records in menu items (GENI-HOOK bound by item ID: entries come and go)
-            val counts = mapOf<Int, () -> Int>(
-                R.id.menu_persons to { Global.gc.people.size },
-                R.id.menu_families to { Global.gc.families.size },
-                R.id.menu_media to {
-                    val mediaList1 = MediaList(Global.gc)
-                    Global.gc.accept(mediaList1)
-                    mediaList1.list.size
-                }
-            )
-            for ((id, count) in counts) {
-                val countView = binding.mainMenu.menu.findItem(id)?.actionView?.findViewById<TextView>(R.id.menu_item_text) ?: continue
-                val number = count()
-                countView.text = if (number > 0) number.toString() else ""
+        drawer.refresh()
+    }
+
+    /** Saves the open tree now (Auto save off). GENI-HOOK was the Save button of the menu header. */
+    fun saveTree() {
+        val gedcom = Global.gc ?: return
+        val treeId = Global.settings.openTree
+        GlobalScope.launch(Dispatchers.IO) {
+            TreeUtil.saveJson(gedcom, treeId)
+            Global.shouldSave = false
+            withContext(Dispatchers.Main) {
+                drawer.refresh()
+                Toast.makeText(this@MainActivity, R.string.saved, Toast.LENGTH_SHORT).show()
             }
         }
-        // Save button
-        val saveButton = menuHeader.findViewById<Button>(R.id.menuHeader_save)
-        saveButton.setOnClickListener { button ->
-            button.isEnabled = false
-            binding.mainLayout.closeDrawer(GravityCompat.START)
-            GlobalScope.launch(Dispatchers.IO) {
-                TreeUtil.saveJson(Global.gc, Global.settings.openTree)
-                Global.shouldSave = false
-                withContext(Dispatchers.Main) {
-                    button.visibility = View.GONE
-                    Toast.makeText(this@MainActivity, R.string.saved, Toast.LENGTH_SHORT).show()
-                }
+    }
+
+    /** Drops the unsaved edits: reloads the tree from its file and shows the Tree. GENI-HOOK was the long press on the Save button. */
+    fun revertTree() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            TreeUtil.openGedcom(Global.settings.openTree, false)
+            Global.edited = false
+            withContext(Dispatchers.Main) {
+                resetPages(DiagramFragment())
+                binding.mainLayout.closeDrawer(GravityCompat.START)
+                furnishMenu()
             }
         }
-        saveButton.setOnLongClickListener { button ->
-            val popup = PopupMenu(this, button)
-            popup.menu.add(0, 0, 0, R.string.revert)
-            popup.show()
-            popup.setOnMenuItemClickListener { item: MenuItem ->
-                if (item.itemId == 0) {
-                    lifecycleScope.launch(Dispatchers.IO) {
-                        TreeUtil.openGedcom(Global.settings.openTree, false)
-                        Global.edited = false
-                        withContext(Dispatchers.Main) {
-                            resetPages(DiagramFragment())
-                            binding.mainLayout.closeDrawer(GravityCompat.START)
-                            furnishMenu()
-                        }
-                    }
-                }
-                true
-            }
-            true
-        }
-        saveButton.visibility = if (Global.shouldSave) {
-            saveButton.isEnabled = true
-            View.VISIBLE
-        } else View.GONE
     }
 
     private companion object {

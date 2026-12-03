@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -23,8 +26,21 @@ import app.familygem.geni.R as GR
 @Composable
 fun DrawerButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val label = stringResource(GR.string.geni_open_menu)
-    Box(contentAlignment = Alignment.Center, modifier = modifier.offset(x = (-12).dp).size(48.dp).clip(CircleShape)
-        .clickable(onClickLabel = label, onClick = onClick)) {
+    val focus = remember { FocusRequester() }
+    Box(contentAlignment = Alignment.Center, modifier = modifier.offset(x = (-12).dp).size(48.dp).clip(CircleShape).focusRequester(focus)
+        .clickable(onClickLabel = label) { DrawerOpener.last = focus; onClick() }) {
         Icon(painterResource(GR.drawable.geni_menu), contentDescription = label, tint = TreekinTheme.colors.onBackground)
+    }
+}
+
+/** The page's drawer button that opened the drawer, so the focus goes back to it when the drawer closes. */
+object DrawerOpener {
+    internal var last: FocusRequester? = null
+
+    /** Moves the focus back to the button that opened the drawer, once. False if there is none or it left the screen. */
+    fun restore(): Boolean {
+        val button = last ?: return false
+        last = null
+        return runCatching { button.requestFocus() }.isSuccess
     }
 }

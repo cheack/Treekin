@@ -58,19 +58,21 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
 
     /** The page on screen changed. */
     fun show(front: BaseFragment) {
-        tab = if (picker(main)) null else when (front) {
-            is HomeFragment -> MainTab.HOME
-            is DiagramFragment -> MainTab.TREE
-            is PeopleFragment -> MainTab.PEOPLE
-            is AccountFragment -> MainTab.ACCOUNT
-            else -> null
-        }
+        tab = tabOf(main, front)
         apply()
         toolbar.visibility = if (toolbarShown(front)) View.VISIBLE else View.GONE
-        // Status bar icons: light over the dark toolbar, the palette's own over a page drawn under the status bar
+        statusIcons(front, covered = false)
+    }
+
+    /**
+     * Status bar icons: light over the dark toolbar, the palette's own over a page drawn under the status bar, and the palette's own
+     * while the drawer panel [covered] the page.
+     */
+    fun statusIcons(front: BaseFragment, covered: Boolean) {
         val night = (main.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val dark = TreekinThemeMode.fromStored(GeniSettings.storedAppearance(main)).isDark(night)
-        WindowCompat.getInsetsController(main.window, main.window.decorView).isAppearanceLightStatusBars = !toolbarShown(front) && !dark
+        WindowCompat.getInsetsController(main.window, main.window.decorView).isAppearanceLightStatusBars =
+            (covered || !toolbarShown(front)) && !dark
     }
 
     /** False for the pages that draw under the status bar: the Tree (its own buttons), Home, People and Account (their own titles). */
@@ -114,6 +116,15 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
 
     companion object {
         private const val WIDE_DP = 600
+
+        /** The tab of [front] when the bar or rail shows for it; null for a picker and for pages without a tab (Media, Tree settings). */
+        fun tabOf(main: MainActivity, front: BaseFragment): MainTab? = if (picker(main)) null else when (front) {
+            is HomeFragment -> MainTab.HOME
+            is DiagramFragment -> MainTab.TREE
+            is PeopleFragment -> MainTab.PEOPLE
+            is AccountFragment -> MainTab.ACCOUNT
+            else -> null
+        }
 
         private fun picker(main: MainActivity) =
             listOf(Choice.PERSON, Choice.MEDIA, Choice.NOTE, Choice.SOURCE, Choice.REPOSITORY).any { main.intent.getBooleanExtra(it, false) }

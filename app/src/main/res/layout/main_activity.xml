@@ -59,13 +59,10 @@
         </LinearLayout>
     </LinearLayout>
 
-    <com.google.android.material.navigation.NavigationView
+    <!-- GENI-HOOK the Treekin main menu (Compose, app.familygem.geni.home.MainDrawer) instead of the NavigationView with header and menu -->
+    <androidx.compose.ui.platform.ComposeView
         android:id="@+id/main_menu"
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
-        android:layout_gravity="start"
-        android:background="?attr/geni_surface"
-        android:theme="@style/AppTheme.Navigator"
-        app:headerLayout="@layout/main_menu_header"
-        app:menu="@menu/main_menu" />
+        android:layout_gravity="start" />
 </androidx.drawerlayout.widget.DrawerLayout>

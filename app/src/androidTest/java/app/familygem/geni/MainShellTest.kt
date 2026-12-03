@@ -2,6 +2,18 @@ package app.familygem.geni
 
 import android.content.Intent
 import android.view.View
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import app.familygem.geni.home.DrawerDestination
+import app.familygem.geni.home.MainDrawerTags
+import org.junit.Rule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -38,6 +50,9 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MainShellTest {
+
+    @get:Rule
+    val compose = createEmptyComposeRule()
 
     private var autoSave = false
     private var prepared = false
@@ -106,6 +121,22 @@ class MainShellTest {
             parent = parent.parent
         }
         return false
+    }
+
+    private fun context(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+
+    private fun drawerLayout(main: MainActivity) = main.findViewById<androidx.drawerlayout.widget.DrawerLayout>(app.familygem.R.id.main_layout)
+
+    private fun openDrawer(main: MainActivity) = drawerLayout(main).openDrawer(androidx.core.view.GravityCompat.START, false)
+
+    private fun closeDrawer(main: MainActivity) = drawerLayout(main).closeDrawer(androidx.core.view.GravityCompat.START, false)
+
+    private fun isDrawerOpen(main: MainActivity) = drawerLayout(main).isDrawerOpen(androidx.core.view.GravityCompat.START)
+
+    /** Taps the drawer control tagged [tag] and lets the page change settle. */
+    private fun ActivityScenario<MainActivity>.tapDrawer(tag: String) {
+        compose.onNodeWithTag(tag).performScrollTo().performClick()
+        sync(settle = 600)
     }
 
     @Test
@@ -195,12 +226,10 @@ class MainShellTest {
             scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
             scenario.sync(settle = 600) { checkOwnTop(it) }
             // The drawer has no Notes, Sources, Repositories or Submitters, also for an upgraded install with advanced tools on
-            scenario.sync {
-                val menu = it.findViewById<com.google.android.material.navigation.NavigationView>(app.familygem.R.id.main_menu).menu
-                val titles = (0 until menu.size()).map { i -> menu.getItem(i).title.toString() }
-                for (gone in listOf(app.familygem.R.string.notes, app.familygem.R.string.sources, app.familygem.R.string.repositories, app.familygem.R.string.submitters))
-                    assertFalse(titles.contains(it.getString(gone)))
-            }
+            scenario.sync { openDrawer(it) }
+            for (gone in listOf(app.familygem.R.string.notes, app.familygem.R.string.sources, app.familygem.R.string.repositories, app.familygem.R.string.submitters))
+                compose.onAllNodes(hasText(context(gone)) and hasAnyAncestor(hasTestTag(MainDrawerTags.PANEL))).assertCountEquals(0)
+            scenario.sync { closeDrawer(it) }
             // A drawer page keeps the toolbar and its drawer button
             scenario.sync { it.showFragment(TreeSettingsFragment()) }
             scenario.sync { assertEquals(View.VISIBLE, toolbar(it)) }
@@ -318,6 +347,128 @@ class MainShellTest {
             }
             Thread.sleep(3000)
             scenario.sync { assertOnlyFront(it, PeopleFragment::class.java) }
+        }
+    }
+
+    /** On a tab the drawer holds the tree and the app, not the tabs; a row opens its page and closes the drawer. */
+    @Test
+    fun theDrawerOnATabLeadsToTheTreePages() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.sync { MainTabs.show(it, MainTab.HOME) }
+            scenario.sync { openDrawer(it) }
+            scenario.sync {
+                val state = it.drawer.shown
+                assertFalse("tabs listed beside the bar", state.destinations)
+                assertEquals(DrawerDestination.HOME, state.selected)
+                assertEquals(Global.settings.currentTree.title, state.treeName)
+                assertFalse("Go to tree root off the Tree", state.rootAction)
+            }
+            compose.onNodeWithTag(MainDrawerTags.of(DrawerDestination.HOME)).assertDoesNotExist()
+            for (tag in listOf(MainDrawerTags.CLOSE, MainDrawerTags.RENAME, MainDrawerTags.of(DrawerDestination.FAMILIES),
+                MainDrawerTags.of(DrawerDestination.MEDIA), MainDrawerTags.of(DrawerDestination.TREE_SETTINGS), MainDrawerTags.SYNC, MainDrawerTags.SETTINGS))
+                compose.onNodeWithTag(tag).assertExists()
+            compose.onNodeWithTag(MainDrawerTags.SAVE).assertDoesNotExist() // Nothing to save
+            scenario.tapDrawer(MainDrawerTags.of(DrawerDestination.FAMILIES))
+            scenario.sync {
+                assertFalse("drawer still open", isDrawerOpen(it))
+                assertOnlyFront(it, app.familygem.main.FamiliesFragment::class.java)
+            }
+        }
+    }
+
+    /** A page without the bar (Families) lists the tabs in the drawer, so the user can go straight back to one. */
+    @Test
+    fun theDrawerOfAPageWithoutTheBarListsTheTabs() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.sync { it.openMenuItem(app.familygem.R.id.menu_families) }
+            scenario.sync { openDrawer(it) }
+            scenario.sync {
+                assertTrue(it.drawer.shown.destinations)
+                assertEquals(DrawerDestination.FAMILIES, it.drawer.shown.selected)
+            }
+            compose.onNodeWithTag(MainDrawerTags.of(DrawerDestination.FAMILIES)).assertIsSelected()
+            scenario.tapDrawer(MainDrawerTags.of(DrawerDestination.PEOPLE))
+            scenario.sync {
+                assertFalse(isDrawerOpen(it))
+                assertOnlyFront(it, PeopleFragment::class.java)
+                assertFalse(it.drawer.shown.destinations)
+            }
+        }
+    }
+
+    /** Back closes the open drawer and leaves the page and the history as they were. */
+    @Test
+    fun backClosesTheDrawerOnly() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.sync { MainTabs.show(it, MainTab.PEOPLE) }
+            var pages = 0
+            scenario.sync { pages = it.pageCount; openDrawer(it) }
+            scenario.sync { assertTrue(isDrawerOpen(it)) }
+            scenario.sync(settle = 600) { it.onBackPressedDispatcher.onBackPressed() }
+            scenario.sync {
+                assertFalse(isDrawerOpen(it))
+                assertOnlyFront(it, PeopleFragment::class.java)
+                assertEquals(pages, it.pageCount)
+            }
+        }
+    }
+
+    /** With unsaved edits the header offers Save; saving hides it again. */
+    @Test
+    fun saveShowsOnlyWithUnsavedEdits() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.sync { Global.shouldSave = true; it.furnishMenu(); openDrawer(it) }
+            compose.onNodeWithTag(MainDrawerTags.SAVE).assertExists()
+            compose.onNodeWithTag(MainDrawerTags.MORE).assertExists()
+            scenario.sync { Global.shouldSave = false; it.furnishMenu() }
+            compose.onNodeWithTag(MainDrawerTags.SAVE).assertDoesNotExist()
+            compose.onNodeWithTag(MainDrawerTags.MORE).assertDoesNotExist()
+        }
+    }
+
+    /** On the Tree, Go to tree root brings the tree's root person back to the center. */
+    @Test
+    fun goToTreeRootRestoresTheRoot() {
+        val tree = Global.settings.currentTree
+        val root = tree.root
+        try {
+            tree.root = "I1"
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.sync { MainTabs.show(it, MainTab.TREE) }
+                scenario.sync { Global.indi = "I2"; openDrawer(it) }
+                scenario.sync { assertTrue(it.drawer.shown.rootAction) }
+                scenario.tapDrawer(MainDrawerTags.ROOT)
+                scenario.sync {
+                    assertFalse(isDrawerOpen(it))
+                    assertEquals("I1", Global.indi)
+                    assertTrue(it.frontFragment is DiagramFragment)
+                }
+            }
+        } finally {
+            tree.root = root
+        }
+    }
+
+    /** A picker has no bar: its drawer lists the tabs, keeps its People list, and the list still returns the chosen person. */
+    @Test
+    fun aPickerDrawerKeepsItsRoutesAndReturnsTheRecord() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        ActivityScenario.launchActivityForResult<MainActivity>(Intent(context, MainActivity::class.java).putExtra(Choice.PERSON, true)).use { scenario ->
+            scenario.sync { openDrawer(it) }
+            scenario.sync {
+                assertTrue(it.drawer.shown.destinations)
+                assertEquals(DrawerDestination.PEOPLE, it.drawer.shown.selected)
+            }
+            scenario.tapDrawer(MainDrawerTags.of(DrawerDestination.FAMILIES))
+            scenario.sync { assertOnlyFront(it, app.familygem.main.FamiliesFragment::class.java); openDrawer(it) }
+            scenario.tapDrawer(MainDrawerTags.of(DrawerDestination.PEOPLE))
+            scenario.sync {
+                assertOnlyFront(it, PersonsFragment::class.java)
+                val list = it.frontFragment.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(app.familygem.R.id.recycler_view)
+                list.findViewHolderForAdapterPosition(0)!!.itemView.performClick()
+            }
+            assertEquals(android.app.Activity.RESULT_OK, scenario.result.resultCode)
+            assertNotNull(scenario.result.resultData.getStringExtra(app.familygem.constant.Extra.RELATIVE_ID))
         }
     }
 }
