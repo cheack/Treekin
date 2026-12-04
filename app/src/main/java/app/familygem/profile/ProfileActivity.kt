@@ -518,9 +518,8 @@ class ProfileActivity : AppCompatActivity() {
             1 -> U.whichParentsToShow(this, person, 2) // Family as child
             2 -> U.whichSpousesToShow(this, person) // Family as partner
             4 -> { // Edit
-                val intent = Intent(this, PersonEditorActivity::class.java)
-                intent.putExtra(Extra.PERSON_ID, person?.id)
-                startActivity(intent)
+                // GENI-HOOK Edit profile (Compose) on any tree; no person, no form (never an Add form)
+                person?.id?.let { app.familygem.geni.edit.EditProfileHost.open(this, it) }
             }
             5 -> { // Delete
                 if (app.familygem.geni.GeniGlue.handleDelete(this, person!!) { goBack() }) return true // GENI-HOOK

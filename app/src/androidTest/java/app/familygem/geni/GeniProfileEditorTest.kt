@@ -2,6 +2,8 @@ package app.familygem.geni
 
 import android.view.View
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
@@ -201,6 +203,121 @@ class GeniProfileEditorTest {
     private fun string(id: Int) = context.getString(id)
 
     private val none = emptyList<Pair<String, String>>()
+
+    // Edit from the Person screen: the Compose form on a local tree and on a Geni tree
+
+    /** The profile of [person] with its card (a launch that names no page). */
+    private fun openProfileCard(person: Person): ActivityScenario<ProfileActivity> {
+        Memory.setLeader(person)
+        return ActivityScenario.launch(android.content.Intent(context, ProfileActivity::class.java))
+    }
+
+    private fun tapProfileEdit() {
+        val label = context.getString(app.familygem.geni.R.string.geni_profile_edit)
+        compose.waitUntil(10000) { compose.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText(label, useUnmergedTree = true)[0].performClick()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun profileEditButtonOpensTheFormOnLocalAndGeniTrees() {
+        for (geni in listOf(false, true)) {
+            if (geni) GeniTrees.add(treeId) else GeniTrees.remove(treeId)
+            val person = legacyPerson()
+            openProfileCard(person).use {
+                tapProfileEdit()
+                form.waitFor("field:first")
+                form.assertText("field:first", "Ivan")
+                form.back()
+            }
+            finishActivities()
+        }
+    }
+
+    @Test
+    fun modifyMenuOpensTheFormOnALocalProfile() {
+        GeniTrees.remove(treeId)
+        val person = legacyPerson()
+        openProfile(person).use { // The pages, with the toolbar and its Modify item
+            androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu(context)
+            popupItem(context.getString(R.string.modify)).perform(click())
+            form.waitFor("field:first")
+            form.assertText("field:first", "Ivan")
+            form.back()
+        }
+    }
+
+    /** A person of an in-memory tree with a birth that has a date, a place and a source citation, a death and a residence. */
+    private fun localPerson(birth: String? = "1950"): Person = useTree(Person().apply {
+        id = "I1"
+        addName(Name().apply { value = "Ivan /Test/" })
+        addEventFact(fact("SEX", value = "M"))
+        addEventFact(fact("BIRT", date = birth, place = "Kiev").apply { addSourceCitation(SourceCitation().apply { ref = "S1" }) })
+        addEventFact(fact("DEAT", date = "2001"))
+        addEventFact(fact("RESI", place = "Moscow"))
+    })
+
+    /** Opens the birth of a local person born on [birth], runs [edit] in its editor, saves, and returns the birth date as stored. */
+    private fun localBirth(birth: String?, edit: () -> Unit): String? {
+        GeniTrees.remove(treeId)
+        val person = localPerson(birth)
+        openEditorAnyTree(person).use {
+            form.waitFor("field:first")
+            event("BIRT", edit)
+            form.action()
+        }
+        return person.eventsFacts.single { it.tag == "BIRT" }.date
+    }
+
+    private fun openEditorAnyTree(person: Person): ActivityScenario<PersonEditorActivity> = ActivityScenario.launch(
+        android.content.Intent(context, PersonEditorActivity::class.java).putExtra(Extra.PERSON_ID, person.id)
+            .putExtra(app.familygem.geni.edit.EditProfileHost.EXTRA_ANY_TREE, true)
+    )
+
+    @Test
+    fun localDatesKeepTheirFormsWhenUntouched() {
+        listOf("EST 1900", "CAL 3 MAY 1900", "FROM 1870", "TO 1900", "(spring 1871)", "INT 1900 (about then)", "from 1850 to 1855")
+            .forEach { assertEquals(it, localBirth(it) {}) }
+    }
+
+    @Test
+    fun localDateCanBeEstimatedOpenEndedOrAPhrase() {
+        assertEquals("EST 1900", localBirth("1950") { form.tap("date:start:est"); form.year("start", "1900") })
+        assertEquals("CAL 1900", localBirth("EST 1900") { form.tap("date:start:cal") })
+        assertEquals("FROM 1870", localBirth("1950") { form.tap("date:mode:FROM"); form.year("start", "1870") })
+        assertEquals("TO 1900", localBirth("1950") { form.tap("date:mode:TO"); form.year("start", "1900") })
+        assertEquals("(spring 1871)", localBirth("1950") { form.tap("date:mode:PHRASE"); form.type("date:phrase", "spring 1871") })
+        assertEquals("(summer 1872)", localBirth("(spring 1871)") { form.type("date:phrase", "summer 1872") })
+        assertEquals("INT 1900 (later)", localBirth("INT 1900 (about then)") { form.type("date:phrase", "later") })
+        assertEquals("INT 1900 (x)", localBirth("1950") { form.tap("date:mode:INTERPRETED"); form.year("start", "1900"); form.type("date:phrase", "x") })
+        // Tapping the selected mode again keeps what was typed
+        assertEquals("(a)", localBirth("1950") { form.tap("date:mode:PHRASE"); form.type("date:phrase", "a"); form.tap("date:mode:PHRASE") })
+    }
+
+    @Test
+    fun localDateNeedsAYearAndACompleteRange() {
+        GeniTrees.remove(treeId)
+        val person = localPerson()
+        openEditorAnyTree(person).use {
+            form.waitFor("field:first")
+            form.tap("row:BIRT")
+            form.waitFor("event:note")
+            form.year("start", "")
+            form.type("date:start:day", "12") // "12" alone would be read as the year 12
+            form.action()
+            form.waitFor("event:dateError") // Done refuses, the editor stays
+            form.year("start", "1960")
+            form.type("date:start:day", "")
+            form.tap("date:mode:BETWEEN") // Half a range
+            form.action()
+            form.waitFor("event:dateError")
+            form.year("end", "1961")
+            form.action()
+            form.waitFor("row:BIRT")
+            form.action()
+        }
+        assertEquals("BET 1960 AND 1961", person.eventsFacts.single { it.tag == "BIRT" }.date)
+    }
 
     // Facts menu and routes
 

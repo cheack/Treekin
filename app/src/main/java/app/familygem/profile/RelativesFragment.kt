@@ -365,9 +365,7 @@ class RelativesFragment : BaseFragment() {
             311 -> U.whichParentsToShow(context, selected, 2) // Family as child
             312 -> U.whichSpousesToShow(context, selected) // Family as partner
             313 -> { // Edit
-                val intent = Intent(context, PersonEditorActivity::class.java)
-                intent.putExtra(Extra.PERSON_ID, selectedId)
-                startActivity(intent)
+                app.familygem.geni.edit.EditProfileHost.open(requireContext(), selectedId) // GENI-HOOK Edit profile (Compose) on any tree
             }
             314 -> PersonUtil.chooseLineage(requireContext(), selected, family) // Lineage
             315 -> { // Unlink

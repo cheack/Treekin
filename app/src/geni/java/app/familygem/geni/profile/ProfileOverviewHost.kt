@@ -197,7 +197,7 @@ object ProfileOverviewHost {
         override fun more() = openSheet()
 
         override fun edit() {
-            activity.startActivity(Intent(activity, PersonEditorActivity::class.java).putExtra(Extra.PERSON_ID, person.id))
+            app.familygem.geni.edit.EditProfileHost.open(activity, person.id) // The Compose Edit profile, on any tree
         }
 
         override fun newRelative() = activity.newRelative()
