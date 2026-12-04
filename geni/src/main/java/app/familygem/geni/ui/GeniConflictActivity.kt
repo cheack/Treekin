@@ -29,7 +29,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -92,6 +91,7 @@ class GeniConflictActivity : AppCompatActivity(), WallpaperPainted {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SystemBars.apply(this) // Same bars as App settings, in the first frame
         // The app's own palette (Geni Light or Geni Dark) decides, which is not always the system's night mode
         val night = TypedValue().let { value ->
             if (theme.resolveAttribute(R.attr.geni_background, value, true) && value.type in TypedValue.TYPE_FIRST_COLOR_INT..TypedValue.TYPE_LAST_COLOR_INT)
@@ -102,10 +102,6 @@ class GeniConflictActivity : AppCompatActivity(), WallpaperPainted {
         setContentView(R.layout.geni_activity_conflict)
         app.familygem.geni.TreekinTypeface.applyTo(findViewById(android.R.id.content))
         findViewById<View>(R.id.geni_conflict_root).setBackgroundColor(c.background)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !night
-            isAppearanceLightNavigationBars = !night
-        }
         model = ViewModelProvider(this)[GeniConflictModel::class.java]
         model.start(intent.getIntExtra(EXTRA_TREE, -1), intent.getLongExtra(EXTRA_JOB, -1), intent.getStringExtra(EXTRA_LABEL))
         title = findViewById<TextView>(R.id.geni_conflict_title).apply {

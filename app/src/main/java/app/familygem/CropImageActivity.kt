@@ -6,10 +6,7 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.widget.Toast
-import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.res.ResourcesCompat
 import androidx.lifecycle.lifecycleScope
 import app.familygem.geni.GeniCropEditor
 import app.familygem.databinding.CropImageActivityBinding
@@ -30,8 +27,7 @@ class CropImageActivity : AppCompatActivity(), CropImageView.OnSetImageUriComple
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (geni.start(this)) return // GENI-HOOK
-        val barStyle = SystemBarStyle.dark(ResourcesCompat.getColor(resources, R.color.black_veiled, null))
-        enableEdgeToEdge(barStyle, barStyle)
+        app.familygem.geni.ui.SystemBars.apply(this, app.familygem.geni.ui.SystemBars.Behind.DARK, app.familygem.geni.ui.SystemBars.Behind.DARK) // GENI-HOOK over the image
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.elevation = 0F
         CropImageActivityBinding.inflate(layoutInflater).run {

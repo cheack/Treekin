@@ -24,7 +24,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -86,6 +85,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SystemBars.apply(this) // Same bars as App settings, in the first frame
         // The app's own palette (Geni Light or Geni Dark) decides, which is not always the system's night mode
         night = TypedValue().let { value ->
             if (theme.resolveAttribute(R.attr.geni_background, value, true) && value.type in TypedValue.TYPE_FIRST_COLOR_INT..TypedValue.TYPE_LAST_COLOR_INT)
@@ -411,10 +411,6 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
                     Toast.makeText(this@GeniLoginActivity, R.string.geni_privacy_policy_no_browser, Toast.LENGTH_LONG).show()
                 }
             }
-        }
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !night
-            isAppearanceLightNavigationBars = !night
         }
         findViewById<FrameLayout>(R.id.geni_login_tile).background = shape(c.tile, 40)
         findViewById<ImageView>(R.id.geni_login_logo).imageTintList = ColorStateList.valueOf(c.tileGlyph)

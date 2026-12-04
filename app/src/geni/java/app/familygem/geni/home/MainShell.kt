@@ -1,6 +1,5 @@
 package app.familygem.geni.home
 
-import android.content.res.Configuration
 import android.view.View
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -10,15 +9,13 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import app.familygem.constant.Choice
-import app.familygem.geni.GeniSettings
 import app.familygem.geni.people.PeopleFragment
 import app.familygem.geni.ui.ScreenHost
+import app.familygem.geni.ui.SystemBars
 import app.familygem.geni.ui.theme.TreekinTheme
-import app.familygem.geni.ui.theme.TreekinThemeMode
 import app.familygem.main.BaseFragment
 import app.familygem.main.DiagramFragment
 import app.familygem.main.MainActivity
@@ -69,10 +66,7 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
      * while the drawer panel [covered] the page.
      */
     fun statusIcons(front: BaseFragment, covered: Boolean) {
-        val night = (main.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val dark = TreekinThemeMode.fromStored(GeniSettings.storedAppearance(main)).isDark(night)
-        WindowCompat.getInsetsController(main.window, main.window.decorView).isAppearanceLightStatusBars =
-            (covered || !toolbarShown(front)) && !dark
+        SystemBars.setIcons(main, status = if (covered || !toolbarShown(front)) SystemBars.Behind.SURFACE else SystemBars.Behind.DARK)
     }
 
     /** False for the pages that draw under the status bar: the Tree (its own buttons), Home, People and Account (their own titles). */

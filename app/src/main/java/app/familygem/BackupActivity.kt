@@ -12,7 +12,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
@@ -39,7 +38,7 @@ class BackupActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        app.familygem.geni.ui.SystemBars.apply(this) // GENI-HOOK same bars as App settings
         BackupActivityBinding.inflate(layoutInflater).run {
             binding = this
             setContentView(root)

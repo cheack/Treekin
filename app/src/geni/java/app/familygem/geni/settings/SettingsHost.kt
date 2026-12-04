@@ -1,14 +1,11 @@
 package app.familygem.geni.settings
 
 import android.content.Intent
-import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import app.familygem.AboutActivity
@@ -23,7 +20,7 @@ import app.familygem.geni.home.AccountActions
 import app.familygem.geni.ui.GeniPrivacyPolicy
 import app.familygem.geni.ui.GeniTerms
 import app.familygem.geni.ui.ScreenHost
-import app.familygem.geni.ui.theme.TreekinThemeMode
+import app.familygem.geni.ui.SystemBars
 
 /**
  * Puts the Treekin Settings and About screens into the two upstream activities, which stay the routes to them (the drawer, the trees list
@@ -32,19 +29,12 @@ import app.familygem.geni.ui.theme.TreekinThemeMode
 object SettingsHost {
 
     private fun host(activity: AppCompatActivity, content: @Composable () -> Unit) {
-        activity.enableEdgeToEdge()
+        SystemBars.apply(activity)
         // The default slide shows a black strip behind the three-button navigation bar for the whole open animation: fade instead
         activity.window.setWindowAnimations(app.familygem.geni.R.style.Geni_SlideWindow)
         val view = ComposeView(activity)
         activity.setContentView(view)
         ScreenHost.setContent(view, content = content)
-        // System bar icons follow the app's own Light or Dark, not only the system's night mode
-        val night = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val dark = TreekinThemeMode.fromStored(GeniSettings.storedAppearance(activity)).isDark(night)
-        WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
-            isAppearanceLightStatusBars = !dark
-            isAppearanceLightNavigationBars = !dark
-        }
     }
 
     private fun AppCompatActivity.back() = onBackPressedDispatcher.onBackPressed()

@@ -16,7 +16,6 @@ import android.widget.RelativeLayout
 import android.widget.SimpleAdapter
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -75,7 +74,7 @@ class TreesActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (app.familygem.geni.home.TreesRedirect.forward(this)) return // GENI-HOOK no trees list: forwards before anything is inflated
-        enableEdgeToEdge()
+        app.familygem.geni.ui.SystemBars.apply(this) // GENI-HOOK same bars as App settings
         setContentView(R.layout.trees_activity)
         val listView = findViewById<ListView>(R.id.trees_list)
         listView.setHeaderDividersEnabled(false)

@@ -1,6 +1,5 @@
 package app.familygem.main
 
-import android.graphics.Color
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -9,8 +8,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.GravityCompat
@@ -60,7 +57,7 @@ class MainActivity : AppCompatActivity() { // GENI-HOOK the drawer is MainDrawer
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT))
+        app.familygem.geni.ui.SystemBars.apply(this, status = app.familygem.geni.ui.SystemBars.Behind.DARK) // GENI-HOOK toolbar is dark, bars as App settings
         binding = MainActivityBinding.inflate(layoutInflater)
         manager = supportFragmentManager
         setContentView(binding.root)

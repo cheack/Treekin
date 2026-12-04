@@ -18,13 +18,10 @@ import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
-import androidx.core.content.res.ResourcesCompat
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.lifecycleScope
@@ -67,8 +64,7 @@ class FileActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val barStyle = SystemBarStyle.dark(ResourcesCompat.getColor(resources, R.color.black_veiled, null))
-        enableEdgeToEdge(barStyle, barStyle)
+        app.familygem.geni.ui.SystemBars.apply(this, app.familygem.geni.ui.SystemBars.Behind.DARK, app.familygem.geni.ui.SystemBars.Behind.DARK) // GENI-HOOK over the media
         setContentView(R.layout.file_activity)
         supportActionBar?.setDisplayHomeAsUpEnabled(true) // Displays back arrow on toolbar
         supportActionBar?.elevation = 0F // Removes toolbar shadow
