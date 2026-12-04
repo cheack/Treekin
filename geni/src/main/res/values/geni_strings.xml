@@ -134,8 +134,8 @@
     <string name="geni_keep_offline_no_photos">No, main photos only</string>
     <string name="geni_upload_photos">Send new photos to Geni</string>
     <string name="geni_upload_photos_note">The first photo of a person becomes their main photo on Geni.</string>
-    <string name="geni_account_mismatch">The tree on this device belongs to another Geni account. Sign in with that account, or delete the tree in the trees list to start over with this one.</string>
-    <string name="geni_open_failed">The tree could not be opened. Open it from the trees list.</string>
+    <string name="geni_account_mismatch">The Geni tree on this device belongs to another Geni account. Sign in with that account, or delete the tree in the trees list to start over with this one.</string>
+    <string name="geni_open_failed">Your Geni tree could not be opened. Sign in to Geni again, or reopen it from the trees list.</string>
     <string name="geni_about_disclaimer">Treekin is an independent app. It is not made, endorsed or sponsored by Geni.com or MyHeritage. Geni is a trademark of its owner.</string>
     <string name="geni_privacy_policy">Privacy policy</string>
     <string name="geni_privacy_policy_no_browser">No app found to open the privacy policy</string>
@@ -471,7 +471,7 @@
     <string name="geni_account_refresh_note_any">On any network, once a day</string>
     <string name="geni_account_language">Language</string>
     <string name="geni_account_about">About</string>
-    <string name="geni_account_no_tree">Open or create a tree first</string>
+    <string name="geni_account_no_tree">Sign in to Geni to open your tree first</string>
     <string name="geni_account_main_bar">Main</string>
     <string name="geni_profile_back">Back</string>
     <string name="geni_profile_more">More actions</string>
