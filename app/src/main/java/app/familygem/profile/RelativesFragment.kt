@@ -256,8 +256,7 @@ class RelativesFragment : BaseFragment() {
     }
 
     private fun clickRelative(person: Person) {
-        requireActivity().finish() // Removes the current activity from the stack
-        Memory.replaceLeader(person)
+        Memory.setLeader(person) // The source profile stays on the Back stack
         val intent = Intent(context, ProfileActivity::class.java)
         intent.putExtra(Extra.PAGE, 2) // Opens the Relatives page
         startActivity(intent)

@@ -120,6 +120,9 @@ object ProfileOverviewHost {
         observeSync(activity, holder, person)
     }
 
+    /** What the card of [activity] does on a tap; null when the activity has no card. For tests. */
+    internal fun actionsOf(activity: ProfileActivity): ProfileActions? = holders[activity]?.let { Actions(activity, it) }
+
     /** Rebuilds the card after an edit, a refresh from Geni or a new main portrait; the scroll position stays. */
     fun refresh(activity: ProfileActivity, person: Person?) {
         val holder = holders[activity] ?: return
@@ -212,8 +215,7 @@ object ProfileOverviewHost {
 
         /** Opens a relative's card: like the Relatives page, but on the card itself. */
         override fun openRelative(person: Person) {
-            activity.finish() // Removes the current activity from the stack
-            Memory.replaceLeader(person)
+            Memory.setLeader(person) // The source profile stays on the Back stack
             activity.startActivity(Intent(activity, ProfileActivity::class.java))
         }
 

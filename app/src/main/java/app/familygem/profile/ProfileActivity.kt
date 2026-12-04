@@ -207,6 +207,8 @@ class ProfileActivity : AppCompatActivity() {
             else if (Global.edited) refresh()
             isActivityRestarting = false
         }
+        // The visible person, also when a profile opened on top was closed before this one was stopped
+        person?.let { Global.indi = it.id }
     }
 
     /** Displays two images in the profile header: a regular one and the same blurred on background. */
