@@ -33,6 +33,8 @@ object SettingsHost {
 
     private fun host(activity: AppCompatActivity, content: @Composable () -> Unit) {
         activity.enableEdgeToEdge()
+        // The default slide shows a black strip behind the three-button navigation bar for the whole open animation: fade instead
+        activity.window.setWindowAnimations(app.familygem.geni.R.style.Geni_SlideWindow)
         val view = ComposeView(activity)
         activity.setContentView(view)
         ScreenHost.setContent(view, content = content)

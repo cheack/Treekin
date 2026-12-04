@@ -38,6 +38,13 @@
     <drawable name="geni_light_diagram_background">@color/geni_light_canvas</drawable>
     <drawable name="geni_dark_diagram_background">@color/geni_dark_canvas</drawable>
 
+    <style name="Geni.SlideWindow" parent="">
+        <item name="android:activityOpenEnterAnimation">@anim/geni_slide_in</item>
+        <item name="android:activityOpenExitAnimation">@anim/geni_slide_out</item>
+        <item name="android:activityCloseEnterAnimation">@anim/geni_slide_back_in</item>
+        <item name="android:activityCloseExitAnimation">@anim/geni_slide_back_out</item>
+    </style>
+
     <style name="Geni.Palette.Light" parent="">
         <item name="colorPrimaryDark">@color/geni_light_primary_dark</item>
         <item name="colorAccent">@color/geni_light_accent</item>
