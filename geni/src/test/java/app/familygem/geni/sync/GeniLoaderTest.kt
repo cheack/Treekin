@@ -16,6 +16,7 @@ import mockwebserver3.RecordedRequest
 import org.folg.gedcom.model.Gedcom
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -204,6 +205,19 @@ class GeniLoaderTest {
         failsWith<AccountMismatchException> { loader().ensureTree() } // The signed-in profile is profile-36430
         assertEquals(setOf(treeId), host.trees.keys)
         assertEquals(1, store.trees.size)
+    }
+
+    @Test
+    fun preservedStandaloneTreeDoesNotTakeTheSlotOrTheOwnership() = runTest {
+        val standalone = Gedcom()
+        host.trees[1] = standalone // A tree of an older version: saved, with no Geni registration
+        assertEquals(TreeOwnership.None, loader().ownership("profile-36430"))
+        val treeId = loader().ensureTree()
+        assertEquals(2, treeId)
+        assertSame(standalone, host.trees[1]) // Untouched
+        assertEquals(TreeOwnership.Own(treeId, complete = true), loader().ownership("profile-36430"))
+        assertEquals(treeId, loader().ensureTree()) // Signing in again reuses the Geni tree
+        assertEquals(setOf(1, 2), host.trees.keys)
     }
 
     @Test

@@ -22,4 +22,16 @@ class StartupTreeTest {
 
     @Test
     fun noTrees() = assertEquals(0, StartupTree.pick(3, emptyList()))
+
+    /** Only the Geni trees are passed in: a standalone tree last opened does not win, and does not count as the sole tree. */
+    @Test
+    fun mixedTreesOpenTheGeniTreeWhateverWasOpenedLast() {
+        val standalone = 1
+        val geni = 2
+        assertEquals(geni, StartupTree.pick(standalone, listOf(geni)))
+        assertEquals(geni, StartupTree.pick(geni, listOf(geni)))
+    }
+
+    @Test
+    fun onlyStandaloneTreesOpenNothing() = assertEquals(0, StartupTree.pick(1, emptyList()))
 }
