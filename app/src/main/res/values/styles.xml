@@ -6,6 +6,8 @@
         <item name="colorPrimaryDark">@color/primary_dark</item>
         <item name="colorAccent">@color/accent</item>
         <item name="android:windowBackground">@color/background</item>
+        <!-- GENI-HOOK: one slide for every screen; the default open/close animation shows a black strip behind the three-button navigation bar -->
+        <item name="android:windowAnimationStyle">@style/Geni.SlideWindow</item>
         <!-- GENI-HOOK: palette attributes (declared in :geni); the Geni themes override them with an overlay -->
         <item name="geni_primary">@color/primary</item>
         <item name="geni_primaryDark">@color/primary_dark</item>
