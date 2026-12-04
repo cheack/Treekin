@@ -46,7 +46,7 @@ import app.familygem.geni.R as GR
 /** What the Settings screen shows; read from the app by [SettingsHost] and read again when the screen resumes. */
 class SettingsState {
     var autoSave by mutableStateOf(false)
-    /** The same preference as the Account page's switch. */
+    /** The birthday reminders preference. */
     var birthdayReminders by mutableStateOf(true)
     /** The birthday reminder time as the device shows it. */
     var reminderTime by mutableStateOf("")

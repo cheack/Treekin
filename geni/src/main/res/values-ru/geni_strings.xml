@@ -622,7 +622,7 @@
     <string name="geni_settings_alarms_note">Нужно, чтобы напоминания о днях рождения приходили вовремя</string>
     <string name="geni_settings_backup_note">Копия дерева и его медиа в ZIP-файле</string>
     <string name="geni_account_app_settings">Настройки приложения</string>
-    <string name="geni_account_app_settings_note">Автосохранение, расширенные инструменты, локальная копия</string>
+    <string name="geni_account_app_settings_note">Автосохранение, напоминания о днях рождения, оформление, язык, локальная копия</string>
     <!-- Главное меню (боковая панель) -->
     <string name="geni_drawer_close">Закрыть меню</string>
     <string name="geni_drawer_this_tree">Это дерево</string>

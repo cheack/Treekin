@@ -62,8 +62,8 @@ class GeniSettingsScreenTest {
     }
 
     /**
-     * Birthday reminders: the switch above the time writes the preference the Account page reads, and shows what was set elsewhere
-     * (the Account page) when the screen is built again. Settings works signed out too: nothing here needs a login.
+     * Birthday reminders: the switch above the time writes the stored preference, and shows what was set elsewhere
+     * (the reminder scheduling helper) when the screen is built again. Settings works signed out too: nothing here needs a login.
      */
     @Test
     fun birthdayRemindersFollowThePreference() {
@@ -76,7 +76,7 @@ class GeniSettingsScreenTest {
         settingsRule.onNodeWithText(text(app.familygem.R.string.notification_time)).assertExists() // The time stays reachable when off
         settingsRule.activityRule.scenario.recreate()
         settingsRule.onNodeWithText(title).assertIsOff()
-        // Switched on elsewhere (the Account page): shown on return
+        // Switched on elsewhere (the stored preference): shown on return
         GeniSettings.setBirthdayReminders(context(), true)
         settingsRule.activityRule.scenario.recreate()
         settingsRule.onNodeWithText(title).assertIsOn()

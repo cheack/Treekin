@@ -1,6 +1,5 @@
 package app.familygem.geni.ui
 
-import android.app.Dialog
 import android.content.Intent
 import android.view.View
 import android.view.ViewGroup
@@ -10,7 +9,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import app.familygem.geni.AppearanceMode
 import app.familygem.geni.Geni
 import app.familygem.geni.GeniSettings
 import app.familygem.geni.MainTarget
@@ -26,7 +24,7 @@ import kotlinx.coroutines.launch
 /**
  * The signed-in Account page (the Account artboard): its settings, the sync summary and the profile count, kept up to date while the
  * host is resumed. Hosted by the sign-in screen (`GeniLoginActivity`) and by the Account tab of the main screen.
- * The page lives in [root]; when the wallpaper colors option changes it repaints in place, keeping its scroll position and the focused row.
+ * The page lives in [root]; when the wallpaper colors option changed (in App settings) it repaints in place, keeping its scroll position.
  * @param dark The app's palette is dark (Geni Dark, or System at night)
  * @param bottomBar False leaves the bottom bar to the host
  * @param recovery True adds a status line and the Failed changes and Conflicts buttons under the account card
@@ -69,7 +67,7 @@ class GeniAccountPage(
     private var summary: BacklogSummary? = null
     private var bottomInset = 0
     private var watches = emptyList<Job>()
-    private var reminderDialog: Dialog? = null
+    private var paintedWallpaper = false
     private var status: TextView? = null
     private var failed: TextView? = null
     private var conflicts: TextView? = null
@@ -92,6 +90,7 @@ class GeniAccountPage(
     private fun build(): GeniAccountView {
         val colors = colors()
         background = colors.background
+        paintedWallpaper = GeniSettings.wallpaperColors(activity.applicationContext)
         return GeniAccountView(activity, colors, callbacks, if (events.menu) events::openMenu else null).also { if (!bottomBar) it.hideBar() }
     }
 
@@ -142,6 +141,7 @@ class GeniAccountPage(
      * visible. Calling it again while they run only refreshes the settings.
      */
     fun resume() {
+        if (GeniSettings.wallpaperColors(activity.applicationContext) != paintedWallpaper) repaint() // Changed in App settings meanwhile
         bindSettings()
         if (watches.isNotEmpty()) return
         watches = listOf(
@@ -167,10 +167,8 @@ class GeniAccountPage(
         watches = emptyList()
     }
 
-    /** Closes a dialog the page opened; the host calls it when it is destroyed. */
-    fun destroy() {
-        reminderDialog?.dismiss()
-    }
+    /** The host calls it when it is destroyed. */
+    fun destroy() {}
 
     /** Reads the Failed changes and Conflicts counts again. */
     fun refreshQueue() {
@@ -193,22 +191,17 @@ class GeniAccountPage(
         val host = Geni.host
         val context = activity.applicationContext
         view.bindDailyRefresh(GeniSettings.dailyRefresh(context), GeniSettings.syncOnMobile(context))
-        view.bindLanguage(host?.languageName(activity))
         view.bindPhotos(GeniSettings.uploadPhotos(context))
-        view.bindAppearance(GeniSettings.appearance(context))
-        view.bindWallpaperColors(GeniSettings.wallpaperColors(context))
-        view.bindReminder(host?.reminder(activity), GeniSettings.birthdayReminders(context))
         view.bindExport(host?.availableExports()?.size ?: 0)
     }
 
     /**
-     * Rebuilds the page in the current palette (the wallpaper colors option changed) without rebuilding the host: the scroll position,
-     * the focused wallpaper row, the shown values and the host's views under the account card carry over.
+     * Rebuilds the page in the current palette (the wallpaper colors option changed in App settings) without rebuilding the host: the scroll position,
+     * the shown values and the host's views under the account card carry over.
      */
     private fun repaint() {
         val old = view
         val scrollY = old.scroll.scrollY
-        val focused = old.wallpaperRow?.hasFocus() == true
         val logoutShown = old.logout.visibility
         val statusText = status?.text?.toString()
         root.removeAllViews()
@@ -223,7 +216,6 @@ class GeniAccountPage(
         refreshQueue()
         events.repainted()
         view.scroll.post { view.scroll.scrollTo(0, scrollY) }
-        if (focused) view.wallpaperRow?.post { view.wallpaperRow?.requestFocus() }
     }
 
     private val callbacks = object : AccountCallbacks {
@@ -236,34 +228,6 @@ class GeniAccountPage(
                 val queue = Geni.queue(activity.applicationContext)
                 Geni.store(activity.applicationContext).trees().forEach { queue.replan(it.treeId) }
                 if (on) Geni.resumeUploads?.invoke()
-            }
-        }
-
-        override fun onAppearance(mode: AppearanceMode) {
-            Geni.host?.chooseAppearance(activity, mode)
-        }
-
-        override fun onWallpaperColors(on: Boolean) {
-            GeniSettings.setWallpaperColors(activity.applicationContext, on) // The Compose screens follow it at once
-            repaint()
-        }
-
-        override fun onRemindersOn(on: Boolean) {
-            Geni.host?.setBirthdayReminders(activity, on)
-            bindSettings()
-        }
-
-        override fun onReminders() {
-            val host = Geni.host ?: return
-            val needsPermission = host.reminder(activity)?.needsPermission == true
-            reminderDialog = host.chooseReminderTime(activity) {
-                bindSettings()
-                if (needsPermission) AlertDialog.Builder(activity)
-                    .setTitle(R.string.geni_account_reminders_permission_title)
-                    .setMessage(R.string.geni_account_reminders_permission_message)
-                    .setPositiveButton(R.string.geni_account_reminders_permission_open) { _, _ -> host.allowReminders(activity) }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
             }
         }
 
@@ -293,10 +257,6 @@ class GeniAccountPage(
                     dialog.dismiss()
                     bindSettings()
                 }.show()
-        }
-
-        override fun onLanguage() {
-            Geni.host?.chooseLanguage(activity)
         }
 
         override fun onPrivacy() = GeniPrivacyPolicy.open(activity)

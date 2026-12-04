@@ -22,10 +22,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import app.familygem.geni.AppearanceMode
 import app.familygem.geni.MainTarget
 import app.familygem.geni.R
-import app.familygem.geni.Reminder
 import app.familygem.geni.backlog.BacklogSummary
 
 /** The colors of the Account artboard, from a Treekin palette ([TreekinPalette.current]: the brand's or the wallpaper's). */
@@ -45,13 +43,8 @@ internal class AccountColors(
 internal interface AccountCallbacks {
     fun onSync()
     fun onPhotos(on: Boolean)
-    fun onAppearance(mode: AppearanceMode)
-    fun onWallpaperColors(on: Boolean)
-    fun onReminders()
-    fun onRemindersOn(on: Boolean)
     fun onExport()
     fun onDailyRefresh(on: Boolean)
-    fun onLanguage()
     fun onNetwork()
     fun onPrivacy()
     fun onTerms()
@@ -100,19 +93,10 @@ internal class GeniAccountView(
     private var syncOnMobile = false
     private val networkNote = text(14, 400, c.variant)
     private val refreshNote = text(14, 400, c.variant)
-    private val languageNote = text(14, 400, c.variant)
-    private val reminderSwitch = TreekinSwitch(activity, c)
-    private val reminderNote = text(14, 400, c.variant)
     private val exportNote = text(14, 400, c.variant)
-    private val modeButtons = LinkedHashMap<AppearanceMode, TextView>()
-    private val wallpaperSwitch = TreekinSwitch(activity, c)
 
     /** The settings scroll. */
     val scroll = ScrollView(activity)
-
-    /** The wallpaper colors row, null below Android 12 (where it is not offered). */
-    var wallpaperRow: View? = null
-        private set
 
     /** The Log out button. */
     val logout = text(15, 650, c.error).apply {
@@ -234,69 +218,11 @@ internal class GeniAccountView(
 
     private fun settingsCard(): View {
         val card = card()
-        card.addView(appearanceBlock())
-        card.addView(divider())
-        // Dynamic colors exist from Android 12; older devices have nothing to switch
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val wallpaper = row(null, activity.getString(R.string.geni_account_wallpaper),
-                text(14, 400, c.variant).apply { setText(R.string.geni_account_wallpaper_note) }, trailing = wallpaperSwitch) { wallpaperSwitch.toggle() }
-            wallpaper.id = R.id.geni_account_wallpaper
-            wallpaperRow = wallpaper
-            asSwitchRow(wallpaper, wallpaperSwitch)
-            wallpaperSwitch.setOnCheckedChangeListener { _, on -> callbacks.onWallpaperColors(on) }
-            card.addView(wallpaper)
-            card.addView(divider())
-        }
-        reminderSwitch.isClickable = true // Unlike the other switches, it is tapped itself: the row around it opens the time picker
-        reminderSwitch.isFocusable = true
-        reminderSwitch.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-        reminderSwitch.contentDescription = activity.getString(R.string.geni_account_reminders)
-        reminderSwitch.setOnCheckedChangeListener { _, on -> callbacks.onRemindersOn(on) }
-        card.addView(row(null, activity.getString(R.string.geni_account_reminders), reminderNote, trailing = reminderSwitch) { callbacks.onReminders() })
-        card.addView(divider())
         card.addView(row(null, activity.getString(R.string.geni_account_export), exportNote, trailing = null) { callbacks.onExport() })
-        card.addView(divider())
-        card.addView(row(null, activity.getString(R.string.geni_account_language), languageNote, trailing = null) { callbacks.onLanguage() })
         card.addView(divider())
         card.addView(row(null, activity.getString(R.string.geni_account_app_settings),
             text(14, 400, c.variant).apply { setText(R.string.geni_account_app_settings_note) }, trailing = null) { callbacks.onAppSettings() })
         return card
-    }
-
-    private fun appearanceBlock(): View {
-        val label = text(16, 600, c.text).apply { setText(R.string.geni_appearance) }
-        val segments = LinearLayout(activity).apply {
-            setPaddingRelative(px(4), px(4), px(4), px(4))
-            background = shape(c.container, 24)
-        }
-        for (mode in AppearanceMode.entries) {
-            val button = text(15, 400, c.variant).apply {
-                gravity = Gravity.CENTER
-                minHeight = px(40)
-                background = shape(c.primary, 20)
-                text = activity.getString(if (mode == AppearanceMode.GENI_DARK) R.string.geni_appearance_dark else R.string.geni_appearance_light)
-                isClickable = true
-                isFocusable = true
-                setPaddingRelative(px(8), 0, px(8), 0)
-                setOnClickListener { chooseAppearance(mode) }
-                ViewCompat.setAccessibilityDelegate(this, object : AccessibilityDelegateCompat() {
-                    override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
-                        super.onInitializeAccessibilityNodeInfo(host, info)
-                        info.className = "android.widget.RadioButton"
-                        info.isCheckable = true
-                        info.isChecked = host.isSelected
-                    }
-                })
-            }
-            modeButtons[mode] = button
-            segments.addView(button, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        }
-        return LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPaddingRelative(px(16), px(14), px(16), px(14))
-            addView(label)
-            addView(segments, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(10) })
-        }
     }
 
     private fun legalCard(): View {
@@ -406,10 +332,6 @@ internal class GeniAccountView(
         photosSwitch.setCheckedSilently(on)
     }
 
-    fun bindWallpaperColors(on: Boolean) {
-        wallpaperSwitch.setCheckedSilently(on)
-    }
-
     fun bindDailyRefresh(on: Boolean, mobile: Boolean) {
         refreshSwitch.setCheckedSilently(on)
         refreshOn = on
@@ -424,58 +346,6 @@ internal class GeniAccountView(
             syncOnMobile -> R.string.geni_account_refresh_note_any
             else -> R.string.geni_account_refresh_note
         })
-    }
-
-    fun bindLanguage(name: String?) {
-        languageNote.text = name.orEmpty()
-    }
-
-    fun bindAppearance(mode: AppearanceMode) {
-        for ((key, button) in modeButtons) {
-            val on = key == mode
-            button.isSelected = on
-            (button.background as GradientDrawable).alpha = if (on) 255 else 0
-            button.setTextColor(if (on) c.onPrimary else c.variant)
-            weight(button, if (on) 650 else 400)
-        }
-    }
-
-    /**
-     * The chosen segment fills in and the old one fades out (150 ms, none when animations are off), then the choice is applied:
-     * applying it rebuilds the screen, which would cut the transition short.
-     */
-    private fun chooseAppearance(mode: AppearanceMode) {
-        if (modeButtons[mode]?.isSelected == true) return
-        val animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply { duration = 150 }
-        val evaluator = android.animation.ArgbEvaluator()
-        animator.addUpdateListener { a ->
-            val t = a.animatedFraction
-            for ((key, button) in modeButtons) {
-                val on = key == mode
-                val wasOn = button.isSelected
-                if (!on && !wasOn) continue
-                val progress = if (on) t else 1 - t
-                (button.background as GradientDrawable).alpha = (progress * 255).toInt()
-                button.setTextColor(evaluator.evaluate(progress, c.variant, c.onPrimary) as Int)
-            }
-        }
-        animator.addListener(object : android.animation.AnimatorListenerAdapter() {
-            override fun onAnimationEnd(animation: android.animation.Animator) {
-                bindAppearance(mode)
-                callbacks.onAppearance(mode)
-            }
-        })
-        animator.start()
-    }
-
-    fun bindReminder(reminder: Reminder?, on: Boolean) {
-        reminderSwitch.setCheckedSilently(on)
-        reminderNote.text = when {
-            reminder == null -> ""
-            !on -> activity.getString(R.string.geni_account_refresh_off)
-            reminder.needsPermission -> activity.getString(R.string.geni_account_reminders_permission, reminder.time)
-            else -> reminder.time
-        }
     }
 
     fun bindExport(available: Int) {

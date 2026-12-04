@@ -73,7 +73,7 @@ object SettingsHost {
                 state.autoSave = on
             }
 
-            /** As the Account page's switch: the same preference, alarms scheduled or cancelled for every tree. */
+            /** The preference, with alarms scheduled or cancelled for every tree. */
             override fun setBirthdayReminders(on: Boolean) {
                 AccountActions.setBirthdayReminders(activity, on)
                 state.birthdayReminders = on
