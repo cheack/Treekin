@@ -90,9 +90,10 @@ class BackupViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun listActualTrees() {
-        saveState.value = if (Global.settings.trees.isEmpty()) SaveState.Error("No trees.")
+        val trees = app.familygem.geni.GeniGlue.eligibleTrees() // GENI-HOOK only the Geni tree is backed up
+        saveState.value = if (trees.isEmpty()) SaveState.Error("No trees.")
         else {
-            treeItems = Global.settings.trees.filter { it.grade < 20 }.map { TreeItem(it, it.getBasicData()) }
+            treeItems = trees.filter { it.grade < 20 }.map { TreeItem(it, it.getBasicData()) }
             SaveState.Success
         }
     }
@@ -210,6 +211,10 @@ class BackupViewModel(application: Application) : AndroidViewModel(application) 
     /** Performs backup of a tree after some delay. To be called on background. */
     fun backupDelayed(treeId: Int) {
         val tree = Global.settings.getTree(treeId)
+        if (!app.familygem.geni.GeniGlue.isEligible(treeId)) { // GENI-HOOK a preserved standalone tree is not backed up
+            Log.v(TAG, "Tree $treeId is not a Geni tree")
+            return
+        }
         if (!tree.backup) {
             Log.v(TAG, "Tree $treeId does not require backup")
             return

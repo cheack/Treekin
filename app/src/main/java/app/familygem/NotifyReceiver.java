@@ -23,6 +23,9 @@ public class NotifyReceiver extends BroadcastReceiver {
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
             new Notifier(context, null, 0, Notifier.What.REBOOT);
         } else { // Creates notification
+            // GENI-HOOK an alarm planned for a preserved standalone tree (before the upgrade) posts nothing
+            int alarmTree = intent.getIntExtra(Extra.TREE_ID, 0);
+            if (app.familygem.geni.GeniGlue.registrationRead() && !app.familygem.geni.GeniGlue.isEligible(alarmTree)) return;
             Intent notifyIntent = new Intent(context, TreesActivity.class)
                     .putExtra(Notifier.TREE_ID_KEY, intent.getIntExtra(Extra.TREE_ID, 0))
                     .putExtra(Notifier.PERSON_ID_KEY, intent.getStringExtra(Extra.PERSON_ID));

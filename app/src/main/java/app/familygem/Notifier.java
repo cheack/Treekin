@@ -40,6 +40,15 @@ public class Notifier {
     public Notifier(Context context, Gedcom gedcom, int treeId, What toDo) {
         Settings.Tree tree = Global.settings.getTree(treeId);
 
+        // GENI-HOOK only the Geni tree has birthday reminders; the others stay as files and lose their alarms
+        if (toDo != What.DELETE) {
+            if (!app.familygem.geni.GeniGlue.registrationRead()) return; // Unknown: nothing is planned or cancelled by mistake
+            if (tree != null && !app.familygem.geni.GeniGlue.isEligible(treeId)) {
+                deleteAlarms(context, tree);
+                return;
+            }
+        }
+
         // With custom fixed date is nonsense to create birthday notifications
         if (tree != null && tree.settings.customDate && toDo != What.DELETE) return;
 
@@ -57,6 +66,7 @@ public class Notifier {
         switch (toDo) {
             case REBOOT: // After reboot restores all alarms from settings
                 for (Settings.Tree tree1 : Global.settings.trees) {
+                    if (!app.familygem.geni.GeniGlue.isEligible(tree1.id)) { deleteAlarms(context, tree1); continue; } // GENI-HOOK
                     if (tree1.settings.customDate) continue;
                     createAlarms(context, tree1);
                 }
@@ -64,6 +74,7 @@ public class Notifier {
             case UPDATE: // Updates time of each birthday and recreates alarms for all trees
                 LocalTime nowTime = now.toLocalTime();
                 for (Settings.Tree tree1 : Global.settings.trees) {
+                    if (!app.familygem.geni.GeniGlue.isEligible(tree1.id)) { deleteAlarms(context, tree1); continue; } // GENI-HOOK
                     if (tree1.settings.customDate) continue;
                     deleteAlarms(context, tree1);
                     for (Settings.Birthday birthday : tree1.birthdays) {
