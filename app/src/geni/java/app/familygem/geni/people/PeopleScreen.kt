@@ -248,10 +248,10 @@ private fun sortLabel(key: SortKey) = stringResource(when (key) {
 })
 
 @Composable
-private fun SearchField(c: TreekinColors, query: String, focusRequester: FocusRequester, onChange: (String) -> Unit) {
+internal fun SearchField(c: TreekinColors, query: String, focusRequester: FocusRequester, onChange: (String) -> Unit,
+                         hint: String = stringResource(GR.string.geni_home_search)) {
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
-    val hint = stringResource(GR.string.geni_home_search)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 56.dp).clip(RoundedCornerShape(28.dp)).background(c.container)
             .padding(horizontal = 18.dp)) {
@@ -276,7 +276,7 @@ private fun SearchField(c: TreekinColors, query: String, focusRequester: FocusRe
 
 /** A chip of the design: 36 dp tall, with the accent fill when [selected]; [onClear] adds a cross that clears the value alone. */
 @Composable
-private fun Chip(c: TreekinColors, text: String, selected: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+internal fun Chip(c: TreekinColors, text: String, selected: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
                  onClick: (() -> Unit)? = null, onClear: (() -> Unit)? = null, clearLabel: String = text) {
     val shape = RoundedCornerShape(18.dp)
     var modifier = Modifier.defaultMinSize(minHeight = 36.dp).clip(shape)
@@ -295,7 +295,7 @@ private fun Chip(c: TreekinColors, text: String, selected: Boolean, icon: androi
 }
 
 @Composable
-private fun Message(c: TreekinColors, title: String, hint: String?, loading: Boolean = false) {
+internal fun Message(c: TreekinColors, title: String, hint: String?, loading: Boolean = false) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp)) {
         if (loading) CircularProgressIndicator(color = c.primary, modifier = Modifier.size(32.dp))

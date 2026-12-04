@@ -19,6 +19,7 @@ import androidx.drawerlayout.widget.DrawerLayout
 import app.familygem.Global
 import app.familygem.R
 import app.familygem.SettingsActivity
+import app.familygem.geni.families.FamilyListFragment
 import app.familygem.geni.people.PeopleFragment
 import app.familygem.geni.ui.GeniSyncBacklogActivity
 import app.familygem.geni.ui.ScreenHost
@@ -26,7 +27,6 @@ import app.familygem.geni.ui.components.DrawerOpener
 import app.familygem.geni.ui.theme.TreekinTheme
 import app.familygem.main.BaseFragment
 import app.familygem.main.DiagramFragment
-import app.familygem.main.FamiliesFragment
 import app.familygem.main.GalleryFragment
 import app.familygem.main.MainActivity
 import app.familygem.main.PersonsFragment
@@ -191,7 +191,7 @@ class MainDrawerHost(
             is DiagramFragment -> DrawerDestination.TREE
             is PeopleFragment, is PersonsFragment -> DrawerDestination.PEOPLE
             is AccountFragment -> DrawerDestination.ACCOUNT
-            is FamiliesFragment -> DrawerDestination.FAMILIES
+            is FamilyListFragment -> DrawerDestination.FAMILIES
             is GalleryFragment -> DrawerDestination.MEDIA
             is TreeSettingsFragment -> DrawerDestination.TREE_SETTINGS
             else -> null

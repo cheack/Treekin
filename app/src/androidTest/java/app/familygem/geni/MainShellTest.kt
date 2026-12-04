@@ -284,7 +284,7 @@ class MainShellTest {
             scenario.sync { it.showFragment(TreeSettingsFragment()) }
             scenario.sync { assertOnlyFront(it, TreeSettingsFragment::class.java) }
             scenario.sync { it.openMenuItem(app.familygem.R.id.menu_families) } // A page that still follows history
-            scenario.sync { assertOnlyFront(it, app.familygem.main.FamiliesFragment::class.java) }
+            scenario.sync { assertOnlyFront(it, app.familygem.geni.families.FamilyListFragment::class.java) }
             scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
             // Settings sits below Families and is not returned to
             scenario.sync { assertOnlyFront(it, DiagramFragment::class.java); assertEquals(2, it.pageCount) }
@@ -368,7 +368,7 @@ class MainShellTest {
             scenario.tapDrawer(MainDrawerTags.of(DrawerDestination.FAMILIES))
             scenario.sync {
                 assertFalse("drawer still open", isDrawerOpen(it))
-                assertOnlyFront(it, app.familygem.main.FamiliesFragment::class.java)
+                assertOnlyFront(it, app.familygem.geni.families.FamilyListFragment::class.java)
             }
         }
     }
@@ -471,7 +471,7 @@ class MainShellTest {
                 assertEquals(DrawerDestination.PEOPLE, it.drawer.shown.selected)
             }
             scenario.tapDrawer(MainDrawerTags.of(DrawerDestination.FAMILIES))
-            scenario.sync { assertOnlyFront(it, app.familygem.main.FamiliesFragment::class.java); openDrawer(it) }
+            scenario.sync { assertOnlyFront(it, app.familygem.geni.families.FamilyListFragment::class.java); openDrawer(it) }
             scenario.tapDrawer(MainDrawerTags.of(DrawerDestination.PEOPLE))
             scenario.sync {
                 assertOnlyFront(it, PersonsFragment::class.java)

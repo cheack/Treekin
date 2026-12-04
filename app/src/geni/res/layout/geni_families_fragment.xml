@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Treekin Families: search, sort and the list of the tree's families.
+     Opaque and clickable: MainActivity stacks fragments with add(), so another screen may lie underneath. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/geni_background"
+    android:clickable="true"
+    android:focusable="false">
+
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/geni_families_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+</FrameLayout>

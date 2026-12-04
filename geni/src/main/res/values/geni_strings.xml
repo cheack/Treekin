@@ -596,4 +596,27 @@
     <string name="geni_drawer_more">More options</string>
     <string name="geni_drawer_unsaved">Changes not saved yet</string>
     <string name="geni_drawer_title">Main menu</string>
+
+    <!-- Families list -->
+    <string name="geni_families_search">Search families</string>
+    <string name="geni_families_close_search">Close search</string>
+    <string name="geni_families_all">All %1$d</string>
+    <string name="geni_families_loading">Loading families…</string>
+    <string name="geni_families_empty">No families in this tree yet</string>
+    <string name="geni_families_no_matches">No family matches</string>
+    <string name="geni_families_no_matches_hint">Change the search or clear it.</string>
+    <string name="geni_families_married">Married %1$s</string>
+    <string name="geni_families_married_plain">Married</string>
+    <string name="geni_families_divorced">Divorced %1$s</string>
+    <string name="geni_families_divorced_plain">Divorced</string>
+    <string name="geni_families_partner_missing">Partner not added</string>
+    <string name="geni_families_parents_missing">Parents not added</string>
+    <string name="geni_families_no_people">No people in it yet</string>
+    <string name="geni_families_empty_family">Empty family</string>
+    <string name="geni_families_actions">Family actions</string>
+    <string name="geni_families_partner_slot">No partner</string>
+    <plurals name="geni_families_children">
+        <item quantity="one">%d child</item>
+        <item quantity="other">%d children</item>
+    </plurals>
 </resources>

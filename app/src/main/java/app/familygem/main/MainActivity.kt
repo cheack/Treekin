@@ -51,7 +51,7 @@ class MainActivity : AppCompatActivity() { // GENI-HOOK the drawer is MainDrawer
     )
     private val fragments = listOf<Class<*>>(
         app.familygem.geni.home.HomeFragment::class.java, // GENI-HOOK
-        DiagramFragment::class.java, app.familygem.geni.people.PeopleFragment::class.java, FamiliesFragment::class.java, // GENI-HOOK People is PeopleFragment, a picker keeps PersonsFragment
+        DiagramFragment::class.java, app.familygem.geni.people.PeopleFragment::class.java, app.familygem.geni.families.FamilyListFragment::class.java, // GENI-HOOK People is PeopleFragment, a picker keeps PersonsFragment; Families is FamilyListFragment
         GalleryFragment::class.java, TreeSettingsFragment::class.java
     )
 

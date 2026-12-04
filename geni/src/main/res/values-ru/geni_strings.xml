@@ -632,4 +632,29 @@
     <string name="geni_drawer_more">Ещё</string>
     <string name="geni_drawer_unsaved">Изменения ещё не сохранены</string>
     <string name="geni_drawer_title">Главное меню</string>
+
+    <!-- Список семей -->
+    <string name="geni_families_search">Поиск семей</string>
+    <string name="geni_families_close_search">Закрыть поиск</string>
+    <string name="geni_families_all">Все %1$d</string>
+    <string name="geni_families_loading">Загрузка семей…</string>
+    <string name="geni_families_empty">В этом дереве пока нет семей</string>
+    <string name="geni_families_no_matches">Нет подходящих семей</string>
+    <string name="geni_families_no_matches_hint">Измените поиск или очистите его.</string>
+    <string name="geni_families_married">Брак %1$s</string>
+    <string name="geni_families_married_plain">В браке</string>
+    <string name="geni_families_divorced">Развод %1$s</string>
+    <string name="geni_families_divorced_plain">Развелись</string>
+    <string name="geni_families_partner_missing">Партнёр не добавлен</string>
+    <string name="geni_families_parents_missing">Родители не добавлены</string>
+    <string name="geni_families_no_people">В ней пока никого нет</string>
+    <string name="geni_families_empty_family">Пустая семья</string>
+    <string name="geni_families_actions">Действия с семьёй</string>
+    <string name="geni_families_partner_slot">Нет партнёра</string>
+    <plurals name="geni_families_children">
+        <item quantity="one">%d ребёнок</item>
+        <item quantity="few">%d ребёнка</item>
+        <item quantity="many">%d детей</item>
+        <item quantity="other">%d ребёнка</item>
+    </plurals>
 </resources>

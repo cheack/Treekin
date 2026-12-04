@@ -12,6 +12,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import app.familygem.constant.Choice
+import app.familygem.geni.families.FamilyListFragment
 import app.familygem.geni.people.PeopleFragment
 import app.familygem.geni.ui.ScreenHost
 import app.familygem.geni.ui.SystemBars
@@ -132,6 +133,6 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
 
         /** True if [page] has no toolbar above it and pads itself for the status bar and the cutout. A picker keeps the toolbar on every page. */
         fun ownsTop(main: MainActivity, page: BaseFragment) =
-            !picker(main) && (page is HomeFragment || page is PeopleFragment || page is AccountFragment)
+            !picker(main) && (page is HomeFragment || page is PeopleFragment || page is AccountFragment || page is FamilyListFragment)
     }
 }
