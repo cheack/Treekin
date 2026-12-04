@@ -314,6 +314,7 @@
     <string name="geni_privacy_private">Профиль видят только те, кому это разрешает Geni.</string>
     <string name="geni_privacy_unavailable">Приватность пока неизвестна: она появится, когда загрузится версия этого человека на Geni.</string>
     <string name="geni_date_not_supported">Geni не может сохранить такую дату</string>
+    <string name="geni_date_incomplete">Укажите у даты год, а у каждого дня — месяц</string>
     <string name="geni_place_name">Название места</string>
     <string name="geni_city">Город</string>
     <string name="geni_county">Район</string>

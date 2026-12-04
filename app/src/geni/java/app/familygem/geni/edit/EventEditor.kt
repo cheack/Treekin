@@ -152,30 +152,43 @@ private fun DateCard(draft: EventDraft, errors: Set<EventError>, onChange: (Even
     val t = TreekinTheme.typography
     val date = draft.date
     fun set(d: DateDraft) = onChange(draft.copy(date = d))
-    val dateError = if (EventError.DATE_NOT_SUPPORTED in errors) stringResource(R.string.geni_date_not_supported) else null
+    val dateError = when {
+        EventError.DATE_NOT_SUPPORTED in errors -> stringResource(R.string.geni_date_not_supported)
+        EventError.DATE_INCOMPLETE in errors -> stringResource(R.string.geni_date_incomplete)
+        else -> null
+    }
     EditCard(stringResource(R.string.geni_edit_date)) {
+        val local = draft.local
         val modes = listOf(
             DateMode.EXACT to stringResource(R.string.geni_edit_exact), DateMode.BEFORE to stringResource(AppR.string.before),
             DateMode.AFTER to stringResource(AppR.string.after), DateMode.BETWEEN to stringResource(AppR.string.between),
             DateMode.FROM_TO to stringResource(R.string.geni_edit_from_to)
-        )
+        ) + if (local) listOf( // Geni reads no open period and no phrase: only a local tree offers them
+            DateMode.FROM to stringResource(AppR.string.from), DateMode.TO to stringResource(AppR.string.to),
+            DateMode.INTERPRETED to stringResource(AppR.string.interpreted), DateMode.PHRASE to stringResource(AppR.string.date_phrase)
+        ) else emptyList()
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((mode, label) in modes) ModeChip(label, date.mode == mode) { set(date.withMode(mode)) }
+            for ((mode, label) in modes) ModeChip(label, date.mode == mode, "date:mode:${mode.name}") { set(date.withMode(mode)) }
         }
         Spacer(Modifier.height(14.dp))
-        if (date.mode == DateMode.TEXT) {
+        if (date.mode == DateMode.PHRASE) {
+            EditField(stringResource(AppR.string.date_phrase), date.text, { set(date.copy(text = it)) }, tag = "date:phrase")
+        } else if (date.mode == DateMode.TEXT) {
             Text(stringResource(R.string.geni_edit_kept_as, date.text), style = t.supporting, color = c.onSurfaceVariant,
                 modifier = Modifier.testTag("event:dateText"))
         } else {
             val range = date.mode == DateMode.BETWEEN || date.mode == DateMode.FROM_TO
             if (range) Text(stringResource(AppR.string.from), style = t.caption.copy(fontWeight = FontWeight.SemiBold), color = c.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 6.dp))
-            PointFields(date.start, "start", { set(date.copy(start = it)) })
+            PointFields(date.start, "start", { set(date.copy(start = it)) }, local)
+            // An interpreted date is a date with the phrase it was read from: "INT 1900 (about then)"
+            if (date.mode == DateMode.INTERPRETED) EditField(stringResource(AppR.string.date_phrase), date.text, { set(date.copy(text = it)) },
+                Modifier.padding(top = 10.dp), tag = "date:phrase")
             if (range) {
                 Spacer(Modifier.height(14.dp))
                 Text(stringResource(AppR.string.to), style = t.caption.copy(fontWeight = FontWeight.SemiBold), color = c.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 6.dp))
-                PointFields(date.end, "end", { set(date.copy(end = it)) })
+                PointFields(date.end, "end", { set(date.copy(end = it)) }, local)
             }
         }
         val shown = dateText(date.gedcom())
@@ -194,13 +207,13 @@ private fun DateCard(draft: EventDraft, errors: Set<EventError>, onChange: (Even
 }
 
 @Composable
-private fun ModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun ModeChip(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
     val c = TreekinTheme.colors
     Row(
         Modifier.defaultMinSize(minHeight = 48.dp).padding(vertical = 4.dp).clip(TreekinTheme.shapes.chip)
             .background(if (selected) c.primaryContainer else c.surface)
             .then(if (selected) Modifier else Modifier.border(1.dp, c.outline, TreekinTheme.shapes.chip))
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick).testTag(tag)
             .heightIn(min = 40.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -212,7 +225,7 @@ private fun ModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
 
 /** Day, month and year of one end, and its "about" box. */
 @Composable
-private fun PointFields(point: DatePoint, tag: String, onChange: (DatePoint) -> Unit) {
+private fun PointFields(point: DatePoint, tag: String, onChange: (DatePoint) -> Unit, local: Boolean = false) {
     val c = TreekinTheme.colors
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         EditField(stringResource(R.string.geni_edit_day), point.day, { onChange(point.copy(day = it.filter(Char::isDigit).take(2))) },
@@ -221,15 +234,22 @@ private fun PointFields(point: DatePoint, tag: String, onChange: (DatePoint) -> 
         EditField(stringResource(R.string.geni_edit_year), point.year, { onChange(point.copy(year = it.filter(Char::isDigit).take(4))) },
             Modifier.weight(1f), tag = "date:$tag:year", placeholder = "—", keyboard = KeyboardType.Number)
     }
-    Row(
+    // One qualifier at most: about, and for a local tree estimated or calculated (GEDCOM ABT, EST, CAL)
+    @Composable
+    fun qualifier(checked: Boolean, label: String, testTag: String, set: (Boolean) -> DatePoint) = Row(
         Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
-            .toggleable(value = point.circa, role = Role.Checkbox, onValueChange = { onChange(point.copy(circa = it)) })
-            .testTag("date:$tag:circa"),
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onChange(set(it)) })
+            .testTag(testTag),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Checkbox(point.circa, null, colors = CheckboxDefaults.colors(checkedColor = c.primary, uncheckedColor = c.outlineStrong, checkmarkColor = c.onPrimary))
-        Text(stringResource(R.string.geni_edit_approximate), style = TreekinTheme.typography.body.copy(fontSize = TreekinTheme.typography.body.fontSize * 0.9375f),
+        Checkbox(checked, null, colors = CheckboxDefaults.colors(checkedColor = c.primary, uncheckedColor = c.outlineStrong, checkmarkColor = c.onPrimary))
+        Text(label, style = TreekinTheme.typography.body.copy(fontSize = TreekinTheme.typography.body.fontSize * 0.9375f),
             color = c.onBackground, modifier = Modifier.padding(start = 8.dp))
+    }
+    qualifier(point.circa, stringResource(R.string.geni_edit_approximate), "date:$tag:circa") { point.copy(circa = it, qualifier = "") }
+    if (local) {
+        qualifier(point.qualifier == "EST", stringResource(AppR.string.estimated), "date:$tag:est") { point.copy(circa = false, qualifier = if (it) "EST" else "") }
+        qualifier(point.qualifier == "CAL", stringResource(AppR.string.calculated), "date:$tag:cal") { point.copy(circa = false, qualifier = if (it) "CAL" else "") }
     }
 }
 

@@ -9,7 +9,7 @@ import org.folg.gedcom.model.EventFact
 import org.folg.gedcom.model.Note
 
 /** What keeps an event editor open. */
-enum class EventError { DATE_NOT_SUPPORTED, LATITUDE, LONGITUDE, COORDINATES_NEED_PLACE, VERSION_NOT_LOADED }
+enum class EventError { DATE_NOT_SUPPORTED, DATE_INCOMPLETE, LATITUDE, LONGITUDE, COORDINATES_NEED_PLACE, VERSION_NOT_LOADED }
 
 /**
  * A synced event of a person or a family as the editors change it: date, every part of the structured place, the value of an
@@ -71,7 +71,11 @@ data class EventDraft(
     fun errors(current: LocationParts, legacyUnavailable: Boolean): Set<EventError> {
         val errors = mutableSetOf<EventError>()
         // A date the user changed must be one Geni can store; an untouched legacy text is accepted
-        if (dateChanged && !date.isSupported) errors += EventError.DATE_NOT_SUPPORTED
+        // A date the user changed must be a well-formed one; on a Geni tree also one Geni can store (an untouched legacy text is accepted)
+        if (dateChanged) {
+            if (local) { if (!date.isWellFormed) errors += EventError.DATE_INCOMPLETE }
+            else if (!date.isSupported) errors += EventError.DATE_NOT_SUPPORTED
+        }
         val changed = changedParts
         part(LocationParts.LATITUDE).trim().let { if (LocationParts.LATITUDE in changed && it.isNotEmpty() && !LocationParts.isCoordinate(it, 90)) errors += EventError.LATITUDE }
         part(LocationParts.LONGITUDE).trim().let { if (LocationParts.LONGITUDE in changed && it.isNotEmpty() && !LocationParts.isCoordinate(it, 180)) errors += EventError.LONGITUDE }
@@ -132,7 +136,7 @@ data class EventDraft(
         fun of(tag: String, fact: EventFact?, baseline: EventFields?, local: Boolean = false): EventDraft {
             val location = GeniLocations.effective(fact, baseline)
             val place = LocationParts.KEYS.associateWith { location[it].orEmpty() }
-            val date = DateDraft.parse(fact?.date)
+            val date = DateDraft.parse(fact?.date, local)
             val value = if (fact?.value == "Y") "" else fact?.value?.trim().orEmpty()
             val cause = fact?.cause?.trim().orEmpty()
             return EventDraft(

@@ -288,6 +288,7 @@
     <string name="geni_privacy_private">Only people Geni allows can see this profile.</string>
     <string name="geni_privacy_unavailable">Privacy is not known yet: it shows once Geni\'s version of this person is loaded.</string>
     <string name="geni_date_not_supported">Geni cannot store this date</string>
+    <string name="geni_date_incomplete">Give the date a year, and a month with every day</string>
     <string name="geni_place_name">Place name</string>
     <string name="geni_city">City</string>
     <string name="geni_county">County</string>
