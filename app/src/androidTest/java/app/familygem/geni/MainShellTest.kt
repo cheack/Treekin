@@ -471,4 +471,121 @@ class MainShellTest {
             assertNotNull(scenario.result.resultData.getStringExtra(app.familygem.constant.Extra.RELATIVE_ID))
         }
     }
+
+    /** Persons I1 -> I2 -> I3, each the child of the previous one, so every profile has a relative to open. */
+    private fun chain() {
+        Memory.clear()
+        val gedcom = Global.gc
+        gedcom.addPerson(Person().apply { id = "I3"; addName(Name().apply { value = "Olga /Petrova/" }) })
+        for ((parent, child) in listOf("I1" to "I2", "I2" to "I3")) {
+            val family = org.folg.gedcom.model.Family().apply { id = "F$parent" }
+            gedcom.addFamily(family)
+            app.familygem.util.FamilyUtil.linkPerson(gedcom.getPerson(parent), family, app.familygem.constant.Relation.PARTNER)
+            app.familygem.util.FamilyUtil.linkPerson(gedcom.getPerson(child), family, app.familygem.constant.Relation.CHILD)
+        }
+        gedcom.createIndexes()
+    }
+
+    private fun resumed(): android.app.Activity? {
+        var found: android.app.Activity? = null
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            found = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).firstOrNull()
+        }
+        return found
+    }
+
+    /** Waits for the resumed screen to be a profile of [id], other than [over] (the one it opened from), and returns it. */
+    private fun profileOf(id: String, over: android.app.Activity? = null): app.familygem.profile.ProfileActivity {
+        val end = System.currentTimeMillis() + 8000
+        while (System.currentTimeMillis() < end) {
+            val activity = resumed()
+            if (activity is app.familygem.profile.ProfileActivity && !activity.isFinishing && activity !== over && (Memory.getLeaderObject() as? Person)?.id == id) {
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                Thread.sleep(400)
+                return activity
+            }
+            Thread.sleep(100)
+        }
+        throw AssertionError("no profile of $id: ${resumed()}, leader ${(Memory.getLeaderObject() as? Person)?.id}")
+    }
+
+    private fun assertVisiblePerson(id: String) {
+        assertEquals(id, (Memory.getLeaderObject() as Person).id)
+        assertEquals(id, Global.indi)
+    }
+
+    private fun onMain(action: () -> Unit) = InstrumentationRegistry.getInstrumentation().runOnMainSync(action)
+
+    private fun cardShown(activity: android.app.Activity): Boolean {
+        val content = activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+        val card = (0 until content.childCount).map { content.getChildAt(it) }.filterIsInstance<androidx.compose.ui.platform.ComposeView>().firstOrNull() // None when a page was asked for
+        return card?.visibility == View.VISIBLE
+    }
+
+    /** Back from a relative's profile returns to the profile just left, one at a time, whichever way it was opened. */
+    @Test
+    fun backReturnsToThePreviousProfile() {
+        chain()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.sync { MainTabs.show(it, MainTab.PEOPLE) }
+            scenario.sync(settle = 600) { (it.frontFragment as PeopleFragment).open(Global.gc.getPerson("I1")) }
+            var a = profileOf("I1")
+            assertVisiblePerson("I1")
+            onMain { app.familygem.geni.profile.ProfileOverviewHost.actionsOf(a)!!.openRelative(Global.gc.getPerson("I2")) }
+            val b = profileOf("I2", a)
+            assertVisiblePerson("I2")
+            onMain { app.familygem.geni.profile.ProfileOverviewHost.actionsOf(b)!!.openRelative(Global.gc.getPerson("I3")) }
+            val c = profileOf("I3", b)
+            assertVisiblePerson("I3")
+            // The arrow of the card, then the system Back
+            onMain { app.familygem.geni.profile.ProfileOverviewHost.actionsOf(c)!!.back() }
+            profileOf("I2", c)
+            assertVisiblePerson("I2")
+            onMain { b.onBackPressedDispatcher.onBackPressed() }
+            a = profileOf("I1", b)
+            assertVisiblePerson("I1")
+            onMain { a.onBackPressedDispatcher.onBackPressed() }
+            val end = System.currentTimeMillis() + 5000
+            while (resumed() !is MainActivity && System.currentTimeMillis() < end) Thread.sleep(100)
+            scenario.sync { assertOnlyFront(it, PeopleFragment::class.java) }
+        }
+    }
+
+    /** A row of the Relatives page opens the relative's Relatives page; Back unwinds through the See all card state. */
+    @Test
+    fun backFromARelativesPageReturnsToItsPageThenItsCard() {
+        chain()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.sync { MainTabs.show(it, MainTab.PEOPLE) }
+            scenario.sync(settle = 600) { (it.frontFragment as PeopleFragment).open(Global.gc.getPerson("I1")) }
+            val a = profileOf("I1")
+            assertTrue(cardShown(a))
+            onMain { app.familygem.geni.profile.ProfileOverviewHost.actionsOf(a)!!.showFamily() } // See all
+            Thread.sleep(500)
+            assertFalse(cardShown(a))
+            onMain {
+                val page = a.supportFragmentManager.fragments.filterIsInstance<app.familygem.profile.RelativesFragment>().single()
+                fun rows(view: View): List<View> = listOfNotNull(view.takeIf { it.getTag(app.familygem.R.id.tag_family) != null && it.getTag(app.familygem.R.id.tag_object) == null && it.hasOnClickListeners() }) +
+                    ((view as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { rows(g.getChildAt(it)) } } ?: emptyList())
+                rows(page.requireView()).first().performClick()
+            }
+            val b = profileOf("I2", a)
+            assertVisiblePerson("I2")
+            assertEquals(2, b.intent.getIntExtra(app.familygem.constant.Extra.PAGE, -1))
+            assertFalse(cardShown(b)) // Opens on Relatives, not on the card
+            onMain { b.onBackPressedDispatcher.onBackPressed() }
+            profileOf("I1", b)
+            assertVisiblePerson("I1")
+            assertFalse("A's Relatives page, not its card", cardShown(a))
+            onMain { a.onBackPressedDispatcher.onBackPressed() }
+            Thread.sleep(500)
+            assertTrue("A's card", cardShown(a))
+            assertVisiblePerson("I1")
+            onMain { a.onBackPressedDispatcher.onBackPressed() }
+            val end = System.currentTimeMillis() + 5000
+            while (resumed() !is MainActivity && System.currentTimeMillis() < end) Thread.sleep(100)
+            scenario.sync { assertOnlyFront(it, PeopleFragment::class.java) }
+        }
+    }
 }
