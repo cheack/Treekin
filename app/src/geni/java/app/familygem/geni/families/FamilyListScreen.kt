@@ -108,6 +108,7 @@ internal fun FamilyListScreen(
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var order by rememberSaveable(stateSaver = OrderSaver) { mutableStateOf<FamilyOrder?>(null) }
     var sortMenu by remember { mutableStateOf(false) }
+    var focusSearch by remember { mutableStateOf(false) } // Only the tap that opens the search focuses it, not a field the list scrolled back in
     val total = entries?.size ?: 0
 
     // Filtering and sorting run off the main thread. A new query, order or list cancels the older run: it cannot publish
@@ -149,7 +150,10 @@ internal fun FamilyListScreen(
                                 query = ""
                                 searchOpen = false
                                 keyboard?.hide()
-                            } else searchOpen = true
+                            } else {
+                                searchOpen = true
+                                focusSearch = true
+                            }
                         }) {
                             Icon(if (searchOpen) Icons.Default.Close else Icons.Default.Search, label, tint = c.onBackground)
                         }
@@ -157,9 +161,12 @@ internal fun FamilyListScreen(
                 }
             }
             if (canSearch && searchOpen) item {
-                LaunchedEffect(Unit) {
-                    runCatching { focusRequester.requestFocus() }
-                    keyboard?.show()
+                LaunchedEffect(focusSearch) {
+                    if (focusSearch) {
+                        focusSearch = false
+                        runCatching { focusRequester.requestFocus() }
+                        keyboard?.show()
+                    }
                 }
                 SearchField(c, query, focusRequester, { query = it }, hint = stringResource(GR.string.geni_families_search))
             }

@@ -119,7 +119,12 @@ class FamilyListFragment : BaseFragment(R.layout.geni_families_fragment), Family
     }
 
     override fun saveSort(families: List<Family>) {
-        if (families.size != Global.gc.families.size) return // The list is out of date: it is rebuilt first
+        // The list is out of date (sync added or removed a family while it was open): saving it would bring back or drop families, so it is rebuilt first
+        val live = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Family, Boolean>()).apply { addAll(Global.gc.families) }
+        if (families.size != live.size || !live.containsAll(families)) {
+            showContent()
+            return
+        }
         Global.gc.families = families
         // The next sort starts from this order, so equal values keep it
         entries = entries?.let { list ->
