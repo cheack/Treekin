@@ -52,6 +52,36 @@ object GeniGlue {
         }
     }
 
+    /**
+     * True once the Geni tree registration was read (tries again if an earlier read failed). Blocks on Room: call it off the main thread
+     * when it is the first read of the process. Without it no tree counts as Geni's, so the callers lead to the Geni setup.
+     */
+    @JvmStatic
+    fun registrationRead(): Boolean {
+        loadTrees()
+        return treesLoaded
+    }
+
+    /** True for a saved tree that is registered as a Geni tree: the only kind Treekin opens. Preserved standalone trees are not. */
+    @JvmStatic
+    fun isEligible(treeId: Int): Boolean {
+        loadTrees()
+        return Global.settings?.getTree(treeId) != null && GeniTrees.isGeni(treeId)
+    }
+
+    /** The saved Geni trees, in the order of the settings. */
+    @JvmStatic
+    fun eligibleTrees(): List<app.familygem.Settings.Tree> {
+        loadTrees()
+        return Global.settings.trees.filter { GeniTrees.isGeni(it.id) }
+    }
+
+    /** True once the setup of the Geni tree finished: its root is loaded and set (the last step), as the login flow checks. */
+    suspend fun isSetupComplete(treeId: Int): Boolean {
+        val info = Geni.store(Global.context).tree(treeId) ?: return false
+        return Geni.store(Global.context).link(treeId, info.rootGeniId) != null && AppTreeHost.rootOf(treeId) != null
+    }
+
     fun install() {
         loadTrees()
         if (Geni.host == null) Geni.host = AppTreeHost

@@ -83,7 +83,7 @@ class TreesActivity : AppCompatActivity() {
         exporter = Exporter(this, progress)
 
         // At very first startup: the Geni login, and if the user backs out, the hint to the Geni account button
-        if (Global.settings.trees.isEmpty() && !app.familygem.geni.GeniGlue.startOnboarding(this)) welcome.show() // GENI-HOOK
+        if (app.familygem.geni.GeniGlue.eligibleTrees().isEmpty() && !app.familygem.geni.GeniGlue.startOnboarding(this)) welcome.show() // GENI-HOOK only Geni trees count
 
         if (savedInstanceState != null) {
             autoOpenedTree = savedInstanceState.getBoolean("autoOpenedTree")
@@ -143,7 +143,7 @@ class TreesActivity : AppCompatActivity() {
                             startActivity(app.familygem.geni.home.HomeFragment.intent(this@TreesActivity)) // GENI-HOOK opens on Home
                         } else {
                             lifecycleScope.launch(IO) {
-                                if (TreeUtil.openGedcom(treeId, true))
+                                if (app.familygem.geni.GeniGlue.isEligible(treeId) && TreeUtil.openGedcom(treeId, true)) // GENI-HOOK only a Geni tree opens
                                     startActivity(app.familygem.geni.home.HomeFragment.intent(this@TreesActivity)) // GENI-HOOK
                                 else withContext(Main) { progress.visibility = View.GONE }
                             }
@@ -168,9 +168,9 @@ class TreesActivity : AppCompatActivity() {
                         menu.add(0, 4, 0, R.string.find_errors)
                     if (exists && !derived && !exhausted) // You cannot re-share a tree received back, even if you are an expert
                         menu.add(0, 5, 0, R.string.share_tree)
-                    if (exists && !derived && !exhausted && Global.settings.expert && Global.settings.trees.size > 1)
+                    if (exists && !derived && !exhausted && Global.settings.expert && app.familygem.geni.GeniGlue.eligibleTrees().size > 1) // GENI-HOOK
                         menu.add(0, 6, 0, R.string.merge_tree)
-                    if (exists && !derived && !exhausted && Global.settings.expert && Global.settings.trees.size > 1
+                    if (exists && !derived && !exhausted && Global.settings.expert && app.familygem.geni.GeniGlue.eligibleTrees().size > 1 // GENI-HOOK
                         && tree.shares != null && tree.grade != 0 // Must be 9 or 10
                     ) menu.add(0, 7, 0, R.string.compare) // TODO: remove menu item and compare automatically
                     // GENI-HOOK no ZIP backup (8) and GEDCOM export (9) items: Settings has the local backup
@@ -179,7 +179,7 @@ class TreesActivity : AppCompatActivity() {
                     popup.setOnMenuItemClickListener(MenuItemClickListener(position, treeId))
                     popup.show()
                 }
-                if (Global.settings.trees.size <= 1) return treeView
+                if (app.familygem.geni.GeniGlue.eligibleTrees().size <= 1) return treeView // GENI-HOOK hidden trees are not dragged past
                 // Dragging tree listeners
                 treeView.setOnLongClickListener { view ->
                     val dragShadow = View.DragShadowBuilder(view)
@@ -252,7 +252,7 @@ class TreesActivity : AppCompatActivity() {
 
         // Banner to choose backup folder or to disable backup
         if (Global.settings.backupUri == BackupViewModel.NO_URI && Global.settings.backup
-            && Global.settings.trees.isNotEmpty() && !Global.settings.hideBanner.contains(1)
+            && app.familygem.geni.GeniGlue.eligibleTrees().isNotEmpty() && !Global.settings.hideBanner.contains(1) // GENI-HOOK
         ) {
             val bannerView = layoutInflater.inflate(R.layout.banner_layout, listView, false)
             bannerView.findViewById<Button>(R.id.banner_choose).setOnClickListener {
@@ -299,7 +299,7 @@ class TreesActivity : AppCompatActivity() {
         ) {
             progress.visibility = View.VISIBLE
             lifecycleScope.launch(IO) {
-                if (TreeUtil.openGedcom(Global.settings.openTree, false)) {
+                if (app.familygem.geni.GeniGlue.isEligible(Global.settings.openTree) && TreeUtil.openGedcom(Global.settings.openTree, false)) { // GENI-HOOK
                     autoOpenedTree = true
                     startActivity(Intent(this@TreesActivity, MainActivity::class.java))
                 } else withContext(Main) { progress.visibility = View.GONE }
@@ -461,7 +461,7 @@ class TreesActivity : AppCompatActivity() {
      */
     private fun birthdayNotifyTapped(intent: Intent): Boolean {
         val treeId = intent.getIntExtra(Notifier.TREE_ID_KEY, 0)
-        if (treeId > 0) {
+        if (treeId > 0 && app.familygem.geni.GeniGlue.isEligible(treeId)) { // GENI-HOOK a notification of a preserved standalone tree opens nothing
             progress.visibility = View.VISIBLE
             lifecycleScope.launch(IO) {
                 if (TreeUtil.openGedcom(treeId, true)) {
@@ -477,7 +477,7 @@ class TreesActivity : AppCompatActivity() {
 
     fun updateList() {
         treeList.clear()
-        for (tree in Global.settings.trees) {
+        for (tree in app.familygem.geni.GeniGlue.eligibleTrees()) { // GENI-HOOK only Geni trees are listed
             val item: MutableMap<String, String> = HashMap(3)
             item["id"] = tree.id.toString()
             item["title"] = tree.title
@@ -489,7 +489,7 @@ class TreesActivity : AppCompatActivity() {
         }
         adapter.notifyDataSetChanged()
         // GENI-HOOK the button is the way to the Geni account, so only while there is no tree
-        findViewById<View>(R.id.fab_box).visibility = if (Global.settings.trees.isEmpty()) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.fab_box).visibility = if (app.familygem.geni.GeniGlue.eligibleTrees().isEmpty()) View.VISIBLE else View.GONE
     }
 
     /** List of error messages with occurrence count. */

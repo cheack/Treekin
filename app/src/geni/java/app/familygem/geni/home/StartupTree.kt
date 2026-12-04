@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import app.familygem.Global
+import app.familygem.Notifier
 import app.familygem.TreesActivity
 import app.familygem.geni.GeniGlue
 import app.familygem.util.TreeUtil
@@ -27,9 +28,15 @@ object StartupTree {
     private const val SKIP_NEXT = "skipNextLoad"
 
     /** The startup load in progress (main thread only); it outlives a trees list recreated meanwhile. */
-    private var pending: Deferred<Boolean>? = null
+    private var pending: Deferred<Target>? = null
 
-    /** The tree to open: the last opened one if it is still saved, else the sole saved tree; 0 for none. */
+    /** Where a launch goes. */
+    private enum class Target { HOME, TREES, SETUP }
+
+    /** Alarms of preserved standalone trees are cancelled once per process, after the registration is read. */
+    private var alarmsChecked = false
+
+    /** The tree to open among the saved Geni trees [savedIds]: the last opened one if it is among them, else the sole one; 0 for none. */
     fun pick(lastOpened: Int, savedIds: List<Int>): Int = when {
         lastOpened > 0 && lastOpened in savedIds -> lastOpened
         savedIds.size == 1 -> savedIds[0]
@@ -59,7 +66,12 @@ object StartupTree {
     fun launch(activity: AppCompatActivity) {
         val load = pending ?: start(activity.applicationContext).also { pending = it }
         activity.lifecycleScope.launch {
-            val target = if (load.await()) HomeFragment.intent(activity) else Intent(activity, TreesActivity::class.java)
+            val target = when (load.await()) {
+                Target.HOME -> HomeFragment.intent(activity)
+                Target.TREES -> Intent(activity, TreesActivity::class.java)
+                // A tree whose first download did not finish: the sign-in screen resumes the setup
+                Target.SETUP -> Intent(activity, app.familygem.geni.ui.GeniLoginActivity::class.java)
+            }
             GeniGlue.install() // A direct launch to Home bypasses the Trees menu that starts sync.
             // A fade, not the sliding of a screen opened from another: the app appears as it opens
             val fade = ActivityOptions.makeCustomAnimation(activity, android.R.anim.fade_in, android.R.anim.fade_out)
@@ -68,14 +80,23 @@ object StartupTree {
     }
 
     @OptIn(DelicateCoroutinesApi::class)
-    private fun start(context: Context): Deferred<Boolean> = GlobalScope.async(Dispatchers.Main) {
+    private fun start(context: Context): Deferred<Target> = GlobalScope.async(Dispatchers.Main) {
         try {
-            if (withContext(Dispatchers.IO) { consumeSkip(context) }) return@async false // The previous run crashed
-            val treeId = pick(Global.settings.openTree, Global.settings.trees.map { it.id })
+            if (withContext(Dispatchers.IO) { consumeSkip(context) }) return@async Target.TREES // The previous run crashed
+            // The registration is read before a tree is picked: a tree that is not a Geni tree is never opened
+            val geniIds = withContext(Dispatchers.IO) { GeniGlue.eligibleTrees().map { it.id } }
+            if (!alarmsChecked && withContext(Dispatchers.IO) { GeniGlue.registrationRead() }) {
+                alarmsChecked = true
+                // Birthday alarms planned before the upgrade for other trees: cancelled, those of the Geni tree stay
+                withContext(Dispatchers.IO) { Notifier(context, null, 0, Notifier.What.REBOOT) }
+            }
+            val treeId = pick(Global.settings.openTree, geniIds)
             when {
-                treeId == 0 -> false
-                Global.gc != null && treeId == Global.settings.openTree -> true
-                else -> withContext(Dispatchers.IO) { TreeUtil.openGedcom(treeId, true) }
+                treeId == 0 -> Target.TREES
+                !withContext(Dispatchers.IO) { GeniGlue.isSetupComplete(treeId) } -> Target.SETUP
+                Global.gc != null && treeId == Global.settings.openTree -> Target.HOME
+                withContext(Dispatchers.IO) { TreeUtil.openGedcom(treeId, true) } -> Target.HOME
+                else -> Target.TREES
             }
         } finally {
             pending = null

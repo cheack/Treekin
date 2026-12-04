@@ -2,6 +2,7 @@ package app.familygem.util
 
 import android.content.Context
 import android.content.Intent
+import app.familygem.LauncherActivity
 import android.net.Uri
 import android.view.LayoutInflater
 import android.view.View
@@ -73,6 +74,7 @@ object TreeUtil {
 
     /** Standard opening of a stored GEDCOM to edit it. */
     suspend fun openGedcom(treeId: Int, saveSettings: Boolean): Boolean {
+        if (!app.familygem.geni.GeniGlue.isEligible(treeId)) return false // GENI-HOOK only a Geni tree opens, from any entry point
         Global.gc = readJson(treeId)
         if (Global.gc == null) return false
         if (saveSettings) {
@@ -151,6 +153,11 @@ object TreeUtil {
         return if (Global.gc != null) true
         else {
             GlobalScope.launch(IO) {
+                if (!app.familygem.geni.GeniGlue.isEligible(Global.settings.openTree)) { // GENI-HOOK a task restored on a preserved standalone tree starts over
+                    Global.context.startActivity(Intent(Global.context, LauncherActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                    return@launch
+                }
                 Global.gc = readJson(Global.settings.openTree)
                 withContext(Main) { refresh?.run() }
             }

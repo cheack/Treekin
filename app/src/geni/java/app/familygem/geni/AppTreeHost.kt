@@ -21,14 +21,19 @@ object AppTreeHost : TreeHost {
     private val mutex = Mutex()
 
     override suspend fun createTree(title: String, gedcom: Gedcom, onReserved: suspend (Int) -> Unit): Int = mutex.withLock {
+        // The registration is read first: if it cannot be, the failure is retryable and no ID is taken
+        val registered = withContext(Dispatchers.IO) { Geni.store(Global.context).trees().map { it.treeId }.toSet() }
         var reserved = 0 // Set on the main thread as soon as the tree is in the settings, so the release below always knows it
         try {
             // The limit is checked here, under the lock, before an ID is taken or anything is written
             val treeId = withContext(Dispatchers.Main) {
-                if (Global.settings.trees.isNotEmpty()) throw TreeLimitException()
-                // An ID whose Geni rows are still being deleted would see the new tree wiped by that cleanup
+                // Only a Geni tree takes the slot: preserved standalone trees stay as they are and are never opened
+                if (Global.settings.trees.any { it.id in registered }) throw TreeLimitException()
+                // An ID whose Geni rows are still being deleted would see the new tree wiped by that cleanup;
+                // one with files left on the device (a tree out of the settings) would see them overwritten
+                val mediaRoot = Global.context.getExternalFilesDir(null)
                 var id = Global.settings.max() + 1
-                while (Geni.isCleaning(id)) id++
+                while (Geni.isCleaning(id) || hasLeftovers(id, mediaRoot)) id++
                 // The tree must be in the settings before saveJson(), which updates its birthday notifications
                 Global.settings.addTree(Settings.Tree(id, title, 0, 0, null, null, null, 0))
                 Global.settings.save()
@@ -50,6 +55,10 @@ object AppTreeHost : TreeHost {
             throw e
         }
     }
+
+    /** Files of a tree that is not in the settings: the ID is not free. */
+    private fun hasLeftovers(id: Int, mediaRoot: File?) = File(Global.context.filesDir, "$id.json").exists()
+        || (mediaRoot != null && File(mediaRoot, id.toString()).exists()) // getExternalFilesDir(name) would create the folder it looks for
 
     override suspend fun <T> edit(treeId: Int, block: (Gedcom) -> T): T = mutex.withLock {
         if (!treeExists(treeId)) error("Tree $treeId does not exist")
@@ -116,6 +125,8 @@ object AppTreeHost : TreeHost {
 
     /** Holds the edit lock, so no edit of the tree being replaced lands in the new one; the tree already open is kept as it is. */
     override suspend fun openTree(activity: android.app.Activity, treeId: Int): Boolean = mutex.withLock {
+        // Only a Geni tree opens, whoever asks (Home, a notification, a link)
+        if (!withContext(Dispatchers.IO) { GeniGlue.isEligible(treeId) }) return@withLock false
         val alreadyOpen = withContext(Dispatchers.Main) { Global.gc != null && Global.settings.openTree == treeId }
         // As the trees list does: files are read off the main thread
         val opened = alreadyOpen || withContext(Dispatchers.IO) { TreeUtil.openGedcom(treeId, true) }
