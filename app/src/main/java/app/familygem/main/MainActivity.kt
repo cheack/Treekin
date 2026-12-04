@@ -118,7 +118,12 @@ class MainActivity : AppCompatActivity() { // GENI-HOOK the drawer is MainDrawer
                 if (binding.mainLayout.isDrawerOpen(GravityCompat.START)) {
                     binding.mainLayout.closeDrawer(GravityCompat.START)
                 } else {
-                    if (pages.size <= 1) {
+                    // GENI-HOOK Home, Tree and People always leave; Account returns to a page it came from, or leaves if none
+                    val tab = app.familygem.geni.home.MainShell.tabOf(this@MainActivity, frontFragment)
+                    val leave = pages.size <= 1 || tab == app.familygem.geni.home.MainTab.HOME || tab == app.familygem.geni.home.MainTab.TREE ||
+                            tab == app.familygem.geni.home.MainTab.PEOPLE ||
+                            (tab == app.familygem.geni.home.MainTab.ACCOUNT && pages.dropLast(1).none { canReturnTo(it) })
+                    if (leave) {
                         if (!app.familygem.geni.home.TreeMenu.leaveTree(this@MainActivity)) finish() // Goes back to TreesActivity GENI-HOOK closes the app instead
                     } else goBack()
                 }

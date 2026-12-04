@@ -150,11 +150,9 @@ class MainShellTest {
             // Home again: it comes forward, no second Home entry
             scenario.sync { MainTabs.show(it, MainTab.HOME) }
             scenario.sync { assertOnlyFront(it, HomeFragment::class.java); assertEquals(3, it.pageCount) }
-            // Back follows the order the pages were brought forward
+            // Back from a tab leaves the app, whatever the history holds
             scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
-            scenario.sync { assertOnlyFront(it, DiagramFragment::class.java); assertEquals(2, it.pageCount) }
-            scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
-            scenario.sync { assertOnlyFront(it, PeopleFragment::class.java); assertEquals(1, it.pageCount) }
+            scenario.sync { assertTrue(it.isFinishing) }
         }
     }
 
@@ -223,7 +221,7 @@ class MainShellTest {
             scenario.sync(settle = 600) { checkOwnTop(it) }
             scenario.sync { MainTabs.show(it, MainTab.TREE) }
             scenario.sync { assertEquals(View.GONE, toolbar(it)) }
-            scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
+            scenario.sync { MainTabs.show(it, MainTab.HOME) }
             scenario.sync(settle = 600) { checkOwnTop(it) }
             // The drawer has no Notes, Sources, Repositories or Submitters, also for an upgraded install with advanced tools on
             scenario.sync { openDrawer(it) }
@@ -252,12 +250,10 @@ class MainShellTest {
             scenario.sync { MainTabs.show(it, MainTab.TREE) }
             scenario.recreate()
             scenario.sync { assertOnlyFront(it, DiagramFragment::class.java); assertEquals(3, it.pageCount) }
-            scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
-            scenario.sync { assertOnlyFront(it, PeopleFragment::class.java); assertEquals(2, it.pageCount) }
             scenario.recreate()
-            scenario.sync { assertOnlyFront(it, PeopleFragment::class.java) }
+            scenario.sync { assertOnlyFront(it, DiagramFragment::class.java); assertEquals(3, it.pageCount) }
             scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
-            scenario.sync { assertOnlyFront(it, HomeFragment::class.java); assertEquals(1, it.pageCount) }
+            scenario.sync { assertTrue(it.isFinishing) }
         }
     }
 
@@ -287,10 +283,10 @@ class MainShellTest {
             scenario.sync { MainTabs.show(it, MainTab.TREE) }
             scenario.sync { it.showFragment(TreeSettingsFragment()) }
             scenario.sync { assertOnlyFront(it, TreeSettingsFragment::class.java) }
-            scenario.sync { MainTabs.show(it, MainTab.PEOPLE) }
-            scenario.sync { assertOnlyFront(it, PeopleFragment::class.java) }
+            scenario.sync { it.openMenuItem(app.familygem.R.id.menu_families) } // A page that still follows history
+            scenario.sync { assertOnlyFront(it, app.familygem.main.FamiliesFragment::class.java) }
             scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
-            // Settings sits below People and is not returned to
+            // Settings sits below Families and is not returned to
             scenario.sync { assertOnlyFront(it, DiagramFragment::class.java); assertEquals(2, it.pageCount) }
         }
     }
@@ -392,6 +388,20 @@ class MainShellTest {
                 assertFalse(isDrawerOpen(it))
                 assertOnlyFront(it, PeopleFragment::class.java)
                 assertFalse(it.drawer.shown.destinations)
+            }
+        }
+    }
+
+    /** Back from each main tab leaves the app, with several pages in history. */
+    @Test
+    fun backFromEachMainTabLeaves() {
+        for (tab in listOf(MainTab.HOME, MainTab.TREE, MainTab.PEOPLE)) {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.sync { MainTabs.show(it, MainTab.PEOPLE); MainTabs.show(it, MainTab.TREE); MainTabs.show(it, MainTab.HOME) }
+                scenario.sync { MainTabs.show(it, tab) }
+                scenario.sync { assertTrue("$tab has history", it.pageCount > 1) }
+                scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
+                scenario.sync { assertTrue("$tab", it.isFinishing) }
             }
         }
     }
