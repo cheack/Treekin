@@ -32,7 +32,6 @@ import app.familygem.FileUri;
 import app.familygem.Global;
 import app.familygem.R;
 import app.familygem.Settings;
-import app.familygem.TreesActivity;
 import app.familygem.U;
 import app.familygem.databinding.ConfirmationActivityBinding;
 import app.familygem.util.ChangeUtil;
@@ -88,7 +87,7 @@ public class ConfirmationActivity extends BaseActivity {
 
             findViewById(R.id.confirmation_cancel).setOnClickListener(v -> {
                 Comparison.reset();
-                startActivity(new Intent(ConfirmationActivity.this, TreesActivity.class));
+                startActivity(app.familygem.geni.home.TreesRedirect.restart(ConfirmationActivity.this)); // GENI-HOOK
             });
 
             findViewById(R.id.confirmation_ok).setOnClickListener(v -> {
@@ -252,7 +251,7 @@ public class ConfirmationActivity extends BaseActivity {
      */
     void done() {
         Comparison.reset();
-        startActivity(new Intent(this, TreesActivity.class));
+        startActivity(app.familygem.geni.home.TreesRedirect.restart(this)); // GENI-HOOK
     }
 
     /**

@@ -28,8 +28,8 @@ import app.familygem.constant.Format;
  * Manager of birthday notifications.
  */
 public class Notifier {
-    static final String TREE_ID_KEY = "targetTreeId";
-    static final String PERSON_ID_KEY = "targetPersonId";
+    public static final String TREE_ID_KEY = "targetTreeId"; // GENI-HOOK public: read by TreesRedirect
+    public static final String PERSON_ID_KEY = "targetPersonId"; // GENI-HOOK public: read by TreesRedirect
     static final String CHANNEL_ID = "birthdays";
     private final int FACTOR = 100000;
     private final LocalDateTime now = LocalDateTime.now();

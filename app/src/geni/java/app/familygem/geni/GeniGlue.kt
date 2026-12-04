@@ -114,12 +114,6 @@ object GeniGlue {
         GeniHooks.addTreesMenu(activity, menu)
     }
 
-    /** True if the Geni login was opened instead of the "add a tree" prompt of an empty trees list. */
-    fun startOnboarding(activity: Activity): Boolean {
-        install()
-        return GeniHooks.startOnboarding(activity)
-    }
-
     /**
      * Connects two cards with straight segments (vertical, horizontal, vertical) instead of upstream's S-curve.
      * The horizontal bar sits [barOffset] below the start so that siblings of different heights share one bar;

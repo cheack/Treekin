@@ -74,6 +74,7 @@ class TreesActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (app.familygem.geni.home.TreesRedirect.forward(this)) return // GENI-HOOK no trees list: forwards before anything is inflated
         enableEdgeToEdge()
         setContentView(R.layout.trees_activity)
         val listView = findViewById<ListView>(R.id.trees_list)
@@ -81,9 +82,6 @@ class TreesActivity : AppCompatActivity() {
         progress = findViewById(R.id.trees_progress)
         welcome = FabPopup(this, findViewById(R.id.fab_box), app.familygem.geni.R.string.geni_tap_account) // GENI-HOOK
         exporter = Exporter(this, progress)
-
-        // At very first startup: the Geni login, and if the user backs out, the hint to the Geni account button
-        if (app.familygem.geni.GeniGlue.eligibleTrees().isEmpty() && !app.familygem.geni.GeniGlue.startOnboarding(this)) welcome.show() // GENI-HOOK only Geni trees count
 
         if (savedInstanceState != null) {
             autoOpenedTree = savedInstanceState.getBoolean("autoOpenedTree")
@@ -447,13 +445,13 @@ class TreesActivity : AppCompatActivity() {
     // By leaving the activity hides the progress wheel
     override fun onStop() {
         super.onStop()
-        progress.visibility = View.GONE
+        if (::progress.isInitialized) progress.visibility = View.GONE // GENI-HOOK a forwarding instance has no views
     }
 
     // New intent coming from a tapped notification
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        birthdayNotifyTapped(intent)
+        app.familygem.geni.home.TreesRedirect.forward(this, intent) // GENI-HOOK
     }
 
     /**

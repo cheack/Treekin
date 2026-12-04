@@ -47,6 +47,11 @@ import kotlinx.coroutines.withContext
 /** Logs in to Geni with the OAuth mobile flow and shows the logged-in user. Also receives the OAuth redirect. */
 class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
 
+    companion object {
+        /** Boolean extra: the launch follows a crash, so no setup starts by itself. */
+        const val EXTRA_RECOVERY = "geniRecovery"
+    }
+
     private lateinit var status: TextView
     private lateinit var progress: ProgressBar
     private lateinit var loginButton: Button
@@ -169,6 +174,9 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         account.applyBottomInset(i.bottom)
     }
 
+    /** Started after a crash: the account shows, and an unfinished setup waits for Try again instead of retrying the import that may have crashed. */
+    private val recovery get() = intent.getBooleanExtra(EXTRA_RECOVERY, false)
+
     private fun showSavedState() {
         if (tokens.get() == null) {
             // A login being checked, or refused, is not stored: the retained state is shown instead of the logged-out view
@@ -176,7 +184,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
                 model.reset()
                 showLoggedOut(null)
             }
-        } else if (model.state.value == LoginState.Idle) model.openAccount(setup = true) // Not after rotation: the retained state is shown instead
+        } else if (model.state.value == LoginState.Idle) model.openAccount(setup = !recovery) // Not after rotation: the retained state is shown instead
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -221,7 +229,13 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
                 retryButton.visibility = View.GONE
                 showStatus(null)
             }
-            is LoginState.Account -> showAccount(state.name, busy = false)
+            is LoginState.Account -> {
+                showAccount(state.name, busy = false)
+                if (recovery && state.canCreate) {
+                    retryButton.visibility = View.VISIBLE
+                    retryButton.isEnabled = true
+                }
+            }
             is LoginState.Creating -> showAccount(state.name, busy = true)
             is LoginState.ReadyToOpen -> showAccount(state.name, busy = true)
             is LoginState.Opening -> showAccount(state.name, busy = true)
