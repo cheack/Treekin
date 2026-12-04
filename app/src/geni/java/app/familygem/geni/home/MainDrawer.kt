@@ -122,7 +122,6 @@ fun MainDrawer(state: MainDrawerState, actions: MainDrawerActions, closeFocus: F
                 selected = false, tag = MainDrawerTags.ROOT, onClick = actions::goToRoot)
             PageRow(R.drawable.menu_famiglia, R.string.families, DrawerDestination.FAMILIES, state, actions, state.families)
             PageRow(R.drawable.menu_ritratto, R.string.media, DrawerDestination.MEDIA, state, actions, state.media)
-            PageRow(R.drawable.gear, R.string.tree_settings, DrawerDestination.TREE_SETTINGS, state, actions)
         }
         Group(stringResource(GR.string.geni_drawer_app))
         DrawerRow(painterResource(GR.drawable.geni_menu_sync), stringResource(GR.string.geni_menu_sync_backlog), selected = false,

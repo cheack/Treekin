@@ -361,8 +361,9 @@ class MainShellTest {
             }
             compose.onNodeWithTag(MainDrawerTags.of(DrawerDestination.HOME)).assertDoesNotExist()
             for (tag in listOf(MainDrawerTags.CLOSE, MainDrawerTags.RENAME, MainDrawerTags.of(DrawerDestination.FAMILIES),
-                MainDrawerTags.of(DrawerDestination.MEDIA), MainDrawerTags.of(DrawerDestination.TREE_SETTINGS), MainDrawerTags.SYNC, MainDrawerTags.SETTINGS))
+                MainDrawerTags.of(DrawerDestination.MEDIA), MainDrawerTags.SYNC, MainDrawerTags.SETTINGS))
                 compose.onNodeWithTag(tag).assertExists()
+            compose.onNodeWithTag(MainDrawerTags.of(DrawerDestination.TREE_SETTINGS)).assertDoesNotExist() // Not in the menu
             compose.onNodeWithTag(MainDrawerTags.SAVE).assertDoesNotExist() // Nothing to save
             scenario.tapDrawer(MainDrawerTags.of(DrawerDestination.FAMILIES))
             scenario.sync {
