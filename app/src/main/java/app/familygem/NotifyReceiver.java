@@ -40,6 +40,9 @@ public class NotifyReceiver extends BroadcastReceiver {
                     .setCategory(NotificationCompat.CATEGORY_EVENT)
                     .setSmallIcon(R.drawable.cherokee_tree);
 
+            // GENI-HOOK without the notification permission (API 33+) posting would throw: stay quiet
+            if (android.os.Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(
+                    context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
             NotificationManagerCompat notificationManager = NotificationManagerCompat.from(context);
             notificationManager.notify(intent.getIntExtra(Extra.ID, 1), builder.build());
         }
