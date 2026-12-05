@@ -1,8 +1,10 @@
 package app.familygem.geni
 
 import android.view.View
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
@@ -166,18 +168,31 @@ class TreeScreenTest {
         assertEquals(before, after, 0.0001f)
     }
 
+    private fun waitForText(text: String) = waitFor {
+        try { onView(allOf(withText(text), isDisplayed())).check(matches(isDisplayed())); true } catch (e: Throwable) { false }
+    }
+
+    private fun profileOnTop(): Boolean {
+        var onTop = false
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            onTop = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).any { it is app.familygem.profile.ProfileActivity }
+        }
+        return onTop
+    }
+
     @Test
     fun profileButtonOpensTheSelectedPerson() {
         start()
+        tapCard("I4")
+        waitFor { Global.indi == "I4" }
+        waitForText("Nikolai Petrov")
         onView(withText(R.string.geni_tree_panel_profile)).perform(click())
-        waitFor {
-            var profileOnTop = false
-            InstrumentationRegistry.getInstrumentation().runOnMainSync {
-                profileOnTop = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
-                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).any { it is app.familygem.profile.ProfileActivity }
-            }
-            profileOnTop
-        }
+        waitFor { profileOnTop() }
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Nikolai Petrov", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        androidx.test.espresso.Espresso.pressBack()
+        waitFor { !profileOnTop() && panelShown() }
+        assertEquals("I4", Global.indi)
     }
 
     @Test
@@ -215,30 +230,68 @@ class TreeScreenTest {
         scenario!!.onActivity { it.findViewById<View>(app.familygem.U.extractNum(personId)).performClick() }
     }
 
+    private fun selectionHolds(personId: String, name: String) {
+        waitFor { Global.indi == personId && panelShown() }
+        waitForText(name)
+        var selected = false
+        scenario!!.onActivity { selected = it.findViewById<View>(app.familygem.U.extractNum(personId)) != null }
+        assertTrue(selected)
+        assertTrue(!editorOpenFor(personId))
+    }
+
+    private fun tapSelectsNikolai() {
+        tapCard("I4")
+        selectionHolds("I4", "Nikolai Petrov")
+        tapCard("I4") // Again: stays
+        Thread.sleep(500)
+        selectionHolds("I4", "Nikolai Petrov")
+    }
+
     @Test
-    fun tappingAnyCardOpensEditProfileOnALocalTree() {
+    fun tappingACardSelectsThePersonOnALocalTree() {
         start()
-        tapCard("I3") // The focused person
-        waitFor { editorOpenFor("I3") }
+        tapSelectsNikolai()
+    }
+
+    @Test
+    fun tappingACardSelectsThePersonOnAGeniTree() {
+        start()
+        GeniTrees.add(treeId)
+        tapSelectsNikolai()
+    }
+
+    @Test
+    fun tappingACardWithManyParentFamiliesAsksWhich() {
+        start(multi = true)
+        tapCard("I6")
+        onView(withText(R.string.which_family)).check(matches(isDisplayed()))
+        InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK) // Dismiss
+        Thread.sleep(500)
+        assertEquals("I3", Global.indi)
+        tapCard("I6")
+        onView(withText(containsString("Boris Sidorov"))).perform(click())
+        waitFor { Global.indi == "I6" && Global.familyNum == 1 }
+        onView(allOf(withText(R.string.foster), isDisplayed())).check(matches(isDisplayed()))
+    }
+
+    /** Selects [personId], then Profile and Edit. */
+    private fun editFromProfile(personId: String) {
+        tapCard(personId)
+        waitFor { Global.indi == personId }
+        waitForText(if (personId == "I4") "Nikolai Petrov" else personId)
+        onView(withText(R.string.geni_tree_panel_profile)).perform(click())
+        waitFor { profileOnTop() }
+        val label = context.getString(app.familygem.geni.R.string.geni_profile_edit)
+        compose.waitUntil(10000) { compose.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText(label, useUnmergedTree = true)[0].performClick()
+        waitFor { editorOpenFor(personId) }
         form.waitFor("field:first")
-        form.assertText("field:first", "Anna")
-        // A local tree has no privacy and no Geni-only fields
-        compose.onNodeWithText(context.getString(app.familygem.geni.R.string.geni_edit_privacy)).assertDoesNotExist()
-        compose.onNodeWithTag("field:about", useUnmergedTree = true).assertDoesNotExist()
-        form.back() // Discards
-        waitFor { !editorOpenFor("I3") }
-        tapCard("I4") // Another person
-        waitFor { editorOpenFor("I4") }
-        form.waitFor("field:first")
-        form.assertText("field:first", "Nikolai")
     }
 
     @Test
     fun aLocalSaveKeepsTheEditAndQueuesNothingForGeni() {
         start()
-        tapCard("I4")
-        waitFor { editorOpenFor("I4") }
-        form.waitFor("field:first")
+        editFromProfile("I4")
         form.type("field:middle", "Ilyich")
         form.action() // Save
         waitFor { !editorOpenFor("I4") }
@@ -250,14 +303,12 @@ class TreeScreenTest {
     }
 
     @Test
-    fun tappingACardOfAGeniTreeOpensTheFullForm() {
+    fun aGeniTreeProfileEditOffersThePrivacyForm() {
         start()
         GeniTrees.add(treeId)
-        tapCard("I3")
-        waitFor { editorOpenFor("I3") }
-        form.waitFor("field:first")
+        editFromProfile("I4")
         compose.onNodeWithText(context.getString(app.familygem.geni.R.string.geni_edit_privacy)).performScrollTo().assertExists()
         form.back()
-        waitFor { !editorOpenFor("I3") }
+        waitFor { !editorOpenFor("I4") }
     }
 }

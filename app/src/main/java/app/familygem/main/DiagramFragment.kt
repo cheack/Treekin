@@ -505,9 +505,8 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
             layoutDirection = LAYOUT_DIRECTION_LOCALE
             registerForContextMenu(this)
             setOnClickListener {
-                if (!diagramJob!!.isActive) { // Avoids multiple clicks
-                    app.familygem.geni.edit.EditProfileHost.open(getContext(), person.id) // GENI-HOOK every card opens Edit profile, on any tree
-                }
+                // GENI-HOOK a tap selects the person, as the minicards do; the already selected one stays as it is
+                if (!diagramJob!!.isActive && person.id != Global.indi) clickCard(person) // Avoids multiple clicks
             }
         }
 

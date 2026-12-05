@@ -34,17 +34,17 @@ import org.folg.gedcom.model.Person
  * The activity keeps its entry points and extras: [Extra.PERSON_ID] (the person, or with [Extra.RELATION] the pivot of a new relative),
  * [Extra.FAMILY_ID], [Extra.RELATION], [Extra.FROM_FAMILY], [Extra.DESTINATION] and [EXTRA_DEAD]. Saving writes the draft once and ends
  * with the same `TreeUtil.save(true, modifications)` as upstream's form; Close and Back discard it. A tree that is not a Geni tree gets the
- * form only from the Tree ([EXTRA_ANY_TREE], see [ProfileDraft.local]); its other entry points keep upstream's form.
+ * form only from [open] ([EXTRA_ANY_TREE], see [ProfileDraft.local]); its other entry points keep upstream's form.
  */
 object EditProfileHost {
 
     /** Opens the form with Deceased switched on, in the form only: nothing is saved until Save. */
     const val EXTRA_DEAD = "app.familygem.geni.dead"
 
-    /** Opens the form for a person of any tree, not only a Geni tree: the Tree's person cards. */
+    /** Opens the form for a person of any tree, not only a Geni tree: the profile's Edit and relatives. */
     const val EXTRA_ANY_TREE = "app.familygem.geni.anyTree"
 
-    /** Edit profile of an existing person, from a tap on their card in the Tree. */
+    /** Edit profile of an existing person, from the profile's Edit button. */
     @JvmStatic
     fun open(context: android.content.Context, personId: String) {
         context.startActivity(android.content.Intent(context, PersonEditorActivity::class.java)
