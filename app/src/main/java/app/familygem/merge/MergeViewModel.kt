@@ -565,8 +565,8 @@ class MergeViewModel(state: SavedStateHandle) : ViewModel() {
                 firstTree.generations = TreeUtil.countGenerations(firstGedcom, firstTree)
                 firstTree.media += secondTree.media
             }
-            if (isActive) TreeUtil.saveJson(firstGedcom, firstNum, false) // Saves also Global.settings through Notifier
-            setState(if (isActive) State.COMPLETE else State.QUIET)
+            val saved = isActive && TreeUtil.saveJson(firstGedcom, firstNum, false) // Saves also Global.settings through Notifier
+            setState(if (saved) State.COMPLETE else State.QUIET) // A failed save was reported by saveJson
         }
     }
 
@@ -581,8 +581,8 @@ class MergeViewModel(state: SavedStateHandle) : ViewModel() {
             copyMediaFiles(context, firstGedcom, firstNum, newNum)
             copyMediaFiles(context, secondGedcom, secondNum.value!!, newNum)
             doMerge()
-            if (isActive) TreeUtil.saveJson(firstGedcom, newNum, false)
-            setState(if (isActive) State.COMPLETE else State.QUIET)
+            val saved = isActive && TreeUtil.saveJson(firstGedcom, newNum, false)
+            setState(if (saved) State.COMPLETE else State.QUIET) // A failed save was reported by saveJson
         }
     }
 

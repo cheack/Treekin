@@ -347,8 +347,8 @@ class TreesActivity : AppCompatActivity() {
         override fun onMenuItemClick(item: MenuItem): Boolean {
             val id = item.itemId
             if (id == -1) { // Save
-                GlobalScope.launch(IO) { TreeUtil.saveJson(Global.gc, treeId) }
-                Global.shouldSave = false
+                val gedcom = Global.gc
+                if (gedcom != null) GlobalScope.launch(IO) { TreeUtil.saveOpenTree(gedcom, treeId) } // Unsaved flag stays on if it fails
             } else if (id == 0) { // Open a derived tree
                 progress.visibility = View.VISIBLE
                 lifecycleScope.launch(IO) {
@@ -845,7 +845,10 @@ class TreesActivity : AppCompatActivity() {
                     lifecycleScope.launch(Default) {
                         val correctGedcom = findErrors(treeId, true)
                         if (correctGedcom != null) {
-                            TreeUtil.saveJson(correctGedcom, treeId)
+                            if (!TreeUtil.saveJson(correctGedcom, treeId)) { // The error is already shown
+                                withContext(Main) { progress.visibility = View.GONE }
+                                return@launch
+                            }
                             Global.shouldSave = false // Just in case
                             if (treeId == Global.settings.openTree && Global.gc != null) Global.gc = correctGedcom
                             else Global.gc = null // Resets it to reload corrected

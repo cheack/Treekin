@@ -251,11 +251,11 @@ class MainActivity : AppCompatActivity() { // GENI-HOOK the drawer is MainDrawer
         val gedcom = Global.gc ?: return
         val treeId = Global.settings.openTree
         GlobalScope.launch(Dispatchers.IO) {
-            TreeUtil.saveJson(gedcom, treeId)
-            Global.shouldSave = false
+            // The unsaved flag goes off only if this revision committed and no newer edit came meanwhile; a failure is toasted
+            val saved = TreeUtil.saveOpenTree(gedcom, treeId)
             withContext(Dispatchers.Main) {
                 drawer.refresh()
-                Toast.makeText(this@MainActivity, R.string.saved, Toast.LENGTH_SHORT).show()
+                if (saved) Toast.makeText(this@MainActivity, R.string.saved, Toast.LENGTH_SHORT).show()
             }
         }
     }

@@ -43,10 +43,8 @@ object AppTreeHost : TreeHost {
             onReserved(treeId)
             gedcom.header = TreeUtil.createHeader("$treeId.json")
             gedcom.createIndexes()
-            TreeUtil.saveJson(gedcom, treeId, false)
-            // saveJson reports a failed write to the user and returns normally: without the file there is no tree, so release it
-            val file = File(Global.context.filesDir, "$treeId.json")
-            if (!file.isFile || file.length() == 0L) throw java.io.IOException("The tree file $treeId.json was not written")
+            // saveJson reports a failed write to the user and returns false: without the file there is no tree, so release it
+            if (!TreeUtil.saveJson(gedcom, treeId, false)) throw java.io.IOException("The tree file $treeId.json was not written")
             treeId
         } catch (e: Throwable) {
             // Released, whatever the reason (also a cancellation, even one that hit the return from the main thread):
@@ -70,10 +68,16 @@ object AppTreeHost : TreeHost {
             editOpened(treeId, block) ?: (copy to copyResult)
         }
         val isOpen = withContext(Dispatchers.Main) { gedcom === Global.gc }
+        if (isOpen) TreeUtil.markEdited() // The open tree changed in memory: a save that started earlier must not clear the unsaved flag
         if (isOpen && !Global.settings.autoSave) {
             Global.shouldSave = true // Like upstream: the user's unsaved edits are not written without the Save button
         } else {
-            withContext(Dispatchers.IO) { TreeUtil.saveJson(gedcom, treeId, false) }
+            // On failure the old file is intact: an edit of the open tree stays in memory and offers Save (saveOpenTree turns the flag on),
+            // an edit made on a copy is dropped and repeatable. Nothing below runs, so no metadata assumes the edit landed
+            val saved = withContext(Dispatchers.IO) {
+                if (isOpen) TreeUtil.saveOpenTree(gedcom, treeId, false) else TreeUtil.saveJson(gedcom, treeId, false)
+            }
+            if (!saved) throw java.io.IOException("Tree $treeId could not be saved")
         }
         withContext(Dispatchers.Main) {
             Global.settings.getTree(treeId)?.let { TreeUtil.refreshData(gedcom, it) }

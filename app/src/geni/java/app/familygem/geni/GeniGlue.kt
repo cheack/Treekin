@@ -31,7 +31,6 @@ import app.familygem.geni.sync.LoadResult
 import app.familygem.geni.sync.LocalTree
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import org.folg.gedcom.model.Gedcom
 import org.folg.gedcom.model.Person
 
 /** Entry points called by one-line GENI-HOOK calls in upstream code; connects :geni with the app. */
@@ -95,13 +94,21 @@ object GeniGlue {
         if (Geni.isConfigured) GeniSync.watchNetwork(Global.context)
     }
 
-    /** Plans Geni uploads after a Geni tree was written. Never breaks the save: errors are only logged. */
-    suspend fun onTreeSaved(gedcom: Gedcom, treeId: Int) {
+    /**
+     * Plans Geni uploads after a Geni tree was committed. [json] is the committed file: the plan comes from that exact revision,
+     * whatever the live GEDCOM became since. Never breaks the save: errors are only logged.
+     */
+    suspend fun onTreeSaved(json: String, treeId: Int) {
         try {
             install()
             if (!Geni.isConfigured || Geni.store(Global.context).tree(treeId) == null) return
-            // Captured on the saving thread, like upstream's own JSON write of the same tree
-            GeniSync.onSaved(Global.context, treeId, LocalTree.capture(gedcom))
+            // Captured under the tree's save lock, so the capture stamps follow the commit order
+            val committed = org.folg.gedcom.parser.JsonParser().fromJson(json)
+            if (committed == null) {
+                Log.e("GeniSync", "Committed tree $treeId could not be read back; no uploads planned")
+                return
+            }
+            GeniSync.onSaved(Global.context, treeId, LocalTree.capture(committed))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

@@ -26,12 +26,19 @@ import app.familygem.util.Util.caseString
 import app.familygem.util.Util.string
 import app.familygem.visitor.MediaList
 import com.google.gson.Gson
+import androidx.annotation.VisibleForTesting
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import okhttp3.Request
@@ -52,6 +59,7 @@ import java.io.InputStream
 import java.io.PrintWriter
 import java.util.ArrayDeque
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
@@ -165,8 +173,27 @@ object TreeUtil {
         }
     }
 
-    private var saveJob: Job? = null
-    private var onlyOnce = true // To repeat saving function only once
+    /** Counts the edits of the open tree, so a finished save knows whether a newer edit is still unsaved. Guarded by [revisionLock]. */
+    private var revision = 0L
+    private val revisionLock = Any()
+
+    /** Registers an edit of the open tree that is not on disk yet. */
+    fun markEdited() = synchronized(revisionLock) { revision++ }
+
+    private val treeLocks = ConcurrentHashMap<Int, Mutex>()
+    private fun treeLock(treeId: Int) = treeLocks.getOrPut(treeId) { Mutex() }
+
+    /** Changes when a tree is deleted: a save that started before the deletion must not write the file back (an ID can be reused). */
+    private val deletions = ConcurrentHashMap<Int, Int>()
+    private fun deletionOf(treeId: Int) = deletions[treeId] ?: 0
+
+    /** Test observer, called after a tree was committed and its effects ran, with the exact JSON that was committed. */
+    @VisibleForTesting
+    @Volatile
+    var commitListener: ((treeId: Int, json: String) -> Unit)? = null
+
+    private var autoSaving = false // Guarded by revisionLock
+    private var autoSaveAgain = false // Guarded by revisionLock
 
     /**
      * Saves the currently opened tree.
@@ -176,13 +203,7 @@ object TreeUtil {
     fun save(refresh: Boolean, vararg objects: Any?) = GlobalScope.launch {
         if (refresh) Global.edited = true
         ChangeUtil.updateChangeDate(*objects)
-        // Avoids multiple concurrent saving
-        if (saveJob?.isActive == true) {
-            if (onlyOnce) {
-                onlyOnce = false
-                saveJob?.join()
-            } else return@launch
-        }
+        markEdited()
         // On the first save adds an extension to submitters
         if (Global.settings.currentTree.grade == 9) {
             Global.gc.submitters.forEach { it.putExtension("passed", true) }
@@ -190,15 +211,61 @@ object TreeUtil {
             Global.settings.save()
         }
         if (Global.settings.autoSave) {
-            saveJob = launch(IO) { saveJson(Global.gc, Global.settings.openTree) }
+            // One save at a time; an edit made meanwhile makes the running save go round once more
+            synchronized(revisionLock) {
+                if (autoSaving) {
+                    autoSaveAgain = true
+                    return@launch
+                }
+                autoSaving = true
+            }
+            launch(IO) {
+                var released = false
+                try {
+                    while (true) {
+                        synchronized(revisionLock) { autoSaveAgain = false }
+                        Global.gc?.let { saveOpenTree(it, Global.settings.openTree) }
+                        // Looking for a request and releasing the worker is one step: a request can't land in between and be lost
+                        val again = synchronized(revisionLock) {
+                            if (autoSaveAgain) true else { autoSaving = false; released = true; false }
+                        }
+                        if (!again) break
+                    }
+                } finally {
+                    if (!released) synchronized(revisionLock) {
+                        autoSaving = false
+                        Global.shouldSave = true // The worker died (e.g. cancelled): the edits may be unsaved
+                    }
+                }
+            }
         } else {
             Global.shouldSave = true // The 'Save' button will be displayed
         }
-        onlyOnce = true
     }
 
-    /** Saves the GEDCOM tree as JSON. */
-    suspend fun saveJson(gedcom: Gedcom, treeId: Int, makeBackup: Boolean = Global.settings.backup) {
+    /**
+     * Saves [gedcom], the open tree [treeId]. Clears [Global.shouldSave] only if the saved revision is still the current one
+     * (and the tree is still the open one); after a failure the unsaved flag is on, so the user can save again.
+     * @return true if the file was committed
+     */
+    suspend fun saveOpenTree(gedcom: Gedcom, treeId: Int, makeBackup: Boolean = Global.settings.backup): Boolean {
+        val saved = synchronized(revisionLock) { revision }
+        val committed = saveJson(gedcom, treeId, makeBackup)
+        synchronized(revisionLock) {
+            if (Global.gc === gedcom && Global.settings.openTree == treeId) {
+                if (!committed) Global.shouldSave = true
+                else if (revision == saved) Global.shouldSave = false
+            }
+        }
+        return committed
+    }
+
+    /**
+     * Saves the GEDCOM tree as JSON, replacing the file only when the new one is complete.
+     * Reminders, delayed backup and Geni uploads follow only a committed save, in the order of the commits.
+     * @return true if the file was committed; false after a failure, reported to the user, with the old file unchanged
+     */
+    suspend fun saveJson(gedcom: Gedcom, treeId: Int, makeBackup: Boolean = Global.settings.backup): Boolean {
         gedcom.header?.apply {
             if (generator?.value == "FAMILY_GEM") { // Only if header is by Family Gem
                 dateTime = ChangeUtil.actualDateTime()
@@ -206,18 +273,41 @@ object TreeUtil {
                 if (generator.version != BuildConfig.VERSION_NAME) generator.version = BuildConfig.VERSION_NAME
             }
         }
-        try {
-            FileUtils.writeStringToFile(File(Global.context.filesDir, "$treeId.json"), JsonParser().toJson(gedcom), "UTF-8")
-        } catch (exception: Exception) {
-            Util.toast(exception.localizedMessage)
-        } catch (error: Error) {
-            val message = if (error is OutOfMemoryError) string(R.string.not_memory_tree)
-            else error.localizedMessage ?: string(R.string.something_wrong)
-            Util.toast(message)
+        val file = File(Global.context.filesDir, "$treeId.json")
+        val job = currentCoroutineContext()[Job]
+        val deletion = deletionOf(treeId)
+        var failure: String? = null
+        var deleted = false
+        // The lock covers the JSON of this revision, its commit and its effects: saves of a tree commit one after the other
+        val json = treeLock(treeId).withLock {
+            var text: String? = null
+            if (deletionOf(treeId) != deletion) { // Deleted since this save began (deleteTree holds this lock): nothing to write
+                deleted = true
+                return@withLock null
+            }
+            try {
+                text = JsonParser().toJson(gedcom)
+                TreeFile.write(file, text) { job?.ensureActive() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (exception: Exception) {
+                failure = exception.localizedMessage ?: string(R.string.something_wrong)
+                text = null
+            } catch (error: Error) {
+                failure = if (error is OutOfMemoryError) string(R.string.not_memory_tree)
+                else error.localizedMessage ?: string(R.string.something_wrong)
+                text = null
+            }
+            if (text != null) {
+                Notifier(Global.context, gedcom, treeId, Notifier.What.DEFAULT)
+                if (makeBackup) Global.backupViewModel.backupDelayed(treeId)
+                app.familygem.geni.GeniGlue.onTreeSaved(text, treeId) // GENI-HOOK the snapshot is the committed text, not the live GEDCOM
+                commitListener?.invoke(treeId, text)
+            }
+            text
         }
-        Notifier(Global.context, gedcom, treeId, Notifier.What.DEFAULT)
-        if (makeBackup) Global.backupViewModel.backupDelayed(treeId)
-        app.familygem.geni.GeniGlue.onTreeSaved(gedcom, treeId) // GENI-HOOK
+        if (json == null && !deleted) Util.toast(failure)
+        return json != null
     }
 
     // Temporary hack to call a suspend function from Java
@@ -236,7 +326,14 @@ object TreeUtil {
     fun deleteTree(treeId: Int) {
         app.familygem.geni.GeniGlue.onTreeDeleted(treeId) // GENI-HOOK
         val treeFile = File(Global.context.filesDir, "$treeId.json")
-        treeFile.delete()
+        // Under the commit lock: a save in flight finishes first, one waiting for the lock sees the deletion and writes nothing
+        runBlocking {
+            treeLock(treeId).withLock {
+                deletions.merge(treeId, 1, Int::plus)
+                treeFile.delete()
+                TreeFile.staging(treeFile).delete()
+            }
+        }
         val mediaDir = Global.context.getExternalFilesDir(treeId.toString())
         if (mediaDir != null) FileUtil.deleteFilesAndDirs(mediaDir)
         if (Global.settings.openTree == treeId) Global.gc = null

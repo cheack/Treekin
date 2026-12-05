@@ -125,8 +125,7 @@ class InfoActivity : BaseActivity(R.string.info) {
             headerButton.setOnClickListener {
                 gedcom!!.header = TreeUtil.createHeader(file.name)
                 GlobalScope.launch(IO) {
-                    TreeUtil.saveJson(gedcom!!, treeId)
-                    withContext(Main) { recreate() }
+                    if (TreeUtil.saveJson(gedcom!!, treeId)) withContext(Main) { recreate() }
                 }
             }
         } else {
@@ -212,8 +211,7 @@ class InfoActivity : BaseActivity(R.string.info) {
                 gedcomVersion.form = "LINEAGE-LINKED"
                 h.destination = null
                 GlobalScope.launch(IO) {
-                    TreeUtil.saveJson(gedcom!!, treeId)
-                    withContext(Main) { recreate() }
+                    if (TreeUtil.saveJson(gedcom!!, treeId)) withContext(Main) { recreate() }
                 }
             }
             NoteUtil.placeNotes(layout, h, Level.MEDIUM, gedcom!!) // TODO: improve note managing: level = HIGH etc.
