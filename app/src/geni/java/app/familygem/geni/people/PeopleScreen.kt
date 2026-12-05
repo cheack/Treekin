@@ -55,8 +55,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -309,10 +309,10 @@ internal fun Message(c: TreekinColors, title: String, hint: String?, loading: Bo
 private fun PersonRow(c: TreekinColors, entry: PersonEntry, order: PeopleOrder?, sync: PersonSync?, actions: PeopleActions, expert: Boolean,
                       shape: Shape, first: Boolean, last: Boolean) {
     val person = entry.person
-    val context = LocalContext.current
+    val resources = LocalResources.current
     var menu by remember { mutableStateOf(false) }
     val life = remember(entry) { PeopleEntries.lifeLine(person) }
-    val details = PeopleEntries.details(life, { context.getString(GR.string.geni_people_born_year, it) }, { context.getString(GR.string.geni_people_died_year, it) })
+    val details = PeopleEntries.details(life, { resources.getString(GR.string.geni_people_born_year, it) }, { resources.getString(GR.string.geni_people_died_year, it) })
     // What the chosen sort adds to a row
     val sortValue = when (order?.key) {
         SortKey.ID -> person.id

@@ -38,6 +38,19 @@ android {
     }
 }
 
+// Release ships English (default) and Russian only; debug keeps every upstream translation.
+// The release locales_config overlay (src/release/res/xml) lists the same two, so the system and Treekin pickers agree.
+// Lint reads defaultConfig.resourceConfigurations for MissingTranslation (it ignores localeFilters), so the release set lives there
+// and replaces upstream's list; debug re-adds the upstream locales for aapt2.
+def upstreamLocales = new ArrayList(android.defaultConfig.resourceConfigurations)
+android.defaultConfig.resourceConfigurations.clear()
+android.defaultConfig.resourceConfigurations.addAll(['en', 'ru'])
+androidComponents {
+    onVariants(selector().withBuildType('debug')) { variant ->
+        variant.androidResources.aaptAdditionalParameters.addAll(['-c', upstreamLocales.join(',')])
+    }
+}
+
 dependencies {
     implementation project(':geni')
     implementation platform('androidx.compose:compose-bom:2026.11.01')
