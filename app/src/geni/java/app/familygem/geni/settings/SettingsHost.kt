@@ -101,5 +101,24 @@ object SettingsHost {
         }
     }
 
+    /** Tree view settings: every change is saved as it is made, as the sliders upstream saved when the page paused. */
+    fun treeSettings(activity: AppCompatActivity) {
+        val state = TreeSettingsState().apply { read(Global.settings.diagram) }
+        host(activity) {
+            TreeSettingsScreen(state, object : TreeSettingsActions {
+                override fun back() = activity.back()
+                override fun changed() {
+                    state.write(Global.settings.diagram)
+                    Global.settings.save()
+                    Global.edited = true // The diagram redraws when the Tree comes back
+                }
+                override fun reset() {
+                    state.reset()
+                    changed()
+                }
+            })
+        }
+    }
+
     private const val WEBSITE = "www.familygem.app"
 }

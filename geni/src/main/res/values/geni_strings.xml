@@ -619,4 +619,17 @@
         <item quantity="one">%d child</item>
         <item quantity="other">%d children</item>
     </plurals>
+    <string name="geni_tree_settings_title">Tree view settings</string>
+    <string name="geni_tree_settings_hint">Set how many generations display in the tree. The last step on a slider shows everyone.</string>
+    <string name="geni_tree_settings_links">Siblings and cousins need at least one ancestor, and uncles need cousins. Linked sliders move together.</string>
+    <string name="geni_tree_settings_ancestors_note">Parents, grandparents and further back</string>
+    <string name="geni_tree_settings_uncles_note">Brothers and sisters of the ancestors</string>
+    <string name="geni_tree_settings_descendants_note">Children, grandchildren and further down</string>
+    <string name="geni_tree_settings_selected_note">Of the selected person</string>
+    <string name="geni_tree_settings_partners_note">Show spouses next to each person</string>
+    <string name="geni_tree_settings_numbers_note">Small generation numbers on the cards</string>
+    <string name="geni_tree_settings_duplicates_note">Dashed line between repeated people</string>
+    <string name="geni_tree_settings_all">All</string>
+    <string name="geni_tree_settings_reset">Reset</string>
+    <string name="geni_tree_settings_show">Show tree</string>
 </resources>

@@ -657,4 +657,17 @@
         <item quantity="many">%d детей</item>
         <item quantity="other">%d ребёнка</item>
     </plurals>
+    <string name="geni_tree_settings_title">Настройки дерева</string>
+    <string name="geni_tree_settings_hint">Выберите, сколько поколений показывать в дереве. Последнее деление показывает всех.</string>
+    <string name="geni_tree_settings_links">Братьям, сёстрам и двоюродным нужен хотя бы один предок, а дядям — двоюродные. Связанные ползунки двигаются вместе.</string>
+    <string name="geni_tree_settings_ancestors_note">Родители, бабушки и дедушки и дальше</string>
+    <string name="geni_tree_settings_uncles_note">Братья и сёстры предков</string>
+    <string name="geni_tree_settings_descendants_note">Дети, внуки и дальше вниз</string>
+    <string name="geni_tree_settings_selected_note">Выбранного человека</string>
+    <string name="geni_tree_settings_partners_note">Показывать супругов рядом с каждым человеком</string>
+    <string name="geni_tree_settings_numbers_note">Маленькие номера поколений на карточках</string>
+    <string name="geni_tree_settings_duplicates_note">Пунктир между повторяющимися людьми</string>
+    <string name="geni_tree_settings_all">Все</string>
+    <string name="geni_tree_settings_reset">Сбросить</string>
+    <string name="geni_tree_settings_show">Показать дерево</string>
 </resources>
