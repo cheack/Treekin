@@ -36,18 +36,23 @@ object OAuth {
      * Reads the redirect URI that Geni sends back to the app.
      * Parameters may be in the fragment or in the query string.
      * @param expectedState State of the login started by this app, null if no login is pending.
-     * A redirect without a pending login or with another state is rejected (token injection).
-     * A redirect without state is accepted while a login is pending, because it is not yet verified that Geni echoes state.
+     * @param redirectUri The registered callback URI: a redirect to another destination is rejected.
+     * A redirect is accepted only with a pending login, the right destination and exactly one matching state,
+     * for a denial as well as for a token. Repeated parameters are ambiguous and rejected.
      */
-    fun parseRedirect(uri: String, nowMillis: Long, expectedState: String?): AuthResult {
-        if (expectedState == null) return AuthResult.Invalid
+    fun parseRedirect(uri: String, nowMillis: Long, expectedState: String?, redirectUri: String): AuthResult {
+        if (expectedState.isNullOrBlank()) return AuthResult.Invalid
+        if (destination(uri) != destination(redirectUri)) return AuthResult.Invalid
         val params = try {
-            parameters(uri.substringAfter('?', "").substringBefore('#')) + parameters(uri.substringAfter('#', ""))
-        } catch (e: IllegalArgumentException) { // Malformed percent encoding
+            val query = parameters(uri.substringAfter('?', "").substringBefore('#'))
+            val fragment = parameters(uri.substringAfter('#', ""))
+            if (query.keys.any { it in fragment }) return AuthResult.Invalid
+            query + fragment
+        } catch (e: IllegalArgumentException) { // Malformed percent encoding or repeated parameter
             return AuthResult.Invalid
         }
         val state = params["state"]
-        if (state != null && state != expectedState) return AuthResult.Invalid
+        if (state.isNullOrBlank() || state != expectedState) return AuthResult.Invalid
         val token = params["access_token"]
         if (!token.isNullOrBlank()) {
             val expiresIn = params["expires_in"]?.toLongOrNull() ?: DEFAULT_EXPIRES_IN_SECONDS
@@ -58,9 +63,23 @@ object OAuth {
         return AuthResult.Invalid
     }
 
-    private fun parameters(text: String): Map<String, String> = text.split('&')
-        .filter { it.contains('=') }
-        .associate { decode(it.substringBefore('=')) to decode(it.substringAfter('=')) }
+    /** The URI without query and fragment, scheme and host in lower case. */
+    private fun destination(uri: String): String {
+        val base = uri.substringBefore('#').substringBefore('?')
+        val scheme = base.substringBefore("://", "")
+        val rest = base.substringAfter("://", base)
+        val host = rest.substringBefore('/')
+        return scheme.lowercase() + "://" + host.lowercase() + rest.removePrefix(host)
+    }
+
+    private fun parameters(text: String): Map<String, String> {
+        val result = HashMap<String, String>()
+        for (pair in text.split('&').filter { it.contains('=') }) {
+            val key = decode(pair.substringBefore('='))
+            require(result.put(key, decode(pair.substringAfter('='))) == null) { "Repeated parameter" }
+        }
+        return result
+    }
 
     private fun decode(text: String): String = URLDecoder.decode(text, "UTF-8")
 }

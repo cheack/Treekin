@@ -199,20 +199,23 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
             showSavedState()
             return
         }
+        // A rejected redirect leaves the pending state, the saved session and the shown screen alone
+        val result = OAuth.parseRedirect(redirect, System.currentTimeMillis(), tokens.pendingState, Geni.config.redirectUri)
+        if (result == AuthResult.Invalid) {
+            if (tokens.get() == null && !model.holdsState()) showLoggedOut(getString(R.string.geni_login_failed))
+            else showSavedState()
+            return
+        }
         // The pending state is used only once, so a redirect replayed later (e.g. after process death) is rejected
-        val expectedState = tokens.pendingState
         tokens.pendingState = null
-        when (val result = OAuth.parseRedirect(redirect, System.currentTimeMillis(), expectedState)) {
+        when (result) {
             // The model finds the account with this login first and stores it only if the account may use the tree
             is AuthResult.Success -> model.completeLogin(result)
             is AuthResult.Denied -> {
                 model.reset()
                 showLoggedOut(result.message)
             }
-            AuthResult.Invalid -> {
-                model.reset()
-                showLoggedOut(getString(R.string.geni_login_failed))
-            }
+            AuthResult.Invalid -> Unit
         }
     }
 
