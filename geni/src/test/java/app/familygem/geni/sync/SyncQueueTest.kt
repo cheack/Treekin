@@ -333,6 +333,33 @@ class SyncQueueTest {
     }
 
     @Test
+    fun retryReasonIsKeptForTheBacklog() = runTest {
+        linkBoth()
+        queue.onSaved(1, tree(driver))
+        uploader.answer = { Outcome.Retry("HTTP 500: Something broke") }
+        assertEquals(RunResult.RETRY_LATER, queue.runPending(1))
+        val retry = queue.takeRetry(1)!!
+        assertEquals("HTTP 500: Something broke", retry.reason)
+        assertEquals(store.jobs(1).single().id, retry.jobId)
+        assertNull(queue.takeRetry(1))
+    }
+
+    @Test
+    fun rejectedLocaleKeepsTheEditAndTheQueueGoesOnToTheDocument() = runTest {
+        linkBoth()
+        queue.onSaved(1, tree(driver))
+        queue.enqueueAddDocument(1, "profile-2", "I2", "scan.pdf", "application/pdf", null, null, "Document: scan.pdf")
+        uploader.answer = { job ->
+            if (job.kind == JobKind.UPDATE_PROFILE) Outcome.Failed("Unsupported locale: chr") else Outcome.Done
+        }
+        assertEquals(RunResult.EMPTY, queue.runPending(1))
+        assertEquals(listOf(JobKind.UPDATE_PROFILE, JobKind.ADD_DOCUMENT), uploader.ran.map { it.kind })
+        val failed = store.jobs(1).single()
+        assertEquals(JobState.FAILED, failed.state)
+        assertEquals("Unsupported locale: chr", failed.error)
+    }
+
+    @Test
     fun authErrorStopsTheQueue() = runTest {
         linkBoth()
         queue.onSaved(1, tree(driver, anna.copy(occupation = "Doctor")))

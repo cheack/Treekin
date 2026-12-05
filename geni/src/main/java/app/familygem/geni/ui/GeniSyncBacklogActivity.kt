@@ -420,7 +420,7 @@ class GeniSyncBacklogActivity : AppCompatActivity(), WallpaperPainted {
                 )
             }
             name.text = target ?: operation
-            reason.text = reasonText(item.status)
+            reason.text = listOfNotNull(reasonText(item.status), item.error).joinToString("\n").ifEmpty { null }
             val line = listOfNotNull(operation.takeIf { target != null }, treeTitle).joinToString(" · ")
             detail.text = line
             detail.visibility = if (line.isEmpty()) View.GONE else View.VISIBLE
@@ -566,7 +566,7 @@ class GeniSyncBacklogActivity : AppCompatActivity(), WallpaperPainted {
         BacklogStatus.CropHold -> getString(R.string.geni_backlog_crop_hold)
         BacklogStatus.Verifying -> getString(R.string.geni_backlog_verifying)
         BacklogStatus.NeedsLogin -> getString(R.string.geni_backlog_needs_login)
-        is BacklogStatus.RetryAt -> getString(R.string.geni_backlog_retry_at)
+        is BacklogStatus.RetryAt -> status.reason?.let { getString(R.string.geni_backlog_retry_at_reason, it) } ?: getString(R.string.geni_backlog_retry_at)
         BacklogStatus.Interrupted -> getString(R.string.geni_backlog_interrupted)
         BacklogStatus.Failed -> getString(R.string.geni_backlog_failed)
         BacklogStatus.FailedInterrupted -> getString(R.string.geni_backlog_failed_interrupted)

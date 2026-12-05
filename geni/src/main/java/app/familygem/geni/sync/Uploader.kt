@@ -109,7 +109,7 @@ open class Uploader(
         Outcome.NeedsLogin
     } catch (e: GeniApiException) {
         if (e.code in 400..499 && e.code != 408 && e.code != 429) Outcome.Failed(geniMessage(e.message))
-        else Outcome.Retry("HTTP ${e.code}")
+        else Outcome.Retry(retryReason(e))
     } catch (e: IOException) {
         Outcome.Retry(e.message ?: e.javaClass.simpleName)
     } catch (e: Exception) {
@@ -131,7 +131,13 @@ open class Uploader(
         val current = store.jobs(job.treeId).firstOrNull { it.id == job.id }
         if (current == null || current.version != job.version) return Outcome.Superseded
         val before = store.link(job.treeId, geniId)?.snapshot
-        client.post("$geniId/update", params)
+        try {
+            client.post("$geniId/update", params)
+        } catch (e: GeniApiException) {
+            // A locale Geni refuses never works on a retry; only the POST can say so, and only for a locale this job sent
+            if (refusesSentLocale(e, params)) return Outcome.Failed(geniMessage(e.message))
+            throw e
+        }
         // Geni took the change. Without its new version, the old snapshot would make this change look like someone else's:
         // the snapshot becomes the old one with the sent fields written over it
         return try {
@@ -903,6 +909,22 @@ open class Uploader(
     }
 
     /** The message of a Geni error body like {"error":{"message":"Access Denied"}}, else the body itself (shortened). */
+    /** Geni answers 500 "Unsupported locale: <code>" for a name locale it does not take, and the job sent `names[<code>]`. */
+    private fun refusesSentLocale(e: GeniApiException, params: List<Pair<String, String>>): Boolean {
+        if (e.code != 500) return false
+        // Geni's words: "Unsupported locale: `chr`. A list of valid locale can be found at: ..." (sandbox, 2026-12-05)
+        val code = Regex("^Unsupported locale:\\s*`?([A-Za-z0-9_-]+)`?(?:[.\\s]|$)", RegexOption.IGNORE_CASE).find(geniMessage(e.message).trim())?.groupValues?.get(1) ?: return false
+        return params.any { (key, _) -> key.startsWith("names[$code][") }
+    }
+
+    /** "HTTP 500", with Geni's own message when it sent one. */
+    private fun retryReason(e: GeniApiException): String {
+        val message = runCatching {
+            JsonParser.parseString(e.message).asJsonObject.getAsJsonObject("error").get("message").asString
+        }.getOrNull()?.ifBlank { null }
+        return if (message == null) "HTTP ${e.code}" else "HTTP ${e.code}: ${message.take(200)}"
+    }
+
     private fun geniMessage(body: String?): String {
         val message = runCatching {
             JsonParser.parseString(body).asJsonObject.getAsJsonObject("error").get("message").asString

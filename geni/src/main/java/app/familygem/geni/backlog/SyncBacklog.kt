@@ -73,7 +73,7 @@ sealed interface BacklogStatus {
     data object CropHold : BacklogStatus
     data object Verifying : BacklogStatus
     data object NeedsLogin : BacklogStatus
-    data class RetryAt(val atMillis: Long) : BacklogStatus
+    data class RetryAt(val atMillis: Long, val reason: String? = null) : BacklogStatus
     /** Stored as sending with no upload running: the queue's recovery is about to decide. */
     data object Interrupted : BacklogStatus
     data object Failed : BacklogStatus
@@ -98,7 +98,9 @@ data class BacklogItem(
     val targetGeniId: String?,
     val status: BacklogStatus,
     val done: Int? = null,
-    val total: Int? = null
+    val total: Int? = null,
+    /** What Geni said when it refused a failed change (the stored job error); null for other rows. */
+    val error: String? = null
 )
 
 /** Builds the sync backlog from what is stored and what runs in memory now. */
@@ -138,7 +140,8 @@ object SyncBacklog {
                 BacklogStatus.Failed, BacklogStatus.FailedInterrupted, BacklogStatus.Conflict -> BacklogSection.NEEDS_ATTENTION
                 else -> BacklogSection.WAITING
             }
-            items += BacklogItem("job:${job.id}", section, job.treeId, BacklogOperation.of(job.kind), job.label, null, status)
+            items += BacklogItem("job:${job.id}", section, job.treeId, BacklogOperation.of(job.kind), job.label, null, status,
+                error = job.error.takeIf { status == BacklogStatus.Failed })
         }
         // Stable: uploads keep queue order within a section, and downloads come before them
         return items.sortedBy { it.section.ordinal }
@@ -160,7 +163,7 @@ object SyncBacklog {
                 JobWait.VERIFYING -> BacklogStatus.Verifying
                 null -> when (val wait = waits[job.treeId]) {
                     TreeWait.NeedsLogin -> BacklogStatus.NeedsLogin
-                    is TreeWait.Retry -> BacklogStatus.RetryAt(wait.atMillis)
+                    is TreeWait.Retry -> BacklogStatus.RetryAt(wait.atMillis, wait.reason.takeIf { wait.jobId == job.id })
                     null -> BacklogStatus.Queued
                 }
             }

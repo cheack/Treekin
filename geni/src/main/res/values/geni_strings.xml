@@ -231,6 +231,7 @@
     <string name="geni_backlog_crop_hold">Waits until you finish cropping the photo</string>
     <string name="geni_backlog_verifying">Waits: the photo\'s person could not be checked; tried again on the next run</string>
     <string name="geni_backlog_needs_login">Waits for you to sign in to Geni</string>
+    <string name="geni_backlog_retry_at_reason">Geni answered: %1$s; it is tried again, also when the network is back</string>
     <string name="geni_backlog_retry_at">Geni could not be reached; it is also tried again when the network is back</string>
     <string name="geni_backlog_interrupted">Interrupted; being checked</string>
     <string name="geni_backlog_failed">Not uploaded</string>

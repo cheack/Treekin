@@ -9,6 +9,7 @@ import android.util.Log
 import app.familygem.geni.sync.JobState
 import app.familygem.geni.sync.LocalTree
 import app.familygem.geni.sync.RunResult
+import app.familygem.geni.sync.SyncQueue
 import app.familygem.geni.sync.TreeWait
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -68,11 +69,14 @@ object GeniSync {
         }
         scope.launch {
             var result = RunResult.RETRY_LATER
+            var retry: SyncQueue.RetryInfo? = null
             Geni.uploadWaits.set(treeId, null) // Running again: no longer waiting for the back-off or a login
             try {
                 do {
                     synchronized(running) { again -= treeId }
+                    retry = null
                     result = Geni.queue(app).runPending(treeId)
+                    retry = if (result == RunResult.RETRY_LATER) Geni.queue(app).takeRetry(treeId) else null
                 } while (result == RunResult.EMPTY && synchronized(running) { treeId in again })
             } catch (e: CancellationException) {
                 throw e
@@ -108,7 +112,7 @@ object GeniSync {
                     // (the newer run schedules whatever it still needs)
                     synchronized(running) {
                         if (generations[treeId] != generation) return@launch
-                        Geni.uploadWaits.set(treeId, TreeWait.Retry(System.currentTimeMillis() + wait))
+                        Geni.uploadWaits.set(treeId, TreeWait.Retry(System.currentTimeMillis() + wait, retry?.reason, retry?.jobId))
                         val retry = scope.launch(start = CoroutineStart.LAZY) {
                             delay(wait)
                             // Only the registered retry runs: one replaced or cancelled meanwhile stops here

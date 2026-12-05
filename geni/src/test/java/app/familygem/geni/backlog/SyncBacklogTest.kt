@@ -65,6 +65,14 @@ class SyncBacklogTest {
     }
 
     @Test
+    fun aFailedRowCarriesGeniMessageAndOnlyTheTriggeringJobShowsTheRetryReason() {
+        val failed = build(listOf(job(1, JobKind.UPDATE_PROFILE, JobState.FAILED, error = "Unsupported locale: chr"))).single()
+        assertEquals("Unsupported locale: chr", failed.error)
+        val rows = build(listOf(job(1), job(2)), waits = mapOf(1 to TreeWait.Retry(60_000, "HTTP 500: boom", 1L)))
+        assertEquals(listOf(BacklogStatus.RetryAt(60_000, "HTTP 500: boom"), BacklogStatus.RetryAt(60_000)), rows.map { it.status })
+    }
+
+    @Test
     fun waitingReasonsComeFromTheQueueThenTheRunner() {
         val jobs = listOf(job(1, JobKind.ADD_PHOTO), job(2, JobKind.ADD_PHOTO), job(3, JobKind.ADD_PHOTO), job(4), job(5, tree = 2))
         val reasons = mapOf(1L to JobWait.CROP_HOLD, 2L to JobWait.PHOTOS_OFF, 3L to JobWait.VERIFYING)

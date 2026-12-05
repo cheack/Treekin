@@ -247,6 +247,7 @@
     <string name="geni_backlog_crop_hold">Ждёт, пока вы закончите обрезку фото</string>
     <string name="geni_backlog_verifying">Ждёт: не удалось проверить человека на фото; повтор при следующем запуске</string>
     <string name="geni_backlog_needs_login">Ждёт входа в Geni</string>
+    <string name="geni_backlog_retry_at_reason">Ответ Geni: %1$s; попытка повторится, в том числе когда появится сеть</string>
     <string name="geni_backlog_retry_at">Geni недоступен; попытка также повторится, когда появится сеть</string>
     <string name="geni_backlog_interrupted">Прервано; проверяется</string>
     <string name="geni_backlog_failed">Не отправлено</string>

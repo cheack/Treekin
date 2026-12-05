@@ -75,6 +75,14 @@ class SyncQueue(
 
     private val statusFlow = MutableStateFlow(QueueStatus())
 
+    /** The job that made a run ask for a retry, and what Geni or the network said. */
+    data class RetryInfo(val jobId: Long, val reason: String)
+
+    private val retries = mutableMapOf<Int, RetryInfo>()
+
+    /** Takes what the run of [treeId] that just returned [RunResult.RETRY_LATER] recorded; null if it recorded nothing. */
+    fun takeRetry(treeId: Int): RetryInfo? = synchronized(retries) { retries.remove(treeId) }
+
     /** Live, in-memory state of the runs, for the sync backlog; never read by the queue itself. */
     val status: StateFlow<QueueStatus> = statusFlow.asStateFlow()
 
@@ -351,6 +359,7 @@ class SyncQueue(
 
     /** Runs the pending jobs of a tree in order until none is left or one has to wait. */
     suspend fun runPending(treeId: Int): RunResult {
+        synchronized(retries) { retries.remove(treeId) } // Nothing of an earlier run is shown for this one
         lock(treeId).withLock {
             // A linked relative can finish locally. Other interrupted adds still need the user's decision.
             for (job in store.jobs(treeId).filter { it.state == JobState.SENDING }) {
@@ -396,7 +405,10 @@ class SyncQueue(
                 setActive(treeId, null)
             }
             when (outcome) {
-                is Outcome.Retry -> return RunResult.RETRY_LATER
+                is Outcome.Retry -> {
+                    synchronized(retries) { retries[treeId] = RetryInfo(job.id, outcome.reason) }
+                    return RunResult.RETRY_LATER
+                }
                 Outcome.NeedsLogin -> return RunResult.NEEDS_LOGIN
                 else -> Unit
             }

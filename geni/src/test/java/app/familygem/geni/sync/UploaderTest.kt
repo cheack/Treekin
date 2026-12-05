@@ -129,6 +129,49 @@ class UploaderTest {
         assertTrue(saved.fullyLoaded)
     }
 
+    private val localeJob = updateProfile.copy(params = listOf("names[chr][first_name]" to "Maria"))
+
+    @Test
+    fun unsupportedLocaleOn500FailsTheUpdateForGood() = runTest {
+        tree()
+        store.saveLinks(listOf(link("profile-36430", "I1")))
+        server.enqueue(ok("""{"id":"profile-36430"}""")) // Check: Geni unchanged since the snapshot
+        server.enqueue(error(500, """{"error":{"type":"ApiException","message":"Unsupported locale: `chr`. A list of valid locale can be found at: sandbox.geni.com/platform/developer/help/locales"}}"""))
+        assertTrue((uploader().run(stored(localeJob)) as Outcome.Failed).message.startsWith("Unsupported locale: `chr`"))
+    }
+
+    @Test
+    fun unsupportedLocaleForAnotherLocaleOrOnTheCheckStillRetries() = runTest {
+        tree()
+        store.saveLinks(listOf(link("profile-36430", "I1")))
+        val job = stored(localeJob)
+        server.enqueue(ok("""{"id":"profile-36430"}"""))
+        server.enqueue(error(500, """{"error":{"message":"Unsupported locale: xx"}}""")) // Not the locale this job sent
+        assertTrue(uploader().run(job) is Outcome.Retry)
+        server.enqueue(error(500, """{"error":{"message":"Unsupported locale: chr"}}""")) // On the preflight read
+        assertTrue(uploader().run(job) is Outcome.Retry)
+    }
+
+    @Test
+    fun otherServerErrorsKeepRetryingAndNameGeniMessage() = runTest {
+        tree()
+        store.saveLinks(listOf(link("profile-36430", "I1")))
+        server.enqueue(ok("""{"id":"profile-36430"}"""))
+        server.enqueue(error(500, """{"error":{"message":"Something broke"}}"""))
+        val job = stored(updateProfile)
+        assertEquals(Outcome.Retry("HTTP 500: Something broke"), uploader().run(job))
+        server.enqueue(ok("""{"id":"profile-36430"}"""))
+        server.enqueue(error(500, "{}"))
+        assertEquals(Outcome.Retry("HTTP 500"), uploader().run(job))
+    }
+
+    @Test
+    fun unsupportedLocaleOnNonUpdateJobStillRetries() = runTest {
+        server.enqueue(error(500, """{"error":{"message":"Unsupported locale: chr"}}"""))
+        val outcome = uploader().run(deletePhotoJob())
+        assertTrue(outcome is Outcome.Retry)
+    }
+
     @Test
     fun updateUnionPostsToUnion() = runTest {
         tree()

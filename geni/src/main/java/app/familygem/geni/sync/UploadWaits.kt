@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.update
 
 /** Why the uploads of a whole tree stopped until something happens. */
 sealed interface TreeWait {
-    /** A temporary problem: the next run starts at [atMillis] or when the network comes back. */
-    data class Retry(val atMillis: Long) : TreeWait
+    /** A temporary problem: the next run starts at [atMillis] or when the network comes back. [reason] is what Geni or the network said about the job [jobId]; other jobs only share the time. */
+    data class Retry(val atMillis: Long, val reason: String? = null, val jobId: Long? = null) : TreeWait
 
     /** The login is missing or expired: the uploads go on after the next login. */
     data object NeedsLogin : TreeWait
