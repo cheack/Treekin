@@ -123,8 +123,9 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/editor_birthDateEditor">
 
-        <app.familygem.PlaceFinderTextView
+        <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/editor_birthPlace"
+            android:inputType="textCapWords"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
     </com.google.android.material.textfield.TextInputLayout>
@@ -194,8 +195,9 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/editor_deathDateEditor">
 
-            <app.familygem.PlaceFinderTextView
+            <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/editor_deathPlace"
+                android:inputType="textCapWords"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
         </com.google.android.material.textfield.TextInputLayout>

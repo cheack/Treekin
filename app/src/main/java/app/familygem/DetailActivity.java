@@ -816,16 +816,8 @@ public abstract class DetailActivity extends BaseActivity {
         // Place
         if (pieceObject.equals("Place")) {
             showInput = true;
-            // If it hasn't already done so, it replaces EditText with PlaceFinderTextView
-            if (!(editText instanceof PlaceFinderTextView)) {
-                ViewGroup parent = (ViewGroup)pieceView;
-                int index = parent.indexOfChild(editText);
-                parent.removeView(editText);
-                editText = new PlaceFinderTextView(this, null);
-                editText.setId(R.id.event_edit);
-                parent.addView(editText, index, params);
-            } else
-                editText.setVisibility(View.VISIBLE);
+            editText.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+            editText.setVisibility(View.VISIBLE);
         } // Name type
         else if (object instanceof Name && pieceObject.equals("Type")) {
             if (!(editText instanceof TypeView)) {

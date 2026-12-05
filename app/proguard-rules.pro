@@ -10,7 +10,6 @@
 -dontwarn org.joda.convert.ToString
 -dontwarn org.slf4j.impl.StaticLoggerBinder
 
--keep class org.apache.xerces.** { *; } # Required by GeoNames to display suggestions of PlaceFinderTextView
 # Warnings derived by using xerces:xercesImpl
 -dontwarn org.apache.xml.resolver.Catalog
 -dontwarn org.apache.xml.resolver.CatalogManager

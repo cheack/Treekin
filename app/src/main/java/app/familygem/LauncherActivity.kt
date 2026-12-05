@@ -1,17 +1,8 @@
 package app.familygem
 
-import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
-import app.familygem.constant.Extra
-import app.familygem.util.Util
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import okhttp3.Request
-import org.json.JSONObject
 
 /** Entry point of the app. */
 class LauncherActivity : AppCompatActivity() {
@@ -28,24 +19,6 @@ class LauncherActivity : AppCompatActivity() {
 
         // GENI-HOOK no GEDCOM file or shared-tree link: Treekin has the one tree of the Geni account (the Geni OAuth redirect has its own screen)
         app.familygem.geni.home.StartupTree.launch(this) // GENI-HOOK every launch opens the saved tree straight on Home, whatever the old 'loadTree' setting says
-
-        // Retrieves GeoNames username to store it in shared preferences
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val apiToken = Util.getToken()
-                val request = Request.Builder().url(Global.apiUrl + "credentials").header("Authorization", "Bearer $apiToken").build()
-                Global.okHttpClient.newCall(request).execute().use { response ->
-                    if (response.isSuccessful) {
-                        val json = JSONObject(response.body.string())
-                        val username = json.getString("geoNamesUsername")
-                        val editor = Util.getSharedPreferences(this@LauncherActivity)?.edit()
-                        editor?.putString(PlaceFinderTextView.GEONAMES_USER, username)?.apply()
-                    }
-                }
-            } catch (exception: Exception) {
-                Log.e("LauncherActivity", exception.message ?: "Unknown error")
-            }
-        }
 
         externalMediaDirs // Just to create the folder /storage/emulated/0/Android/media/app.familygem if it doesn't exist
     }
