@@ -180,7 +180,9 @@ class LocaleNamesTest {
     @Test
     fun theCatalogSpellsCodesAsGeniWantsThem() {
         assertTrue(GeniLocales.isSupported("zh-CN"))
-        assertTrue(GeniLocales.isSupported("pt-BZ"))
+        assertFalse(GeniLocales.isSupported("pt-BZ")) // In Geni's catalog, refused by the sandbox (2026-12-05)
+        assertFalse(GeniLocales.isSupported("chr"))
+        assertFalse("chr" in GeniLocales.CHOICES)
         assertFalse(GeniLocales.isSupported("pt-BR"))
         assertFalse(GeniLocales.isSupported("DE"))
         assertFalse(GeniLocales.isSupported("de-AT"))
