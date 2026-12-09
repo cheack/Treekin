@@ -9,7 +9,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import app.familygem.AboutActivity
-import app.familygem.BackupActivity
 import app.familygem.BuildConfig
 import app.familygem.Global
 import app.familygem.R
@@ -39,6 +38,7 @@ object SettingsHost {
 
     fun settings(activity: AppCompatActivity) {
         val state = SettingsState()
+        val backup = LocalBackup(activity) // Registers the folder picker: the activity is being created
         fun read() {
             val settings = Global.settings
             state.autoSave = settings.autoSave
@@ -74,7 +74,7 @@ object SettingsHost {
             }
 
             override fun allowAlarms() = AccountActions.allowReminders(activity)
-            override fun backup() = activity.startActivity(Intent(activity, BackupActivity::class.java))
+            override fun backup() = backup.start()
             override fun setAppearance(mode: AppearanceMode) = GeniAppearance.choose(activity, mode)
 
             override fun setWallpaperColors(on: Boolean) {

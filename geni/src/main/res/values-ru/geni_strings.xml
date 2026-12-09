@@ -710,4 +710,12 @@
         <item quantity="many">Общий файл · используется %d раз</item>
         <item quantity="other">Общий файл · используется %d раза</item>
     </plurals>
+
+    <!-- Локальная копия (Настройки) -->
+    <string name="geni_backup_saving">Сохраняю копию…</string>
+    <string name="geni_backup_saved">Копия сохранена</string>
+    <string name="geni_backup_failed">Копия не сохранена: %1$s</string>
+    <string name="geni_backup_no_tree">нет дерева для копии</string>
+    <string name="geni_backup_no_folder">в эту папку нельзя записать</string>
+    <string name="geni_backup_no_picker">Нет приложения для выбора папки</string>
 </resources>

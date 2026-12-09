@@ -670,4 +670,12 @@
         <item quantity="one">Shared · used once</item>
         <item quantity="other">Shared · used %d times</item>
     </plurals>
+
+    <!-- Local backup (Settings) -->
+    <string name="geni_backup_saving">Saving a backup…</string>
+    <string name="geni_backup_saved">Backup saved</string>
+    <string name="geni_backup_failed">Backup not saved: %1$s</string>
+    <string name="geni_backup_no_tree">there is no tree to back up</string>
+    <string name="geni_backup_no_folder">the folder cannot be written to</string>
+    <string name="geni_backup_no_picker">No app to choose a folder</string>
 </resources>
