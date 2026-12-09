@@ -14,17 +14,17 @@ Data and behaviour:
 - Hero: title (`_GENI_NAME_TITLE`), name, the second name when there is one, birth and death years ("about" for an inexact date, "before"/"after" for open ends).
   The portrait is the main media (initials while there is none or its file is missing).
 - Chips: Synced / Waiting / Failed / Conflict from the stored upload jobs (only for a person linked to Geni), Private/Public only when Geni told, "Managed by you" for the account's own profile or a snapshot that lists the account among its managers.
-- Life: birth, baptism (or christening), death with cause, burial, residence, every occupation; qualifiers and ranges keep their words, places use the structured Geni place. "See all" (not in the artboard) opens the Events page, where notes, sources and other events stay.
+- Life: birth, baptism (or christening), death with cause, burial, residence, every occupation; qualifiers and ranges keep their words, places use the structured Geni place. No "See all": "All details" in More actions opens the Events page, where notes, sources and other events stay. Without facts the card says so and points to Edit and All details.
 - About comes from the Geni about text; Family previews partners, then children, parents and siblings, three at most; Photos and documents shows three tiles and a real "+N" counter; On Geni shows only what the stored snapshot holds.
 - More actions is built from the activity's own menu (diagram, families, make root, delete with its local or Geni choice) and `GeniGlue.profileActions` (photos, documents, videos, merge, keep offline), plus Open on Geni; Follow and Projects are not offered.
-- A launch with `Extra.PAGE` (a tap on a relative in the Relatives page) shows the old pages without the card. "See all" uncovers the page; Back brings the card again.
+- A launch with `Extra.PAGE` (a tap on a relative in the Relatives page) shows the old pages without the card. "All details" and "See all" of Photos and documents uncover the page; Back brings the card again.
 
 Intentional differences:
 - Font: Roboto Flex, bundled as a variable font (opsz stays at its default 14, the browser would set it to the text size). Before Android 8 the system font is used.
 - Status bar and navigation bar are real; the hero extends under the status bar.
 - Real data: the fixture's birth is a range, so the hero says "about 1938 – before 1990" where the artboard says "about 1938 – 1990"; Managers shows a count, not names (the snapshot holds profile references).
 - Role under a relative: "Daughter – Adopted" (the app's localized role and lineage) instead of "Adopted daughter".
-- A Life "See all" link was added; Private has the lock in both themes (the dark artboard has none).
+- "All details" was added to More actions; Private has the lock in both themes (the dark artboard has none).
 - Photo tiles show the media (a missing file leaves the tile color); documents show the app's generated icon, not the design's glyph.
 - Not verified on a device: RTL (the emulator's force-RTL has no effect here), landscape insets.
 

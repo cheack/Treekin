@@ -114,7 +114,6 @@ internal interface ProfileActions {
     fun edit()
     fun newRelative()
     fun linkRelative()
-    fun showLife()
     fun showFamily()
     fun showMedia()
     fun openRelative(person: Person)
@@ -147,7 +146,7 @@ internal fun ProfileOverviewScreen(overview: ProfileOverview, insets: IntArray, 
         Column(Modifier.fillMaxWidth().padding(start = Gutter + dp(insets[0]), end = Gutter + dp(insets[2]), top = Section, bottom = 24.dp + dp(insets[3]))) {
             Actions(c, actions)
             Chips(overview, c, Modifier.padding(top = Section))
-            Life(overview, c, actions) // Always: its "See all" is the way to the Events page, also to add the first event, note or source
+            Life(overview, c) // Always: without facts it says so
             overview.about?.let { About(it, c) }
             Family(overview, c, actions)
             Media(overview, c, actions)
@@ -263,10 +262,12 @@ private fun RowsCard(rows: List<OverviewRow>, background: Color, strong: Boolean
 }
 
 @Composable
-private fun Life(o: ProfileOverview, c: ProfileColors, actions: ProfileActions) {
+private fun Life(o: ProfileOverview, c: ProfileColors) {
     Column {
-        SectionHeader(stringResource(GR.string.geni_profile_life), actionLabel = stringResource(GR.string.geni_profile_see_all), onAction = actions::showLife)
+        SectionHeader(stringResource(GR.string.geni_profile_life))
         if (o.life.isNotEmpty()) RowsCard(o.life, c.card, true)
+        else Text(stringResource(GR.string.geni_profile_life_empty), color = c.variant, style = TreekinTheme.typography.body,
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.card).padding(16.dp))
     }
 }
 

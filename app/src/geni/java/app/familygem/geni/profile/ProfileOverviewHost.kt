@@ -52,8 +52,9 @@ import app.familygem.R as AppR
 import app.familygem.geni.R as GR
 
 /**
- * Puts the Treekin Profile card over [ProfileActivity]. The activity and its three pages stay underneath: "See all" and the
- * Life heading uncover the matching page, and Back brings the card again. A launch that names a page ([Extra.PAGE]) gets no card.
+ * Puts the Treekin Profile card over [ProfileActivity]. The activity and its three pages stay underneath: "See all" of Family
+ * slides the Relatives screen over the card, "See all" of Photos and documents and "All details" of More actions uncover the
+ * matching page, and Back brings the card again. A launch that names a page ([Extra.PAGE]) gets no card.
  */
 object ProfileOverviewHost {
 
@@ -283,12 +284,12 @@ object ProfileOverviewHost {
 
         override fun linkRelative() = activity.linkRelative()
 
+        /** Uncovers an old page: 0 media, 1 events, notes and sources. */
         private fun showPage(page: Int) {
             activity.selectPage(page)
             hide(holder)
         }
 
-        override fun showLife() = showPage(1)
         /** The Relatives screen over the card. The Relatives page is selected underneath: its rows and context menus do the editing. */
         override fun showFamily() {
             activity.selectPage(2)
@@ -355,6 +356,8 @@ object ProfileOverviewHost {
             val upstream = (0 until menu.size() - geni.size).map { menu.getItem(it) }
             fun dismissThen(run: () -> Unit): () -> Unit = { holder.sheet = null; run() }
             val main = mutableListOf<SheetItem>()
+            main += SheetItem(ProfileIcons.list, activity.getString(GR.string.geni_profile_all_details), activity.getString(GR.string.geni_profile_all_details_hint),
+                action = dismissThen { showPage(1) })
             var delete: SheetItem? = null
             for (item in upstream) {
                 val title = item.title.toString()

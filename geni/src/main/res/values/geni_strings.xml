@@ -496,6 +496,9 @@
     <string name="geni_profile_public">Public</string>
     <string name="geni_profile_managed">Managed by you</string>
     <string name="geni_profile_life">Life</string>
+    <string name="geni_profile_life_empty">No facts about this life yet. Use Edit or All details in More actions to add them.</string>
+    <string name="geni_profile_all_details">All details</string>
+    <string name="geni_profile_all_details_hint">Events, notes and sources</string>
     <string name="geni_profile_about">About</string>
     <string name="geni_profile_family">Family</string>
     <string name="geni_profile_media">Photos and documents</string>
