@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Treekin launcher icon background: a fixed green, as launchers do not resolve theme attributes -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#04411F" />
+</shape>

@@ -49,6 +49,9 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
     companion object {
         /** Boolean extra: the launch follows a crash, so no setup starts by itself. */
         const val EXTRA_RECOVERY = "geniRecovery"
+
+        /** The launcher icon's background (app/src/geni/res/drawable/icon_background.xml). */
+        private const val ICON_BACKGROUND = 0xFF04411F.toInt()
     }
 
     private lateinit var status: TextView
@@ -76,12 +79,10 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
 
     /** The colors of the Sign in design, light and dark (the same sets as Home and the sync backlog). */
     private class Colors(
-        val background: Int, val text: Int, val variant: Int, val primary: Int, val onPrimary: Int, val container: Int,
-        val tile: Int, val tileGlyph: Int
+        val background: Int, val text: Int, val variant: Int, val primary: Int, val onPrimary: Int, val container: Int
     )
 
-    private fun colorsOf(p: TreekinPalette, dark: Boolean) = Colors(p.background, p.onBackground, p.onSurfaceVariant, p.primary, p.onPrimary, p.container,
-        if (dark) p.primaryContainer else p.primary, if (dark) p.onPrimaryContainer else p.primaryContainer)
+    private fun colorsOf(p: TreekinPalette, dark: Boolean) = Colors(p.background, p.onBackground, p.onSurfaceVariant, p.primary, p.onPrimary, p.container)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -424,8 +425,8 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
                 }
             }
         }
-        findViewById<FrameLayout>(R.id.geni_login_tile).background = shape(c.tile, 40)
-        findViewById<ImageView>(R.id.geni_login_logo).imageTintList = ColorStateList.valueOf(c.tileGlyph)
+        // The app icon as it is on the launcher: its own green in every palette, the tree in its own colors
+        findViewById<FrameLayout>(R.id.geni_login_tile).background = shape(ICON_BACKGROUND, 40)
         findViewById<TextView>(R.id.geni_login_title).apply {
             setTextColor(c.text)
             weight(800)

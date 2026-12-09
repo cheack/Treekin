@@ -1,22 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Scaled into the 66dp adaptive-icon safe zone, centred on the tree's bounding box -->
-    <group
-        android:pivotX="54"
-        android:pivotY="46.5"
-        android:scaleX="0.7"
-        android:scaleY="0.7"
-        android:translateY="7.5">
-        <!-- Trunk and branches -->
-        <path
-            android:fillColor="@color/icon"
-            android:pathData="M51,86 L57,86 L57,64 L70,50 L67,47 L57,57 L57,44 L63,34 L60,32 L54,40 L48,32 L45,34 L51,44 L51,57 L41,47 L38,50 L51,64 Z" />
-        <!-- Crown of leaves -->
-        <path
-            android:fillColor="@color/icon"
-            android:pathData="M54,18 m-11,0 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0 M36,40 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0 M72,40 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0 M27,52 m-8,0 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 M81,52 m-8,0 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0" />
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.075786" android:scaleY="0.075786"
+        android:translateX="6.4824" android:translateY="6.5582">
+        <path android:fillColor="#FCEFD6" android:pathData="M599 480H655V712H599Z"/>
+        <path android:fillColor="#FCEFD6" android:pathData="M476 636C540 648 575 675 599 703H655C680 675 715 648 778 636L803 687C740 700 678 740 677 830C677 880 685 920 700 940C720 960 760 965 790 975C818 985 815 1018 780 1018H474C439 1018 436 985 464 975C494 965 534 960 554 940C569 920 577 880 577 830C576 740 514 700 451 687Z"/>
+        <path android:fillColor="#FCEFD6" android:pathData="M251,610 a113,113 0 1,0 226,0 a113,113 0 1,0 -226,0 Z"/>
+        <path android:fillColor="#FCEFD6" android:pathData="M776,610 a113,113 0 1,0 226,0 a113,113 0 1,0 -226,0 Z"/>
+        <path android:fillColor="#F4B860" android:pathData="M495,368 a132,132 0 1,0 264,0 a132,132 0 1,0 -264,0 Z"/>
     </group>
 </vector>

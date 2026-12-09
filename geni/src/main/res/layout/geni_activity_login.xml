@@ -40,8 +40,8 @@
 
                     <ImageView
                         android:id="@+id/geni_login_logo"
-                        android:layout_width="68dp"
-                        android:layout_height="68dp"
+                        android:layout_width="120dp"
+                        android:layout_height="120dp"
                         android:layout_gravity="center"
                         android:contentDescription="@string/geni_login_logo"
                         android:src="@drawable/geni_login_logo" />
