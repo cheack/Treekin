@@ -5,5 +5,5 @@
     <string name="unlock_function">Эта функция может быть доступна с Treekin Premium.</string>
     <string name="diagram">Дерево</string>
     <string name="diagram_settings">Настройки вида дерева</string>
-    <string name="generations_display_diagram">Установите, сколько поколений отображать в дереве:</string>
+    <string name="generations_display_diagram">Сколько поколений показывать в дереве:</string>
 </resources>

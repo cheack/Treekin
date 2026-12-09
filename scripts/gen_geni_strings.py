@@ -48,7 +48,7 @@ TREE_VIEW = {
     "values-nl": ("Instellingen boomweergave", "Stel in hoeveel generaties u in de boom wilt weergeven:"),
     "values-pl": ("Ustawienia widoku drzewa", "Ustaw liczbę pokoleń do wyświetlenia w drzewie:"),
     "values-pt": ("Configurações da visualização da árvore", "Defina quantas gerações mostrar na árvore:"),
-    "values-ru": ("Настройки вида дерева", "Установите, сколько поколений отображать в дереве:"),
+    "values-ru": ("Настройки вида дерева", "Сколько поколений показывать в дереве:"),
     "values-sk": ("Nastavenia zobrazenia stromu", "Nastavenie počtu generácií zobrazených v strome:"),
     "values-sl": ("Nastavitve pogleda drevesa", "Nastavitev števila generacij, ki bodo prikazane v drevesu:"),
     "values-sr": ("Postavke prikaza stabla", "Postavi broj generacija koje se prikazuju u stablu:"),
