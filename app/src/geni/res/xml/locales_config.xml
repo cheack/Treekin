@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Release overlay: the packaged app locales (see app/geni.gradle). Debug uses the full upstream list in main -->
+<!-- The app's languages, English and Russian, in debug and release (see app/geni.gradle); overrides the full upstream list in main -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />
     <locale android:name="ru" />
