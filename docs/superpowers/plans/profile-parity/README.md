@@ -47,3 +47,10 @@ No artboard: the Relatives screen's header and pill with a two-column grid of 18
 - `MediaOverviewModel` lists the media as the old `MediaFragment` did (the person's own and those of its events, names and citations); a shared media shows how many records use it, counted in one walk of the tree.
 - `MediaOverviewScreen` is a lazy grid in a third Compose view over the card (`ProfileOverviewHost.MediaActor`). A tap opens the media; a long press shows the old tile's context menu (primary, move, make shared, unlink, delete, Geni photo details); "Add a photo or document" opens the old floating button's menu, which appears at the button's corner.
 - Checked on a device only without media (empty state, add menu, Back); the tiles, their menus and RTL are not.
+
+## Media card (a photo or document opened from the gallery or the card)
+
+No artboard: the Family card's header and cards. `MediaCardHost` covers `MediaActivity` (one GENI-HOOK at the end of `format`).
+- A large preview (tap: the old image's tap, full screen or the file chooser), Primary and file type chips, the file name, notes, "Belongs to" (a simple media's record) or "Used by" (a shared media's records).
+- Actions: the old options menu (choose file, media folders, delete) and the Geni actions of the Media page (edit details, set as main, tag); a Geni media's delete asks `GeniGlue.handleDeleteMedia` first.
+- No "All details": the old fields (title, type, notes, sources) are not reachable from the card. "Make media" and "Make shared media" are not offered.

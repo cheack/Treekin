@@ -86,6 +86,7 @@ class MediaActivity : DetailActivity() {
         val mediaReferences = MediaReferences(Global.gc, media, false)
         if (mediaReferences.leaders.isNotEmpty()) placeCabinet(mediaReferences.leaders.toTypedArray(), R.string.used_by)
         else if (intent.getBooleanExtra(Extra.ALONE, false)) placeCabinet(Memory.getLeaderObject(), R.string.into)
+        app.familygem.geni.media.MediaCardHost.attach(this, media) // GENI-HOOK: the Media card covers the rows
     }
 
     private fun displayMedia(media: Media, position: Int) {

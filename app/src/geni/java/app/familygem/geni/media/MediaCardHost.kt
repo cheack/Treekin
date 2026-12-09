@@ -1,0 +1,198 @@
+package app.familygem.geni.media
+
+import android.content.Intent
+import android.util.Log
+import android.view.View
+import android.view.ViewGroup
+import android.widget.PopupMenu
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import app.familygem.Global
+import app.familygem.Memory
+import app.familygem.R
+import app.familygem.constant.Image
+import app.familygem.detail.MediaActivity
+import app.familygem.detail.NoteActivity
+import app.familygem.geni.GeniGlue
+import app.familygem.geni.GeniPhotoEditor
+import app.familygem.geni.profile.ProfileIcons
+import app.familygem.geni.ui.ScreenHost
+import app.familygem.geni.ui.theme.TreekinTheme
+import app.familygem.profile.ProfileActivity
+import app.familygem.visitor.MediaContainers
+import org.folg.gedcom.model.Family
+import org.folg.gedcom.model.Media
+import org.folg.gedcom.model.Note
+import org.folg.gedcom.model.Person
+import org.folg.gedcom.model.Source
+import org.folg.gedcom.model.SourceCitation
+import java.util.WeakHashMap
+
+/**
+ * Puts the Treekin Media card over [MediaActivity]. The activity and its rows stay underneath: the card's actions are the old menu's
+ * (choose file, media folders, delete) and the Geni ones of the Media page, and the preview runs the old image's tap.
+ */
+object MediaCardHost {
+
+    /** The tag the old screen puts on its image (see [MediaActivity]). */
+    private const val IMAGE_TAG = 43614
+
+    private class Holder(val view: ComposeView, val rows: View?) {
+        var card by mutableStateOf<MediaCard?>(null)
+        var menu by mutableStateOf<List<MediaCardAction>>(emptyList())
+        var insets by mutableStateOf(intArrayOf(0, 0, 0, 0))
+        var media: Media? = null
+    }
+
+    private val holders = WeakHashMap<MediaActivity, Holder>()
+
+    /** Called at the end of the activity's `format`, so also after every refresh: the first call adds the card, the next ones rebuild it. */
+    fun attach(activity: MediaActivity, media: Media) {
+        val existing = holders[activity]
+        if (existing != null) {
+            existing.media = media
+            rebuild(activity, existing)
+            return
+        }
+        val content = activity.findViewById<ViewGroup>(android.R.id.content)
+        val view = ComposeView(activity).apply {
+            isClickable = true
+            elevation = 100f // Above the toolbar and the floating button of the old screen
+        }
+        val rows = content.getChildAt(0)
+        val holder = Holder(view, rows)
+        holder.media = media
+        holders[activity] = holder
+        rows?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        (rows as? ViewGroup)?.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        activity.lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
+            override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) {
+                holders.remove(activity)
+            }
+        })
+        fun read(insets: WindowInsetsCompat) {
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            holder.insets = intArrayOf(bars.left, bars.top, bars.right, bars.bottom)
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets -> read(insets); insets }
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                ViewCompat.getRootWindowInsets(v)?.let(::read)
+                ViewCompat.requestApplyInsets(v)
+            }
+
+            override fun onViewDetachedFromWindow(v: View) = Unit
+        })
+        val actions = Actions(activity, holder)
+        ScreenHost.setContent(view) {
+            CompositionLocalProvider(LocalContentColor provides TreekinTheme.colors.onBackground) {
+                holder.card?.let { MediaCardScreen(it, holder.menu, holder.insets, actions) }
+            }
+        }
+        content.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        rebuild(activity, holder)
+    }
+
+    private fun rebuild(activity: MediaActivity, holder: Holder) {
+        val media = holder.media ?: return
+        val gedcom = Global.gc ?: return
+        try {
+            // As the old screen: a media inside a source shows the source placeholder; a simple media is inside the record it was opened from
+            val insideSource = if (media.id != null) MediaContainers(gedcom, media).firstContainer().let { it is Source || it is SourceCitation }
+            else Memory.getLeaderObject() is Source || Memory.getSecondToLastObject() is SourceCitation
+            val inside = if (media.id == null) Memory.getLeaderObject()?.takeIf { it !== media } else null
+            holder.card = MediaCardModel.build(activity, gedcom, media, if (insideSource) Image.SOURCE else 0, inside)
+            holder.menu = menu(activity, media, inside as? Person) + geniMenu(activity, media, inside as? Person)
+        } catch (e: Exception) {
+            Log.e("GeniMedia", "Media card not built", e)
+        }
+    }
+
+    /**
+     * The old screen's options menu as card actions; each runs the activity's own handler. Delete of a Geni photo, document or video
+     * of [person] first asks Geni's rules, as on the Media page.
+     */
+    private fun menu(activity: MediaActivity, media: Media, person: Person?): List<MediaCardAction> {
+        val menu = PopupMenu(activity, activity.window.decorView).menu
+        activity.onCreateOptionsMenu(menu)
+        menu.removeItem(7) // No "Make media" nor "Make shared media": every media stays as it is
+        menu.removeItem(8)
+        return (0 until menu.size()).map { menu.getItem(it) }.map { item ->
+            val icon = when (item.itemId) {
+                5 -> ProfileIcons.photo // Choose file
+                6 -> ProfileIcons.document // Media folders
+                else -> ProfileIcons.trash
+            }
+            MediaCardAction(item.title.toString(), icon, item.itemId == 20) {
+                val geni = item.itemId == 20 && person != null &&
+                    GeniGlue.handleDeleteMedia(activity, person, media) { if (!activity.isFinishing) activity.onBackPressedDispatcher.onBackPressed() } // The media is gone: back, as the old screen leaves (its Memory step too)
+                if (!geni) activity.onOptionsItemSelected(item)
+            }
+        }
+    }
+
+    /** The Geni actions of a Geni photo, document or video of a person (edit details, set as main, tag, untag), as the Media page offers them. */
+    private fun geniMenu(activity: MediaActivity, media: Media, person: Person?): List<MediaCardAction> {
+        if (person == null) return emptyList()
+        val menu = PopupMenu(activity, activity.window.decorView).menu
+        GeniPhotoEditor.addMenuItem(activity, menu, person, media) { if (!activity.isFinishing) activity.refresh() }
+        menu.removeItem(7) // No "Make media" nor "Make shared media": every media stays as it is
+        menu.removeItem(8)
+        return (0 until menu.size()).map { menu.getItem(it) }.map { item ->
+            MediaCardAction(item.title.toString(), ProfileIcons.edit, false) { menu.performIdentifierAction(item.itemId, 0) }
+        }
+    }
+
+    private class Actions(val activity: MediaActivity, val holder: Holder) : MediaCardActions {
+
+        private fun find(root: View?, match: (View) -> Boolean): View? {
+            if (root == null) return null
+            if (match(root)) return root
+            if (root is ViewGroup) for (i in 0 until root.childCount) find(root.getChildAt(i), match)?.let { return it }
+            return null
+        }
+
+        private val box get() = activity.findViewById<ViewGroup>(R.id.detail_box)
+
+        override fun back() = activity.onBackPressedDispatcher.onBackPressed()
+
+        override fun openFile() {
+            find(box) { it.getTag(R.id.tag_object) == IMAGE_TAG }?.performClick()
+        }
+
+        override fun openUser(user: MediaUser) {
+            val person = user.person
+            if (person != null) { // The Profile card, not the old Facts page the old row opens
+                Memory.setLeader(person)
+                activity.startActivity(Intent(activity, ProfileActivity::class.java))
+                return
+            }
+            // The old cabinet row, when the old screen placed one (a shared media, or a simple one opened alone)
+            val index = holder.card?.users?.indexOf(user) ?: return
+            val cabinet = find(box) { it.id == R.id.cabinet_box } as? ViewGroup
+            cabinet?.getChildAt(index)?.let { it.performClick(); return }
+            val screen = when (user.record) {
+                is Family -> app.familygem.detail.FamilyActivity::class.java
+                is Source -> app.familygem.detail.SourceActivity::class.java
+                is Note -> NoteActivity::class.java
+                is Media -> MediaActivity::class.java
+                else -> return
+            }
+            Memory.setLeader(user.record)
+            activity.startActivity(Intent(activity, screen))
+        }
+
+        override fun openNote(note: Note) {
+            find(box) { it.getTag(R.id.tag_object) === note }?.performClick() ?: run {
+                Memory.add(note)
+                activity.startActivity(Intent(activity, NoteActivity::class.java))
+            }
+        }
+    }
+}
