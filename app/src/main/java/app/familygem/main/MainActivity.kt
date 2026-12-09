@@ -163,7 +163,9 @@ class MainActivity : AppCompatActivity() { // GENI-HOOK the drawer is MainDrawer
         val front = pages.lastOrNull()
         val target: BaseFragment
         val transaction = manager.beginTransaction().setReorderingAllowed(true)
-        if (old != null && !replace && fragment.arguments == null) {
+        // The page itself comes forward: a fresh page with arguments replaces the old one, but the old one handed back again
+        // (a tab bringing the People page that a search opened) must not be removed and added in one go, which leaves nothing on screen
+        if (old != null && !replace && (fragment === old || fragment.arguments == null)) {
             if (old === front) { // Selecting the page on screen again only refreshes it
                 old.redisplay()
                 return

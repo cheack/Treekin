@@ -139,6 +139,21 @@ class MainShellTest {
     }
 
     @Test
+    fun peopleOpenedBySearchComesBackFromItsTab() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            // Home's Search opens People with the search focused; Home, then the People tab again must show that page, not an empty one
+            scenario.sync { it.showFragment(PeopleFragment.withSearchFocus()) }
+            scenario.sync { MainTabs.show(it, MainTab.HOME) }
+            scenario.sync { assertOnlyFront(it, HomeFragment::class.java) }
+            scenario.sync { MainTabs.show(it, MainTab.PEOPLE) }
+            scenario.sync {
+                assertOnlyFront(it, PeopleFragment::class.java)
+                assertEquals(2, it.pageCount)
+            }
+        }
+    }
+
+    @Test
     fun onlyTheFrontPageIsActive() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.sync { assertTrue(it.frontFragment is HomeFragment) }
