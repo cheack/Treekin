@@ -350,6 +350,7 @@ Roadmap: [2026-11-26-modern-ui-roadmap.md](2026-11-26-modern-ui-roadmap.md). Kee
 ## Progress log
 
 One line per merged PR or finished stage, newest first: what now works for the user, and the PR.
+- 2026-12-09: "Link an existing person" opens the Treekin People screen to pick from ("Choose a person", with a back arrow). A tap asks "Add Anna as sibling of Ivan?" first; the person itself, close relatives, ancestors and descendants are greyed out with the reason, so nobody is added twice or as a child and a parent at once. Committed directly, no PR.
 - 2026-12-09: "See all" in the Family section of a person opens a new Relatives screen in the Treekin design: one card per family (parents and siblings, half-siblings, partners and children) with Adopted and Foster marks, "Add a relative" and "Link an existing person". A tap opens the relative, a long press on a person or a family title opens the same menu as before (unlink, move, lineage, delete). Not committed to a PR yet.
 - 2026-12-05: Treekin sends nothing to Family Gem or GeoNames: no credential fetch at launch, and place fields are plain manual entry. Geni sync is unchanged. Committed directly, no PR.
 - 2026-12-04: Treekin opens Geni Login directly when there is no usable saved tree, and Back from it leaves the app; the Trees list never shows, and a birthday notification opens the person in the Tree. Committed directly in `e4f46d2`, no PR.
