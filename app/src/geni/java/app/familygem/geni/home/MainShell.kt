@@ -5,6 +5,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.graphics.Insets
@@ -14,6 +15,7 @@ import androidx.core.view.updatePadding
 import app.familygem.constant.Choice
 import app.familygem.geni.families.FamilyListFragment
 import app.familygem.geni.people.PeopleFragment
+import app.familygem.geni.ui.BackdropBlurView
 import app.familygem.geni.ui.ScreenHost
 import app.familygem.geni.ui.SystemBars
 import app.familygem.geni.ui.theme.TreekinTheme
@@ -24,8 +26,9 @@ import app.familygem.main.MainActivity
 /**
  * The navigation of the main screen, outside the pages: a bottom bar below 600 dp of window width, a start rail from 600 dp.
  * It shows for the four destinations (Home, Tree, People, Account) of a normal session; a picker, or a drawer page like Media, has none.
- * It also tells the page on screen which insets are left for it, so the system bars are padded once: the bar takes the bottom inset, the rail the
- * start one. A phone's keyboard hides the bar; the rail stays.
+ * It also tells the page on screen which insets are left for it, so the system bars are padded once: the rail takes the start inset; the bar lies
+ * over the bottom of the page, which gets the bar's height as its bottom inset and can scroll under it. From Android 12 the bar shows the page
+ * blurred through its palette color ([BackdropBlurView]); before, the color is opaque. A phone's keyboard hides the bar; the rail stays.
  * Home, People and Account have their own titles: the shared [toolbar] is hidden for them and they take the top inset themselves;
  * the drawer opens from the Tree's menu button.
  */
@@ -35,11 +38,24 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
     private var wide = main.resources.configuration.screenWidthDp >= WIDE_DP
     private var keyboard = false
 
+    /** The bar and its blurred background. */
+    private val box = bar.parent as View
+    private val blur = box.findViewById<BackdropBlurView>(app.familygem.R.id.main_bar_blur)
+
     init {
+        blur.source = main.findViewById(app.familygem.R.id.main_content)
         ScreenHost.setContent(bar) {
             val c = TreekinTheme.colors
-            SideEffect { bar.setBackgroundColor(c.navigation.toArgb()) } // Behind the padding for the system bars
-            tab?.let { MainNavigationBar(it, c.navigation, c.primaryContainer, c.onBackground, c.onSurfaceVariant) { to -> MainTabs.show(main, to) } }
+            SideEffect {
+                bar.setBackgroundColor(android.graphics.Color.TRANSPARENT) // The blur view paints behind the bar and its padding for the system bars
+                blur.tint = c.navigation.copy(alpha = BLUR_ALPHA).toArgb()
+                blur.opaqueTint = c.navigation.toArgb()
+            }
+            tab?.let { MainNavigationBar(it, Color.Transparent, c.primaryContainer, c.onBackground, c.onSurfaceVariant) { to -> MainTabs.show(main, to) } }
+        }
+        // The page's bottom inset is the bar's height: a new height (larger text, a wide bar) dispatches the insets again
+        box.addOnLayoutChangeListener { v, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop) ViewCompat.requestApplyInsets(v.rootView)
         }
         ScreenHost.setContent(rail) {
             val c = TreekinTheme.colors
@@ -83,12 +99,13 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
     }
 
     private fun apply() {
-        bar.visibility = if (barShown) View.VISIBLE else View.GONE
+        box.visibility = if (barShown) View.VISIBLE else View.GONE
         rail.visibility = if (railShown) View.VISIBLE else View.GONE
     }
 
     /**
-     * Pads the bar or rail for the system bars and returns what is left of [insets] for the page: no bottom inset above the bar, no start inset beside the rail.
+     * Pads the bar or rail for the system bars and returns what is left of [insets] for the page: the bar's height (system bar included) at the
+     * bottom while the bar lies over the page, no start inset beside the rail.
      * [window] tells whether the keyboard is shown.
      */
     fun adjust(insets: Insets, window: WindowInsetsCompat?): Insets {
@@ -104,13 +121,17 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
         var left = insets.left
         var right = insets.right
         var bottom = insets.bottom
-        if (barShown) bottom = 0
+        if (barShown) bottom = box.height.takeIf { it > 0 } ?: (typed.bottom + (BAR_DP * main.resources.displayMetrics.density).toInt())
         if (railShown) if (rtl) right = 0 else left = 0
         return Insets.of(left, insets.top, right, bottom)
     }
 
     companion object {
         private const val WIDE_DP = 600
+        /** The bar's height before it was measured: Material's 80 dp. */
+        private const val BAR_DP = 80
+        /** How much of the palette's navigation color covers the blurred page. */
+        private const val BLUR_ALPHA = 0.7f
 
         /** The tab of [front] when the bar or rail shows for it; null for a picker and for pages without a tab (Media, Tree settings). */
         fun tabOf(main: MainActivity, front: BaseFragment): MainTab? = if (picker(main)) null else when (front) {

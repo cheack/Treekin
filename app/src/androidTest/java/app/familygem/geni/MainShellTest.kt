@@ -174,7 +174,7 @@ class MainShellTest {
     fun theBarFollowsTheFrontPage() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             fun navigation(main: MainActivity): Int {
-                val bar = main.findViewById<View>(app.familygem.R.id.main_bar)
+                val bar = main.findViewById<View>(app.familygem.R.id.main_bar_box)
                 val rail = main.findViewById<View>(app.familygem.R.id.main_rail)
                 val wide = main.resources.configuration.screenWidthDp >= 600
                 // One of them, by width, and never both
@@ -188,15 +188,16 @@ class MainShellTest {
             // A drawer page has none, and the page keeps the whole height
             scenario.sync { it.showFragment(TreeSettingsFragment()) }
             scenario.sync { assertEquals(View.GONE, navigation(it)) }
-            // The bar sits below the page, not over it
+            // The bar lies over the bottom of the page, which runs under it and keeps the bar's height free at the bottom
             scenario.sync { MainTabs.show(it, MainTab.TREE) }
             scenario.sync {
-                val bar = it.findViewById<View>(app.familygem.R.id.main_bar)
+                val bar = it.findViewById<View>(app.familygem.R.id.main_bar_box)
                 val page = it.findViewById<View>(app.familygem.R.id.main_fragment)
                 if (bar.visibility == View.VISIBLE) {
-                    val barTop = IntArray(2).also { xy -> bar.getLocationOnScreen(xy) }[1]
+                    val barBottom = IntArray(2).also { xy -> bar.getLocationOnScreen(xy) }[1] + bar.height
                     val pageBottom = IntArray(2).also { xy -> page.getLocationOnScreen(xy) }[1] + page.height
-                    assertTrue("page ends at $pageBottom, bar starts at $barTop", pageBottom <= barTop)
+                    assertEquals("page bottom", barBottom, pageBottom)
+                    assertEquals("Tree padding", bar.height, it.findViewById<View>(app.familygem.R.id.diagram_frame).paddingBottom)
                 }
             }
         }

@@ -1,5 +1,6 @@
 package app.familygem.geni.ui
 
+import android.view.View
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -29,6 +30,11 @@ import app.familygem.geni.ui.theme.TreekinThemeMode
  */
 object ScreenHost {
 
+    /** Per page view: the space its content leaves at the bottom for the main bar lying over it, in px. */
+    private val underBar = java.util.WeakHashMap<View, androidx.compose.runtime.MutableIntState>()
+
+    private fun underBar(view: View) = underBar.getOrPut(view) { androidx.compose.runtime.mutableIntStateOf(0) }
+
     /**
      * Sets the content of [view] inside [TreekinPreferredTheme]. The view is disposed with the lifecycle of the fragment's view,
      * and its background is the theme background so the inset padding is not left transparent over the toolbar color.
@@ -46,9 +52,16 @@ object ScreenHost {
                 // The theme follows the wallpaper colors option live: the background behind the insets follows with it
                 val background = TreekinTheme.colors.background
                 SideEffect { view.setBackgroundColor(background.toArgb()) }
-                content()
-            } else content()
+                Provide(view, content)
+            } else Provide(view, content)
         }
+    }
+
+    @Composable
+    private fun Provide(view: View, content: @Composable () -> Unit) {
+        val px = underBar(view).intValue
+        val dp = with(androidx.compose.ui.platform.LocalDensity.current) { px.toDp() }
+        androidx.compose.runtime.CompositionLocalProvider(LocalBottomBar provides dp, content = content)
     }
 
     /**
@@ -61,9 +74,17 @@ object ScreenHost {
         val root = ViewCompat.getRootWindowInsets(view)
         val open = root?.isVisible(WindowInsetsCompat.Type.ime()) == true
         keyboard(open)
-        // Never more than the activity left for the page: with the bar shown that is nothing
-        val bottom = if (open || root == null) insets.bottom
-        else minOf(insets.bottom, root.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()).bottom)
-        view.updatePadding(insets.left, if (top()) insets.top else 0, insets.right, bottom)
+        val system = root?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())?.bottom
+        // More than the system bars left at the bottom: the main bar lies over the page. The content leaves that space itself
+        // ([LocalBottomBar]), so it scrolls under the bar; the view is not padded there
+        val bar = !open && system != null && insets.bottom > system
+        underBar(view).intValue = if (bar) insets.bottom else 0
+        view.updatePadding(insets.left, if (top()) insets.top else 0, insets.right, if (bar) 0 else insets.bottom)
     }
 }
+
+/**
+ * The height of the main bar lying over the bottom of the page, system bar included; zero where there is none. A page that scrolls adds it
+ * after its last item, and keeps its floating buttons above it.
+ */
+val LocalBottomBar = androidx.compose.runtime.staticCompositionLocalOf { androidx.compose.ui.unit.Dp(0f) }

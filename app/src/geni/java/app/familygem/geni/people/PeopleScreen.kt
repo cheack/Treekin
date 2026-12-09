@@ -159,7 +159,7 @@ internal fun PeopleScreen(
     Column(modifier = Modifier.fillMaxSize().background(c.background)) {
         Box(modifier = Modifier.weight(1f)) {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 96.dp)) {
+                contentPadding = PaddingValues(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 96.dp + app.familygem.geni.ui.LocalBottomBar.current)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (openMenu != null) DrawerButton(openMenu)
@@ -230,7 +230,7 @@ internal fun PeopleScreen(
                 }
             }
             if (!picking) FloatingActionButton(onClick = actions::add, containerColor = c.primaryContainer, contentColor = c.onPrimaryContainer,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
+                modifier = Modifier.align(Alignment.BottomEnd).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + app.familygem.geni.ui.LocalBottomBar.current)) {
                 Icon(Icons.Default.Add, contentDescription = stringResource(GR.string.geni_people_add))
             }
         }

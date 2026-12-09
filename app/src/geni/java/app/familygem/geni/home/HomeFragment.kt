@@ -247,7 +247,8 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
         val c = TreekinTheme.colors
         Column(modifier = Modifier.fillMaxSize().background(c.background)) {
             // No spacing of the list itself: the section headers bring their own space above and below
-            LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 16.dp)) {
+            LazyColumn(modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 16.dp + app.familygem.geni.ui.LocalBottomBar.current)) {
                 item { HomeHeader(c) }
                 if (attention > 0) item { AttentionBanner(c, Modifier.padding(top = 20.dp)) }
                 if (upcoming.isNotEmpty()) item {

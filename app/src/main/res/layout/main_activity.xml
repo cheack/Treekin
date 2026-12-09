@@ -7,7 +7,8 @@
     android:layout_height="match_parent"
     tools:openDrawer="start">
 
-    <!-- GENI-HOOK: the navigation of the four main destinations lives outside the page: a rail at the start of wide windows, a bar below the page on narrow ones.
+    <!-- GENI-HOOK: the navigation of the four main destinations lives outside the page: a rail at the start of wide windows, a bar over the bottom of the page
+         on narrow ones (the page scrolls under it, seen blurred).
          No baseline alignment: it would measure the weighted page with an unspecified width, which a Compose page cannot take. -->
     <LinearLayout
         android:id="@+id/main_shell"
@@ -22,16 +23,15 @@
             android:layout_height="match_parent"
             android:visibility="gone" />
 
-        <LinearLayout
+        <FrameLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:layout_weight="1">
 
             <androidx.coordinatorlayout.widget.CoordinatorLayout
+                android:id="@+id/main_content"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1">
+                android:layout_height="match_parent">
 
                 <com.google.android.material.appbar.AppBarLayout
                     android:layout_width="match_parent"
@@ -51,12 +51,24 @@
                     app:layout_behavior="@string/appbar_scrolling_view_behavior" />
             </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
-            <androidx.compose.ui.platform.ComposeView
-                android:id="@+id/main_bar"
+            <FrameLayout
+                android:id="@+id/main_bar_box"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:visibility="gone" />
-        </LinearLayout>
+                android:layout_gravity="bottom"
+                android:visibility="gone">
+
+                <app.familygem.geni.ui.BackdropBlurView
+                    android:id="@+id/main_bar_blur"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <androidx.compose.ui.platform.ComposeView
+                    android:id="@+id/main_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </FrameLayout>
+        </FrameLayout>
     </LinearLayout>
 
     <!-- GENI-HOOK the Treekin main menu (Compose, app.familygem.geni.home.MainDrawer) instead of the NavigationView with header and menu -->
