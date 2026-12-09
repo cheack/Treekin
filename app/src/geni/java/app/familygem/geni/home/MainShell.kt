@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import app.familygem.constant.Choice
@@ -37,6 +39,9 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
     private var tab by mutableStateOf<MainTab?>(null)
     private var wide = main.resources.configuration.screenWidthDp >= WIDE_DP
     private var keyboard = false
+    /** The Tree in full screen: no bar, rail or status strip, and the system bars hidden until swiped in. */
+    private var fullScreen = false
+    private var fullScreenEnded: (() -> Unit)? = null
 
     /** The bar and its blurred background. */
     private val box = bar.parent as View
@@ -74,11 +79,33 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
         apply()
     }
 
-    private val barShown get() = tab != null && !wide && !keyboard
-    private val railShown get() = tab != null && wide
+    private val barShown get() = tab != null && !wide && !keyboard && !fullScreen
+    private val railShown get() = tab != null && wide && !fullScreen
+
+    /**
+     * Full screen for the Tree, on or off. [ended] runs when it ends from here because another page came on screen, so the Tree can
+     * show its own buttons again; it does not run for a call with false.
+     */
+    fun setFullScreen(on: Boolean, ended: (() -> Unit)? = null) {
+        fullScreenEnded = if (on) ended else null
+        if (on == fullScreen) return
+        fullScreen = on
+        val controller = WindowCompat.getInsetsController(main.window, main.window.decorView)
+        if (on) {
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } else controller.show(WindowInsetsCompat.Type.systemBars())
+        apply()
+        ViewCompat.requestApplyInsets(box.rootView) // The page loses or gets back the bar's inset
+    }
 
     /** The page on screen changed. */
     fun show(front: BaseFragment) {
+        if (fullScreen && front !is DiagramFragment) {
+            val ended = fullScreenEnded
+            setFullScreen(false)
+            ended?.invoke()
+        }
         tab = tabOf(main, front)
         statusShown = ownsTop(main, front)
         apply()
@@ -109,7 +136,7 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
     private fun apply() {
         box.visibility = if (barShown) View.VISIBLE else View.GONE
         rail.visibility = if (railShown) View.VISIBLE else View.GONE
-        status.visibility = if (statusShown) View.VISIBLE else View.GONE
+        status.visibility = if (statusShown && !fullScreen) View.VISIBLE else View.GONE
     }
 
     /**

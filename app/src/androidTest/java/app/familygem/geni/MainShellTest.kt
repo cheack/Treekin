@@ -204,6 +204,50 @@ class MainShellTest {
         }
     }
 
+    /** The Tree's Full screen hides the menu, the bar and the system bars; Back, or another tab, brings them back. */
+    @Test
+    fun treeFullScreenEndsWithBackOrAnotherTab() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            fun button(main: MainActivity, description: Int): View? = ArrayList<View>().also {
+                main.window.decorView.findViewsWithText(it, context(description), View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+            }.firstOrNull { it.isShown }
+            fun bar(main: MainActivity) = main.findViewById<View>(app.familygem.R.id.main_bar_box).visibility
+            fun menu(main: MainActivity) = main.findViewById<View>(app.familygem.R.id.diagram_hamburger).visibility
+            fun systemBars(main: MainActivity) = androidx.core.view.ViewCompat.getRootWindowInsets(main.window.decorView)!!
+                .isVisible(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+            val wide = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.screenWidthDp >= 600
+            scenario.sync { MainTabs.show(it, MainTab.TREE) }
+            scenario.sync(settle = 1500) { button(it, app.familygem.R.string.geni_tree_fullscreen)!!.performClick() }
+            scenario.sync(settle = 800) {
+                if (!wide) assertEquals(View.GONE, bar(it))
+                assertEquals(View.GONE, menu(it))
+                assertFalse(systemBars(it))
+                assertTrue(button(it, app.familygem.R.string.geni_tree_fullscreen_exit) != null)
+            }
+            // Back leaves full screen, not the Tree
+            scenario.sync { it.onBackPressedDispatcher.onBackPressed() }
+            scenario.sync(settle = 800) {
+                assertFalse(it.isFinishing)
+                assertOnlyFront(it, DiagramFragment::class.java)
+                if (!wide) assertEquals(View.VISIBLE, bar(it))
+                assertEquals(View.VISIBLE, menu(it))
+                assertTrue(systemBars(it))
+            }
+            // Another tab ends it too, and the Tree shows its buttons when it comes back
+            scenario.sync { button(it, app.familygem.R.string.geni_tree_fullscreen)!!.performClick() }
+            scenario.sync { MainTabs.show(it, MainTab.HOME) }
+            scenario.sync(settle = 800) {
+                if (!wide) assertEquals(View.VISIBLE, bar(it))
+                assertTrue(systemBars(it))
+            }
+            scenario.sync { MainTabs.show(it, MainTab.TREE) }
+            scenario.sync {
+                assertEquals(View.VISIBLE, menu(it))
+                assertTrue(button(it, app.familygem.R.string.geni_tree_fullscreen) != null)
+            }
+        }
+    }
+
     /** Home, People and Account have no toolbar: they pad the status bar themselves and open the drawer from their own button. */
     @Test
     fun ownTitlesReplaceTheToolbar() {

@@ -2,36 +2,27 @@ package app.familygem.geni
 
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.Outline
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewOutlineProvider
-import android.widget.FrameLayout
 import android.widget.ImageButton
-import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.coordinatorlayout.widget.CoordinatorLayout
-import app.familygem.Global
 import app.familygem.R
-import app.familygem.U
-import app.familygem.geni.ui.initialsOf
-import app.familygem.util.FileUtil
 import org.folg.gedcom.model.Person
 
 /**
- * What the Tree shows around the diagram, outside the exported box: the zoom and center buttons at the trailing edge and the panel of the
- * selected person above the shared navigation. Built in code from the Treekin palette; the diagram stays in `DiagramFragment`.
+ * What the Tree shows around the diagram, outside the exported box: the zoom, full screen and center buttons at the trailing edge and the
+ * search button at the top. Built in code from the Treekin palette; the diagram stays in `DiagramFragment`, where a tap on the selected card
+ * opens its profile.
  */
 class TreeChrome(parent: ViewGroup, private val host: Host) {
 
     interface Host {
         fun zoom(factor: Float)
         fun center()
-        fun openProfile(person: Person)
         fun canZoomIn(): Boolean
         fun canZoomOut(): Boolean
         /** Makes the person with this ID the selected one (asking for the parent family when there are several); false if the person is gone. */
@@ -42,17 +33,18 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
     private val density = context.resources.displayMetrics.density
     private var palette = GeniDiagram.palette(context)
     private val buttons = ArrayList<ImageButton>()
-    private lateinit var tile: FrameLayout
     private val root = LinearLayout(context)
     private val controls = LinearLayout(context)
     private val zoomIn: ImageButton
     private val zoomOut: ImageButton
-    private val panel = LinearLayout(context)
-    private val photo = ImageView(context)
-    private val initials = TextView(context)
-    private val name = TextView(context)
-    private val copy = TextView(context)
-    private val profile = TextView(context)
+    private val fullScreenButton: ImageButton
+    /** Full screen: only the diagram and the zoom buttons; the menu, search, the shared navigation and the system bars hide. */
+    private var fullScreen = false
+    /** The top buttons' visibility before full screen (the options button is not always shown), restored after it. */
+    private val hiddenTop = HashMap<View, Int>()
+    private val back = object : androidx.activity.OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = setFullScreen(false)
+    }
     private var person: Person? = null
     private val search: ImageButton
     private var topInset = 0
@@ -84,56 +76,14 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
         controls.orientation = LinearLayout.VERTICAL
         zoomIn = button(R.drawable.geni_tree_zoom_in, R.string.geni_tree_zoom_in) { host.zoom(1.25f) }
         zoomOut = button(R.drawable.geni_tree_zoom_out, R.string.geni_tree_zoom_out) { host.zoom(0.8f) }
+        fullScreenButton = button(R.drawable.geni_tree_fullscreen, R.string.geni_tree_fullscreen) { setFullScreen(!fullScreen) }
         val center = button(R.drawable.geni_tree_center, R.string.geni_tree_center) { host.center() }
-        for ((index, view) in listOf(zoomIn, zoomOut, center).withIndex()) {
+        for ((index, view) in listOf(zoomIn, zoomOut, fullScreenButton, center).withIndex()) {
             controls.addView(view, LinearLayout.LayoutParams(dp(48f), dp(48f)).apply { if (index > 0) topMargin = dp(8f) })
         }
         root.addView(controls, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.END
-            bottomMargin = dp(16f)
         })
-
-        panel.orientation = LinearLayout.HORIZONTAL
-        panel.gravity = Gravity.CENTER_VERTICAL
-        panel.minimumHeight = dp(68f)
-        panel.setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
-        tile = FrameLayout(context).apply {
-            outlineProvider = object : ViewOutlineProvider() {
-                override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, 16f * density)
-            }
-            clipToOutline = true
-        }
-        photo.scaleType = ImageView.ScaleType.CENTER_CROP
-        tile.addView(photo, FrameLayout.LayoutParams(dp(44f), dp(44f)))
-        initials.gravity = Gravity.CENTER
-        initials.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16f) // The tile is fixed: its letters do not grow with the font
-        initials.typeface = TreekinTypeface.typeface(context, 700)
-        tile.addView(initials, FrameLayout.LayoutParams(dp(44f), dp(44f)))
-        panel.addView(tile, LinearLayout.LayoutParams(dp(44f), dp(44f)))
-
-        val texts = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        name.textSize = 15f
-        name.maxLines = 2
-        name.ellipsize = android.text.TextUtils.TruncateAt.END
-        name.typeface = TreekinTypeface.typeface(context, 700)
-        copy.textSize = 13f
-        copy.maxLines = 2
-        copy.ellipsize = android.text.TextUtils.TruncateAt.END
-        copy.typeface = TreekinTypeface.typeface(context, 400)
-        texts.addView(name)
-        texts.addView(copy)
-        panel.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12f); marginEnd = dp(8f) })
-
-        profile.text = context.getString(R.string.geni_tree_panel_profile)
-        profile.textSize = 14f
-        profile.gravity = Gravity.CENTER
-        profile.minHeight = dp(48f)
-        profile.minWidth = dp(72f)
-        profile.setPadding(dp(16f), 0, dp(16f), 0)
-        profile.typeface = TreekinTypeface.typeface(context, 650)
-        profile.setOnClickListener { person?.let(host::openProfile) }
-        panel.addView(profile, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        root.addView(panel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         search = button(R.drawable.geni_tree_search, R.string.geni_tree_search) { TreeSearchDialog.show(context, host) }
         search.visibility = View.GONE
@@ -146,6 +96,51 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
         parent.addView(root, CoordinatorLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.BOTTOM
         })
+        // Back leaves full screen first; a Tree that goes away (its view detached) leaves it too
+        parent.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                (main() ?: return).onBackPressedDispatcher.addCallback(back)
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                setFullScreen(false)
+                back.remove()
+            }
+        })
+        if (parent.isAttachedToWindow) main()?.onBackPressedDispatcher?.addCallback(back)
+    }
+
+    private val topButtons = listOf(R.id.diagram_hamburger, R.id.diagram_options).mapNotNull { parent.findViewById<View>(it) }
+
+    private fun main(): app.familygem.main.MainActivity? {
+        var c: Context? = context
+        while (c is android.content.ContextWrapper) {
+            if (c is app.familygem.main.MainActivity) return c
+            c = c.baseContext
+        }
+        return null
+    }
+
+    /** Turns full screen on or off: the shared navigation and the system bars through the main screen, the Tree's own buttons here. */
+    private fun setFullScreen(on: Boolean) {
+        if (on == fullScreen) return
+        main()?.shell?.setFullScreen(on) { showFullScreen(false) } // Another page came on screen: the Tree shows its buttons again
+        showFullScreen(on)
+    }
+
+    private fun showFullScreen(on: Boolean) {
+        fullScreen = on
+        back.isEnabled = on
+        if (on) for (view in topButtons) {
+            hiddenTop[view] = view.visibility
+            view.visibility = View.GONE
+        } else {
+            for ((view, visibility) in hiddenTop) view.visibility = visibility
+            hiddenTop.clear()
+        }
+        search.visibility = if (on || person == null) View.GONE else View.VISIBLE
+        fullScreenButton.setImageResource(if (on) R.drawable.geni_tree_fullscreen_exit else R.drawable.geni_tree_fullscreen)
+        fullScreenButton.contentDescription = context.getString(if (on) R.string.geni_tree_fullscreen_exit else R.string.geni_tree_fullscreen)
     }
 
     /** Puts the colors of [palette] on every view. */
@@ -154,13 +149,6 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
             androidx.core.widget.ImageViewCompat.setImageTintList(button, ColorStateList.valueOf(palette.onBackground))
             button.background = ripple(shape(palette.surface, 16f, palette.outline))
         }
-        panel.background = shape(palette.surface, 28f, palette.outline)
-        tile.background = shape(palette.portraits[0], 16f)
-        initials.setTextColor(palette.portraitText)
-        name.setTextColor(palette.onBackground)
-        copy.setTextColor(palette.onSurfaceVariant)
-        profile.setTextColor(palette.onPrimary)
-        profile.background = ripple(shape(palette.primary, 24f))
     }
 
     /**
@@ -191,38 +179,12 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
         root.setPadding(dp(16f) + left, 0, dp(16f) + right, dp(16f) + bottom)
     }
 
-    /** Shows [selected] in the panel, or hides the chrome (an empty tree, or while the diagram is drawn). */
+    /** Shows the buttons while [selected] is the drawn diagram's fulcrum, or hides them (an empty tree, or while the diagram is drawn). */
     fun showPerson(selected: Person?) {
         person = selected
-        search.visibility = if (selected == null) View.GONE else View.VISIBLE
-        if (selected == null) {
-            root.visibility = View.GONE
-            return
-        }
-        val full = U.properName(selected, true).replace('\n', ' ').trim()
-        name.text = full
-        panel.contentDescription = context.getString(R.string.geni_tree_panel_selected, full)
-        val children = selected.getSpouseFamilies(Global.gc).sumOf { it.getChildRefs().size }
-        val childText = when (children) {
-            0 -> null
-            1 -> context.getString(R.string.geni_tree_child)
-            else -> context.getString(R.string.geni_tree_children, children)
-        }
-        val dates = U.twoDates(selected, true).replace('\n', ' ').trim()
-        copy.text = listOf(dates, childText).filter { !it.isNullOrEmpty() }.joinToString(" · ")
-        copy.visibility = if (copy.text.isEmpty()) View.GONE else View.VISIBLE
-        val wrapper = FileUtil.selectMainMedia(selected)
-        if (wrapper != null) {
-            initials.visibility = View.GONE
-            photo.visibility = View.VISIBLE
-            FileUtil.showImage(wrapper.media, photo, wrapper.options)
-        } else {
-            photo.visibility = View.GONE
-            initials.visibility = View.VISIBLE
-            initials.text = initialsOf(full) ?: ""
-        }
-        root.visibility = View.VISIBLE
-        refreshZoom()
+        search.visibility = if (selected == null || fullScreen) View.GONE else View.VISIBLE
+        root.visibility = if (selected == null) View.GONE else View.VISIBLE
+        if (selected != null) refreshZoom()
     }
 
     /** Dims the zoom button that has reached its limit. */

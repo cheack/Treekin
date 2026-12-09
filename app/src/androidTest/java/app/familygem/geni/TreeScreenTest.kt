@@ -32,8 +32,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The Tree around the diagram: search, parent-family choice, zoom bounds, center, the selected person's panel and Profile, the Adopted and
- * Foster badges per family, and the empty and one-person trees. Each test builds its own throwaway Petrov tree and deletes it afterwards.
+ * The Tree around the diagram: search, parent-family choice, zoom bounds, center, a second tap on the selected card for its Profile,
+ * the Adopted and Foster badges per family, and the empty and one-person trees. Each test builds its own throwaway Petrov tree and deletes it afterwards.
  */
 @RunWith(AndroidJUnit4::class)
 class TreeScreenTest {
@@ -50,7 +50,7 @@ class TreeScreenTest {
         treeId = TreeFixture.open(TreeFixture.build(multi, mode = mode), selected)
         scenario = ActivityScenario.launch(MainActivity::class.java)
         scenario!!.onActivity { it.showFragment(DiagramFragment()) }
-        waitFor { Global.gc != null && panelShown() || mode == "empty" }
+        waitFor { Global.gc != null && buttonsShown() || mode == "empty" }
     }
 
     @After
@@ -74,7 +74,7 @@ class TreeScreenTest {
         throw AssertionError("timed out")
     }
 
-    private fun panelShown(): Boolean {
+    private fun buttonsShown(): Boolean {
         var shown = false
         scenario!!.onActivity { shown = hasDescription(it, context.getString(R.string.geni_tree_zoom_in)) }
         return shown
@@ -96,22 +96,13 @@ class TreeScreenTest {
     private fun withHint(id: Int): Matcher<View> = androidx.test.espresso.matcher.ViewMatchers.withHint(id)
 
     @Test
-    fun panelShowsTheSelectedPerson() {
-        start()
-        onView(withText("Anna Orlova")).check(matches(isDisplayed()))
-        onView(withText(containsString("3 children"))).check(matches(isDisplayed()))
-        onView(withText(R.string.geni_tree_panel_profile)).check(matches(isDisplayed()))
-    }
-
-    @Test
     fun searchSelectsAPersonBeyondTheCards() {
         start()
         searchFor("sidor") // Nobody of that name yet: the dialog shows the empty state
         onView(withText(R.string.geni_tree_search_none)).check(matches(isDisplayed()))
         onView(allOf(withHint(R.string.geni_tree_search), isDisplayed())).perform(replaceText("serg"))
         onView(withText(containsString("Sergei Petrov"))).perform(click())
-        waitFor { Global.indi == "I7" }
-        onView(allOf(withText("Sergei Petrov"), isDisplayed())).check(matches(isDisplayed()))
+        selected("I7")
     }
 
     @Test
@@ -140,7 +131,7 @@ class TreeScreenTest {
         searchFor("serg")
         androidx.test.espresso.Espresso.pressBack()
         assertEquals("I3", Global.indi)
-        onView(withText("Anna Orlova")).check(matches(isDisplayed()))
+        assertTrue(buttonsShown())
     }
 
     @Test
@@ -182,16 +173,15 @@ class TreeScreenTest {
     }
 
     @Test
-    fun profileButtonOpensTheSelectedPerson() {
+    fun tappingTheSelectedCardOpensItsProfile() {
         start()
         tapCard("I4")
-        waitFor { Global.indi == "I4" }
-        waitForText("Nikolai Petrov")
-        onView(withText(R.string.geni_tree_panel_profile)).perform(click())
+        selected("I4")
+        tapCard("I4") // Again: the profile
         waitFor { profileOnTop() }
         compose.waitUntil(10000) { compose.onAllNodesWithText("Nikolai Petrov", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         androidx.test.espresso.Espresso.pressBack()
-        waitFor { !profileOnTop() && panelShown() }
+        waitFor { !profileOnTop() && buttonsShown() }
         assertEquals("I4", Global.indi)
     }
 
@@ -207,11 +197,10 @@ class TreeScreenTest {
     }
 
     @Test
-    fun onePersonTreeStillHasProfile() {
+    fun onePersonTreeOpensTheProfileFromItsCard() {
         start(mode = "one")
-        onView(withText(R.string.geni_tree_panel_profile)).check(matches(isDisplayed()))
-        onView(withText(containsString("children"))).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
-        onView(withText(containsString("child"))).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
+        scenario!!.onActivity { it.findViewById<View>(R.id.tag_fulcrum).performClick() } // A lone card has the fulcrum's view ID
+        waitFor { profileOnTop() }
     }
 
     /** The Edit profile form on top, for [personId]. */
@@ -230,9 +219,15 @@ class TreeScreenTest {
         scenario!!.onActivity { it.findViewById<View>(app.familygem.U.extractNum(personId)).performClick() }
     }
 
-    private fun selectionHolds(personId: String, name: String) {
-        waitFor { Global.indi == personId && panelShown() }
-        waitForText(name)
+    /** Waits until [personId] is selected and the diagram is drawn again around them (the buttons hide while it is drawn). */
+    private fun selected(personId: String) {
+        waitFor { Global.indi == personId && buttonsShown() }
+        Thread.sleep(300)
+        waitFor { buttonsShown() }
+    }
+
+    private fun selectionHolds(personId: String) {
+        selected(personId)
         var selected = false
         scenario!!.onActivity { selected = it.findViewById<View>(app.familygem.U.extractNum(personId)) != null }
         assertTrue(selected)
@@ -241,10 +236,7 @@ class TreeScreenTest {
 
     private fun tapSelectsNikolai() {
         tapCard("I4")
-        selectionHolds("I4", "Nikolai Petrov")
-        tapCard("I4") // Again: stays
-        Thread.sleep(500)
-        selectionHolds("I4", "Nikolai Petrov")
+        selectionHolds("I4")
     }
 
     @Test
@@ -274,12 +266,11 @@ class TreeScreenTest {
         onView(allOf(withText(R.string.foster), isDisplayed())).check(matches(isDisplayed()))
     }
 
-    /** Selects [personId], then Profile and Edit. */
+    /** Selects [personId], opens its profile with a second tap, then Edit. */
     private fun editFromProfile(personId: String) {
         tapCard(personId)
-        waitFor { Global.indi == personId }
-        waitForText(if (personId == "I4") "Nikolai Petrov" else personId)
-        onView(withText(R.string.geni_tree_panel_profile)).perform(click())
+        selected(personId)
+        tapCard(personId)
         waitFor { profileOnTop() }
         val label = context.getString(app.familygem.geni.R.string.geni_profile_edit)
         compose.waitUntil(10000) { compose.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }

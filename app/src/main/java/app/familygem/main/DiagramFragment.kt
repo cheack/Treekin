@@ -91,7 +91,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
     private lateinit var moveLayout: MoveLayout
     private lateinit var box: RelativeLayout
     private var fulcrumView: GraphicPerson? = null
-    private var chrome: app.familygem.geni.TreeChrome? = null // GENI-HOOK zoom buttons and selected-person panel
+    private var chrome: app.familygem.geni.TreeChrome? = null // GENI-HOOK zoom, full screen, center and search buttons
     private var glow: FulcrumGlow? = null
     private lateinit var lines: Lines
     private lateinit var backLines: Lines
@@ -120,10 +120,6 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
         chrome = app.familygem.geni.TreeChrome(binding.root as ViewGroup, object : app.familygem.geni.TreeChrome.Host { // GENI-HOOK
             override fun zoom(factor: Float) = binding.diagramFrame.zoomBy(factor)
             override fun center() = centerOnFulcrum()
-            override fun openProfile(person: Person) {
-                Memory.setLeader(person)
-                startActivity(Intent(context(), ProfileActivity::class.java))
-            }
             override fun canZoomIn() = binding.diagramFrame.canZoomIn()
             override fun canZoomOut() = binding.diagramFrame.canZoomOut()
             override fun select(personId: String): Boolean {
@@ -203,7 +199,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
 
     /** Identifies the fulcrum person to start from, shows the button 'Add the first person' or starts the diagram. */
     private fun startDiagram() {
-        chrome?.showPerson(null) // GENI-HOOK no panel against a stale graph
+        chrome?.showPerson(null) // GENI-HOOK no buttons against a stale graph
         // Finds fulcrum
         val ids = arrayOf(Global.indi, Global.settings.currentTree.root, TreeUtil.findRootId(Global.gc))
         var fulcrum: Person? = null
@@ -505,8 +501,14 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
             layoutDirection = LAYOUT_DIRECTION_LOCALE
             registerForContextMenu(this)
             setOnClickListener {
-                // GENI-HOOK a tap selects the person, as the minicards do; the already selected one stays as it is
-                if (!diagramJob!!.isActive && person.id != Global.indi) clickCard(person) // Avoids multiple clicks
+                if (!diagramJob!!.isActive) { // Avoids multiple clicks
+                    if (person.id == Global.indi) {
+                        Memory.setLeader(person)
+                        startActivity(Intent(getContext(), ProfileActivity::class.java))
+                    } else {
+                        clickCard(person)
+                    }
+                }
             }
         }
 

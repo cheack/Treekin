@@ -36,7 +36,7 @@ class MainActivity : AppCompatActivity() { // GENI-HOOK the drawer is MainDrawer
 
     private lateinit var binding: MainActivityBinding
     lateinit var manager: FragmentManager
-    private lateinit var shell: app.familygem.geni.home.MainShell // GENI-HOOK
+    internal lateinit var shell: app.familygem.geni.home.MainShell // GENI-HOOK (internal: the Tree's full screen)
     lateinit var drawer: app.familygem.geni.home.MainDrawerHost // GENI-HOOK
     /** The pages of the main view, bottom to top (GENI-HOOK: our own stack instead of the FragmentManager one). The last is on screen and resumed, the others are hidden and only started. */
     private val pages = ArrayList<BaseFragment>()
