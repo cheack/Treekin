@@ -337,7 +337,7 @@ object GeniVideos {
 
     private const val MENU_ID = 30
 
-    /** Context menu of a media that is a Geni video: details, tag and untag. [onDone] refreshes the screen after a change. */
+    /** Context menu of a media that is a Geni video: details and tag (untag is in the delete dialog). [onDone] refreshes the screen after a change. */
     fun addMenuItems(context: Context, menu: Menu, person: Person, media: Media, onDone: () -> Unit) {
         val treeId = Global.settings.openTree
         val videoId = GeniMapper.getTag(media, VideoSync.VIDEO_TAG) ?: return
@@ -348,10 +348,6 @@ object GeniVideos {
         }
         menu.add(0, MENU_ID + 1, 0, R.string.geni_video_tag).setOnMenuItemClickListener {
             chooseToTag(context, treeId, person, videoId, onDone)
-            true
-        }
-        menu.add(0, MENU_ID + 2, 0, R.string.geni_video_untag).setOnMenuItemClickListener {
-            confirmUntag(context, treeId, geniId, person, videoId, onDone)
             true
         }
     }

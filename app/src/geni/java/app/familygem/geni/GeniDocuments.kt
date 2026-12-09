@@ -329,7 +329,7 @@ object GeniDocuments {
 
     private const val MENU_ID = 20
 
-    /** Context menu of a media that is a Geni document: details, tag and untag. [onDone] refreshes the screen after a change. */
+    /** Context menu of a media that is a Geni document: details and tag (untag is in the delete dialog). [onDone] refreshes the screen after a change. */
     fun addMenuItems(context: Context, menu: Menu, person: Person, media: Media, onDone: () -> Unit) {
         val treeId = Global.settings.openTree
         val docId = GeniMapper.getTag(media, DocumentSync.DOCUMENT_TAG) ?: return
@@ -340,10 +340,6 @@ object GeniDocuments {
         }
         menu.add(0, MENU_ID + 1, 0, R.string.geni_document_tag).setOnMenuItemClickListener {
             chooseToTag(context, treeId, person, docId, onDone)
-            true
-        }
-        menu.add(0, MENU_ID + 2, 0, R.string.geni_document_untag).setOnMenuItemClickListener {
-            confirmUntag(context, treeId, geniId, person, docId, onDone)
             true
         }
     }

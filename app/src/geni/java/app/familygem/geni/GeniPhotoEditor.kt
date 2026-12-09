@@ -66,30 +66,15 @@ object GeniPhotoEditor {
             chooseToTag(context, treeId, person, photoId, onDone)
             true
         }
-        menu.add(0, MENU_ID + 3, 0, R.string.geni_photo_untag).setOnMenuItemClickListener {
-            // Read on the main thread: the tree is main-thread state
-            val isMain = media.primary != null
-            val personId = person.id
-            val label = "Untag: ${U.properName(person)}"
-            AlertDialog.Builder(context).setMessage(R.string.geni_photo_untag_confirm).setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.geni_photo_untag) { _, _ ->
-                    queue(context, treeId, R.string.geni_photo_untag_queued, onDone) { q ->
-                        q.enqueuePhotoTag(treeId, photoId, geniId, personId, false, label)
-                        // A main photo goes when Geni has chosen another; any other leaves this person at once. The untag is queued already
-                        if (!isMain) try {
-                            PhotoSync(Geni.store(context), AppTreeHost).removeLocal(treeId, geniId, personId, photoId)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            Log.w("GeniSync", "Removing the untagged photo $photoId here failed", e)
-                        }
-                    }
-                }.show()
-            true
-        }
     }
 
     private const val MENU_ID = 9
+
+    /** Treekin offers no "Make media" (3) nor "Make shared media" (7) in the Media page's context menu: every media stays as it is. */
+    fun removeShareItems(menu: Menu) {
+        menu.removeItem(3)
+        menu.removeItem(7)
+    }
 
     /** Runs [work] with the queue off the main thread, then kicks the upload and shows [done]; a failure shows the failed message. */
     private fun queue(context: Context, treeId: Int, done: Int, onDone: () -> Unit, work: suspend (app.familygem.geni.sync.SyncQueue) -> Unit) {
