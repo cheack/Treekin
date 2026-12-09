@@ -41,15 +41,19 @@ object MediaOverviewModel {
         val list = MediaContainerList(gedcom, true).also { person.accept(it) }.list
         val references = if (list.any { it.media.id != null }) RefCounter().also { gedcom.accept(it) }.counts else emptyMap()
         val items = list.map { wrapper ->
-            val media = wrapper.media
-            var caption = media.title.orEmpty()
-            if (Global.settings.expert && media.file != null) {
-                val file = media.file.replace('\\', '/').trimEnd('/').substringAfterLast('/')
-                caption += "\n$file"
-            }
-            MediaItem(wrapper, caption.trim('\n', ' ').ifEmpty { null }, media.id?.let { references[it] ?: 0 })
+            MediaItem(wrapper, caption(wrapper.media), wrapper.media.id?.let { references[it] ?: 0 })
         }
         return MediaOverview(person, U.properName(person), items)
+    }
+
+    /** The title of [media], with its file name in Expert mode; null if there is neither. */
+    fun caption(media: org.folg.gedcom.model.Media): String? {
+        var caption = media.title.orEmpty()
+        if (Global.settings.expert && media.file != null) {
+            val file = media.file.replace('\\', '/').trimEnd('/').substringAfterLast('/')
+            caption += "\n$file"
+        }
+        return caption.trim('\n', ' ').ifEmpty { null }
     }
 }
 
@@ -57,7 +61,7 @@ object MediaOverviewModel {
  * Counts the references to every shared media in one walk of the tree, over the same containers as the old Media page's
  * per-media count (MediaReferences).
  */
-private class RefCounter : Visitor() {
+internal class RefCounter : Visitor() {
     val counts = HashMap<String, Int>()
 
     private fun count(container: MediaContainer): Boolean {

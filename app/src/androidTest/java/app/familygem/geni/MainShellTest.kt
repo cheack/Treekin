@@ -395,6 +395,32 @@ class MainShellTest {
         }
     }
 
+    /** Media is Treekin's grid with its own header: from the menu it opens the drawer, as a media picker it has a back arrow. */
+    @Test
+    fun mediaIsTheTreekinGridInTheMenuAndThePicker() {
+        fun toolbar(main: MainActivity) = main.findViewById<View>(app.familygem.R.id.main_toolbar).visibility
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.sync { MainTabs.show(it, MainTab.HOME) }
+            scenario.sync { openDrawer(it) }
+            scenario.tapDrawer(MainDrawerTags.of(DrawerDestination.MEDIA))
+            scenario.sync {
+                assertOnlyFront(it, app.familygem.geni.media.MediaListFragment::class.java)
+                assertEquals(View.GONE, toolbar(it))
+                assertEquals(DrawerDestination.MEDIA, it.drawer.shown.selected)
+            }
+            compose.onNodeWithTag("medialist:screen").assertExists()
+            compose.onNodeWithTag("medialist:back").assertDoesNotExist()
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java).putExtra(Choice.MEDIA, true)).use { scenario ->
+            scenario.sync {
+                assertOnlyFront(it, app.familygem.geni.media.MediaListFragment::class.java)
+                assertEquals(View.GONE, toolbar(it))
+            }
+            compose.onNodeWithTag("medialist:back").assertExists()
+        }
+    }
+
     @Test
     fun accountCoveredBeforeItAnswersLeavesTheVisiblePageAlone() {
         assumeTrue("needs a Geni login", Geni.isConfigured && app.familygem.geni.auth.EncryptedTokenStore(

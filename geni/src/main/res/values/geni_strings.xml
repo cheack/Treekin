@@ -656,4 +656,18 @@
     <string name="geni_tree_settings_all">All</string>
     <string name="geni_tree_settings_reset">Reset</string>
     <string name="geni_tree_settings_show">Show tree</string>
+
+    <!-- Media list (main menu) -->
+    <string name="geni_media_list_choose">Choose media</string>
+    <string name="geni_media_list_loading">Loading media…</string>
+    <string name="geni_media_list_empty">No photos or documents in this tree yet</string>
+    <string name="geni_media_list_no_shared">No shared media in this tree yet</string>
+    <string name="geni_media_list_empty_hint">Add them from a person\'s profile, in Photos and documents.</string>
+    <string name="geni_media_list_actions">Media actions</string>
+    <string name="geni_media_list_source">Source · %1$s</string>
+    <string name="geni_media_list_shared_unused">Shared · not used</string>
+    <plurals name="geni_media_list_shared">
+        <item quantity="one">Shared · used once</item>
+        <item quantity="other">Shared · used %d times</item>
+    </plurals>
 </resources>

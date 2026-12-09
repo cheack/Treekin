@@ -694,4 +694,20 @@
     <string name="geni_tree_settings_all">Все</string>
     <string name="geni_tree_settings_reset">Сбросить</string>
     <string name="geni_tree_settings_show">Показать дерево</string>
+
+    <!-- Media list (main menu) -->
+    <string name="geni_media_list_choose">Выберите медиа</string>
+    <string name="geni_media_list_loading">Загрузка медиа…</string>
+    <string name="geni_media_list_empty">В этом дереве пока нет фото и документов</string>
+    <string name="geni_media_list_no_shared">В этом дереве пока нет общих медиа</string>
+    <string name="geni_media_list_empty_hint">Добавьте их в профиле человека, в разделе «Фото и документы».</string>
+    <string name="geni_media_list_actions">Действия с медиа</string>
+    <string name="geni_media_list_source">Источник · %1$s</string>
+    <string name="geni_media_list_shared_unused">Общее · не используется</string>
+    <plurals name="geni_media_list_shared">
+        <item quantity="one">Общее · используется %d раз</item>
+        <item quantity="few">Общее · используется %d раза</item>
+        <item quantity="many">Общее · используется %d раз</item>
+        <item quantity="other">Общее · используется %d раза</item>
+    </plurals>
 </resources>

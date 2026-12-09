@@ -189,9 +189,11 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
         /** What the drawer button before the title of [page] does; null where the toolbar is shown (it has the drawer button then). */
         fun drawerAction(main: MainActivity, page: BaseFragment): (() -> Unit)? = if (ownsTop(main, page)) ({ openDrawer(main) }) else null
 
-        /** True if [page] has no toolbar above it and pads itself for the status bar and the cutout. A picker keeps the toolbar on every page, except the People list of a person picker, which has its own header with a back arrow. */
+        /** True if [page] has no toolbar above it and pads itself for the status bar and the cutout. A picker keeps the toolbar on every page, except the People list of a person picker and the Media grid of a media picker, which have their own header with a back arrow. */
         fun ownsTop(main: MainActivity, page: BaseFragment) =
             (main.intent.getBooleanExtra(Choice.PERSON, false) && page is PeopleFragment) ||
-                !picker(main) && (page is HomeFragment || page is PeopleFragment || page is AccountFragment || page is FamilyListFragment)
+                (main.intent.getBooleanExtra(Choice.MEDIA, false) && page is app.familygem.geni.media.MediaListFragment) ||
+                !picker(main) && (page is HomeFragment || page is PeopleFragment || page is AccountFragment || page is FamilyListFragment ||
+                    page is app.familygem.geni.media.MediaListFragment)
     }
 }

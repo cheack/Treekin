@@ -191,7 +191,7 @@ class MainDrawerHost(
             is PeopleFragment, is PersonsFragment -> DrawerDestination.PEOPLE
             is AccountFragment -> DrawerDestination.ACCOUNT
             is FamilyListFragment -> DrawerDestination.FAMILIES
-            is GalleryFragment -> DrawerDestination.MEDIA
+            is GalleryFragment, is app.familygem.geni.media.MediaListFragment -> DrawerDestination.MEDIA
             is TreeSettingsFragment -> DrawerDestination.TREE_SETTINGS
             else -> null
         }

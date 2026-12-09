@@ -52,7 +52,7 @@ class MainActivity : AppCompatActivity() { // GENI-HOOK the drawer is MainDrawer
     private val fragments = listOf<Class<*>>(
         app.familygem.geni.home.HomeFragment::class.java, // GENI-HOOK
         DiagramFragment::class.java, app.familygem.geni.people.PeopleFragment::class.java, app.familygem.geni.families.FamilyListFragment::class.java, // GENI-HOOK People is PeopleFragment, also as a person picker; Families is FamilyListFragment
-        GalleryFragment::class.java, TreeSettingsFragment::class.java
+        app.familygem.geni.media.MediaListFragment::class.java, TreeSettingsFragment::class.java // GENI-HOOK Media is MediaListFragment, also as a media picker
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,7 +85,7 @@ class MainActivity : AppCompatActivity() { // GENI-HOOK the drawer is MainDrawer
         toggle.syncState()
         if (savedInstanceState == null) { // Loads only the first time, not rotating the screen
             val fragment: BaseFragment = if (intent.getBooleanExtra(Choice.PERSON, false)) app.familygem.geni.people.PeopleFragment() // GENI-HOOK a person picker is the People screen
-            else if (intent.getBooleanExtra(Choice.MEDIA, false)) GalleryFragment()
+            else if (intent.getBooleanExtra(Choice.MEDIA, false)) app.familygem.geni.media.MediaListFragment() // GENI-HOOK
             else if (intent.getBooleanExtra(Choice.NOTE, false)) NotesFragment()
             else if (intent.getBooleanExtra(Choice.SOURCE, false)) SourcesFragment()
             else if (intent.getBooleanExtra(Choice.REPOSITORY, false)) RepositoriesFragment()
