@@ -6,14 +6,23 @@ import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 
-/** Keeps the Geni access token. */
+/** Keeps the Geni login: the access token and, for a login of the code flow, its refresh token. */
 interface TokenStore {
     fun get(): AuthResult.Success?
     fun save(token: AuthResult.Success)
     fun clear()
 
+    /** Stores [token] only while [expected] is the stored login, in one step: a sign-out or a newer login in between wins. */
+    fun replace(expected: AuthResult.Success, token: AuthResult.Success): Boolean
+
+    /** Clears the login only while [expected] is the stored one, in one step. */
+    fun clearIf(expected: AuthResult.Success): Boolean
+
     /** State of the login started in the browser, null when no login is pending. */
     var pendingState: String?
+
+    /** PKCE code verifier of the login started in the browser, null when none is pending. */
+    var pendingVerifier: String?
 }
 
 /** Token store in encrypted shared preferences. */
@@ -35,30 +44,60 @@ class EncryptedTokenStore(context: Context) : TokenStore {
         reset = { context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE).edit(commit = true) { clear() } }
     )
 
-    override fun get(): AuthResult.Success? {
+    // Every instance of the process writes the same file: one lock makes replace and clearIf atomic against save and clear
+    override fun get(): AuthResult.Success? = synchronized(LOCK) {
         val token = preferences.getString(TOKEN, null) ?: return null
-        return AuthResult.Success(token, preferences.getLong(EXPIRES_AT, 0))
+        AuthResult.Success(token, preferences.getLong(EXPIRES_AT, 0), preferences.getString(REFRESH_TOKEN, null), preferences.getString(LOGIN_ID, null))
     }
 
-    override fun save(token: AuthResult.Success) = preferences.edit {
-        putString(TOKEN, token.token)
-        putLong(EXPIRES_AT, token.expiresAtMillis)
+    override fun save(token: AuthResult.Success) = synchronized(LOCK) {
+        // commit: the next get() of any instance, and a process death right after, see the new login
+        preferences.edit(commit = true) {
+            putString(TOKEN, token.token)
+            putLong(EXPIRES_AT, token.expiresAtMillis)
+            if (token.refreshToken != null) putString(REFRESH_TOKEN, token.refreshToken) else remove(REFRESH_TOKEN)
+            if (token.loginId != null) putString(LOGIN_ID, token.loginId) else remove(LOGIN_ID)
+        }
     }
 
-    override fun clear() = preferences.edit {
-        remove(TOKEN)
-        remove(EXPIRES_AT)
+    override fun clear() = synchronized(LOCK) {
+        preferences.edit(commit = true) {
+            remove(TOKEN)
+            remove(EXPIRES_AT)
+            remove(REFRESH_TOKEN)
+            remove(LOGIN_ID)
+        }
+    }
+
+    override fun replace(expected: AuthResult.Success, token: AuthResult.Success): Boolean = synchronized(LOCK) {
+        if (get() != expected) return false
+        save(token)
+        true
+    }
+
+    override fun clearIf(expected: AuthResult.Success): Boolean = synchronized(LOCK) {
+        if (get() != expected) return false
+        clear()
+        true
     }
 
     override var pendingState: String?
         get() = preferences.getString(PENDING_STATE, null)
         set(value) = preferences.edit { putString(PENDING_STATE, value) }
 
+    override var pendingVerifier: String?
+        get() = preferences.getString(PENDING_VERIFIER, null)
+        set(value) = preferences.edit { putString(PENDING_VERIFIER, value) }
+
     private companion object {
         const val FILE_NAME = "geni_auth"
         const val TOKEN = "token"
         const val EXPIRES_AT = "expiresAt"
         const val PENDING_STATE = "pendingState"
+        const val REFRESH_TOKEN = "refreshToken"
+        const val LOGIN_ID = "loginId"
+        val LOCK = Any()
+        const val PENDING_VERIFIER = "pendingVerifier"
     }
 }
 

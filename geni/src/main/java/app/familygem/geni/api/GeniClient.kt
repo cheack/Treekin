@@ -1,11 +1,15 @@
 package app.familygem.geni.api
 
 import app.familygem.geni.auth.AuthResult
+import app.familygem.geni.auth.TokenEndpoint
 import app.familygem.geni.auth.TokenStore
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
 import okhttp3.HttpUrl
@@ -67,7 +71,9 @@ class GeniClient(
     private val http: OkHttpClient = OkHttpClient.Builder().retryOnConnectionFailure(false)
         // A redirect could carry the token or a form body to another origin: Geni's API does not redirect, so none is followed
         .followRedirects(false).followSslRedirects(false).build(),
-    private val now: () -> Long = System::currentTimeMillis
+    private val now: () -> Long = System::currentTimeMillis,
+    /** Renews a login that has a refresh token; null (tests, the old implicit logins) for none. */
+    private val refresher: TokenEndpoint? = null
 ) {
     private val gson = Gson()
 
@@ -86,8 +92,42 @@ class GeniClient(
         return gson.fromJson(execute(Request.Builder().url(apiUrl("profile")), candidate = candidate), GeniProfile::class.java)
     }
 
-    /** The valid login now; the requests of one decision use it alone, so they cannot slip to another account. */
-    private fun session(): AuthResult.Success = tokens.get()?.takeIf { it.expiresAtMillis > now() } ?: throw GeniAuthRequiredException()
+    /**
+     * The valid login now; the requests of one decision use it alone, so they cannot slip to another account.
+     * A login that ends within [RENEW_MARGIN_MILLIS] is renewed first when it has a refresh token.
+     */
+    private suspend fun session(): AuthResult.Success {
+        val stored = tokens.get() ?: throw GeniAuthRequiredException()
+        if (stored.expiresAtMillis - RENEW_MARGIN_MILLIS > now()) return stored
+        if (stored.refreshToken != null && refresher != null) return renewed(stored)
+        return stored.takeIf { it.expiresAtMillis > now() } ?: throw GeniAuthRequiredException()
+    }
+
+    /**
+     * The login [seen] renewed from its refresh token, one renewal at a time in the process: Geni replaces the refresh token on every use,
+     * so a second renewal with the same one would be refused. Only the same sign-in ([AuthResult.Success.loginId]) is ever returned:
+     * one already renewed by another request is returned as it is; a sign-out or another sign-in since [seen] stops the request
+     * ([GeniAuthRequiredException] or [GeniSessionChangedException]), so nothing is sent again under another account.
+     * The new login is stored only while the renewed one is still stored. A refused refresh token clears the login; a network failure leaves it.
+     */
+    private suspend fun renewed(seen: AuthResult.Success): AuthResult.Success = renewLock.withLock {
+        val stored = tokens.get() ?: throw GeniAuthRequiredException()
+        if (stored.loginId != seen.loginId) throw GeniSessionChangedException()
+        if (stored != seen && stored.expiresAtMillis - RENEW_MARGIN_MILLIS > now()) return@withLock stored
+        val refresh = stored.refreshToken ?: throw GeniAuthRequiredException()
+        val endpoint = refresher ?: throw GeniAuthRequiredException()
+        // Once sent, the refresh is seen through: Geni has already replaced the refresh token, and only the answer holds the new one
+        withContext(NonCancellable) {
+            val fresh = try {
+                endpoint.refresh(refresh, stored.loginId)
+            } catch (e: GeniAuthRequiredException) {
+                tokens.clearIf(stored)
+                throw e
+            }
+            if (!tokens.replace(stored, fresh)) throw if (tokens.get() == null) GeniAuthRequiredException() else GeniSessionChangedException()
+            fresh
+        }
+    }
 
     /**
      * The signed-in account and its managed guids, both read with the same login, for the "Delete on Geni" confirmation.
@@ -378,9 +418,10 @@ class GeniClient(
     /** Sends the request with the token (a pinned [session] only while it is current); 401 clears that token, 429 is retried once after the rate window. */
     private suspend fun execute(builder: Request.Builder, readTimeoutSeconds: Long? = null, session: AuthResult.Success? = null,
         beforeSend: (suspend () -> Boolean)? = null, candidate: AuthResult.Success? = null): String {
-        val token = candidate ?: session ?: session()
-        val request = builder.header("Authorization", "Bearer ${token.token}").build()
+        var token = candidate ?: session ?: session()
+        var request = builder.header("Authorization", "Bearer ${token.token}").build()
         var retried = false
+        var didRenew = false
         while (true) {
             limiter.acquire()
             // The limiter may have waited: a pinned request goes out only while its login is still the stored one
@@ -396,9 +437,16 @@ class GeniClient(
             }
             when {
                 code in 200..299 -> return body
+                // Geni may end a login before its time: one renewal, then the request again (a pinned one stops, as its login changed)
+                code == 401 && candidate == null && !didRenew && token.refreshToken != null && refresher != null -> {
+                    didRenew = true
+                    token = renewed(token)
+                    if (session != null) throw GeniSessionChangedException()
+                    request = builder.header("Authorization", "Bearer ${token.token}").build()
+                }
                 code == 401 -> {
                     // A late 401 for an old login must not log out a newer one
-                    if (tokens.get() == token) tokens.clear()
+                    tokens.clearIf(token)
                     throw GeniAuthRequiredException()
                 }
                 code == 429 && !retried -> {
@@ -415,4 +463,12 @@ class GeniClient(
         remaining = response.header("X-API-Rate-Remaining")?.toIntOrNull(),
         windowSeconds = response.header("X-API-Rate-Window")?.toIntOrNull()
     )
+
+    private companion object {
+        /** A login this close to its end is renewed before a request, so it does not end while the request waits. */
+        const val RENEW_MARGIN_MILLIS = 5 * 60_000L
+
+        /** One renewal at a time in the process, over every client: they share the stored login. */
+        val renewLock = Mutex()
+    }
 }

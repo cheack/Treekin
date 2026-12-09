@@ -139,8 +139,10 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         }
         loginButton.setOnClickListener {
             val state = OAuth.newState()
+            val verifier = OAuth.newVerifier()
             tokens.pendingState = state
-            startActivity(Intent(Intent.ACTION_VIEW, OAuth.authorizeUrl(Geni.config, state).toUri()))
+            tokens.pendingVerifier = verifier
+            startActivity(Intent(Intent.ACTION_VIEW, OAuth.authorizeUrl(Geni.config, state, OAuth.challengeOf(verifier)).toUri()))
         }
         retryButton.setOnClickListener { model.createTree() }
         // On recreation Android gives back the original launch intent, redirect included: it must not be handled again
@@ -200,17 +202,24 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
             return
         }
         // A rejected redirect leaves the pending state, the saved session and the shown screen alone
-        val result = OAuth.parseRedirect(redirect, System.currentTimeMillis(), tokens.pendingState, Geni.config.redirectUri)
+        // A login started with a verifier takes only a code; one started by an older version (no verifier) only a token
+        val result = OAuth.parseRedirect(redirect, System.currentTimeMillis(), tokens.pendingState, Geni.config.redirectUri,
+            expectCode = tokens.pendingVerifier != null)
         if (result == AuthResult.Invalid) {
             if (tokens.get() == null && !model.holdsState()) showLoggedOut(getString(R.string.geni_login_failed))
             else showSavedState()
             return
         }
-        // The pending state is used only once, so a redirect replayed later (e.g. after process death) is rejected
+        // The pending state and verifier are used only once, so a redirect replayed later (e.g. after process death) is rejected
+        val verifier = tokens.pendingVerifier
         tokens.pendingState = null
+        tokens.pendingVerifier = null
         when (result) {
             // The model finds the account with this login first and stores it only if the account may use the tree
             is AuthResult.Success -> model.completeLogin(result)
+            // The code is exchanged for the login first, with the verifier only this app knows
+            is AuthResult.Code -> if (verifier != null) model.completeLogin { Geni.tokenEndpoint().exchange(result.code, verifier) }
+                else showLoggedOut(getString(R.string.geni_login_failed))
             is AuthResult.Denied -> {
                 model.reset()
                 showLoggedOut(result.message)

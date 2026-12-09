@@ -86,7 +86,7 @@ class GeniLoginViewModel(private val flow: LoginFlow, scope: CoroutineScope? = n
      * interrupted import finished, at once and then opened, as after a fresh login; without it (the Account tab) [LoginState.Account]
      * says so with `canCreate`, and the page sends the user to the Sign in screen.
      */
-    fun openAccount(setup: Boolean = false) = start(null) { mine, p ->
+    fun openAccount(setup: Boolean = false) = start(null) { mine, p, _ ->
         when (val own = flow.ownership(p.id)) {
             TreeOwnership.Other -> mismatch(mine, p)
             else -> {
@@ -101,14 +101,17 @@ class GeniLoginViewModel(private val flow: LoginFlow, scope: CoroutineScope? = n
      * The login is stored only when its account may use this device's tree; for another account nothing is stored and
      * nothing runs under it, so queued edits cannot go out as the wrong user.
      */
-    fun completeLogin(candidate: AuthResult.Success) = start(candidate) { mine, p ->
+    fun completeLogin(candidate: AuthResult.Success) = completeLogin { candidate }
+
+    /** [completeLogin] for a login that must be fetched first ([login]: the exchange of an authorization code); it fails as the rest does. */
+    fun completeLogin(login: suspend () -> AuthResult.Success) = start(login) { mine, p, candidate ->
         // Under the creation lock: a creation that is still registering its tree (it cannot be cancelled) must finish first,
         // or this login would be stored for an account that the tree it is about to register refuses
         val own = createLock.withLock {
             val own = flow.ownership(p.id)
             if (own == TreeOwnership.Other) return@start mismatch(mine, p)
             if (mine != generation) return@start // Dropped (logout, newer login): its login must not be stored
-            flow.accept(candidate)
+            flow.accept(candidate!!)
             own
         }
         when {
@@ -172,16 +175,17 @@ class GeniLoginViewModel(private val flow: LoginFlow, scope: CoroutineScope? = n
 
     private fun mismatch(mine: Int, p: AccountProfile) = publish(mine, LoginState.Failed(Kind.ACCOUNT_MISMATCH, null, p.name, canCreate = false))
 
-    private fun start(candidate: AuthResult.Success?, block: suspend (mine: Int, p: AccountProfile) -> Unit) {
+    private fun start(login: (suspend () -> AuthResult.Success)?, block: suspend (mine: Int, p: AccountProfile, candidate: AuthResult.Success?) -> Unit) {
         job?.cancel()
         val mine = ++generation
         profile = null
         publish(mine, LoginState.LoadingProfile)
         job = work.launch {
             guarded(mine) {
+                val candidate = login?.invoke()
                 val p = flow.profile(candidate)
                 if (mine == generation) profile = p
-                block(mine, p)
+                block(mine, p, candidate)
             }
         }
     }

@@ -80,6 +80,29 @@ class GeniLoginViewModelTest {
     }
 
     @Test
+    fun codeLoginIsExchangedThenCheckedAndStored() = runTest {
+        val flow = FakeFlow()
+        flow.existing = { 3 }
+        val vm = model(flow)
+        vm.completeLogin { login }
+        advanceUntilIdle()
+        assertEquals(listOf<AuthResult.Success?>(login), flow.profileCandidates)
+        assertEquals(listOf(login), flow.accepted)
+        assertEquals(LoginState.ReadyToOpen("V P", 3, created = false), vm.state.value)
+    }
+
+    @Test
+    fun codeExchangeOfflineFailsWithoutStoring() = runTest {
+        val flow = FakeFlow()
+        val vm = model(flow)
+        vm.completeLogin { throw java.io.IOException("offline") }
+        advanceUntilIdle()
+        assertEquals(LoginState.Kind.OFFLINE, (vm.state.value as LoginState.Failed).kind)
+        assertTrue(flow.profileCandidates.isEmpty())
+        assertTrue(flow.accepted.isEmpty())
+    }
+
+    @Test
     fun freshLoginOpensExistingWithoutCreate() = runTest {
         val flow = FakeFlow()
         val gate = CompletableDeferred<Int?>()

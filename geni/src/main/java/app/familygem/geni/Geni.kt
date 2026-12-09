@@ -59,8 +59,13 @@ object Geni {
     fun client(context: Context): GeniClient = client ?: GeniClient(
         baseUrl = "https://${config.host}/api/".toHttpUrl(),
         tokens = EncryptedTokenStore(context.applicationContext),
-        limiter = limiter
+        limiter = limiter,
+        refresher = tokenEndpoint()
     ).also { client = it }
+
+    /** Geni's token endpoint: exchanges the code of a login, and renews a login from its refresh token. */
+    fun tokenEndpoint(): app.familygem.geni.auth.TokenEndpoint =
+        app.familygem.geni.auth.TokenEndpoint("https://${config.host}/".toHttpUrl(), config.appId, config.redirectUri)
 
     /** IDs of deleted trees whose Geni rows are still being removed: a new tree must not take one, or the cleanup would wipe it. */
     private val cleaning = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()

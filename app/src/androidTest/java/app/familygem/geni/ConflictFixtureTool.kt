@@ -101,7 +101,10 @@ class ConflictFixtureTool {
             override fun get() = AuthResult.Success("abc", Long.MAX_VALUE)
             override fun save(token: AuthResult.Success) {}
             override fun clear() {}
+            override fun replace(expected: AuthResult.Success, token: AuthResult.Success) = false
+            override fun clearIf(expected: AuthResult.Success) = false
             override var pendingState: String? = null
+            override var pendingVerifier: String? = null
         }
         val field = Geni::class.java.getDeclaredField("client").apply { isAccessible = true }
         val realClient = field.get(Geni)
