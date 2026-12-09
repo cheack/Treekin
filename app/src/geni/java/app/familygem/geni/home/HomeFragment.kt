@@ -268,11 +268,6 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
             val openMenu = remember { MainShell.drawerAction(requireActivity() as MainActivity, this@HomeFragment) }
             if (openMenu != null) DrawerButton(openMenu)
             Column(modifier = Modifier.weight(1f).offset(x = if (openMenu != null) (-8).dp else 0.dp)) {
-                val today = remember {
-                    DateUtils.formatDateTime(requireContext(), System.currentTimeMillis(),
-                        DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_YEAR)
-                }
-                Text(today, color = c.onSurfaceVariant, style = t.supporting)
                 Text(Global.settings.currentTree.title ?: getString(GR.string.geni_home), color = c.onBackground, style = t.display)
             }
             Surface(shape = CircleShape, color = c.container, modifier = Modifier.size(48.dp).clickable(
