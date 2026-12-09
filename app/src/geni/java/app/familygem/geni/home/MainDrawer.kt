@@ -74,7 +74,6 @@ class MainDrawerState {
 /** What the drawer's rows and buttons do; [MainActivity][app.familygem.main.MainActivity] carries them out. */
 interface MainDrawerActions {
     fun close()
-    fun rename()
     fun save()
     fun revert()
     fun open(destination: DrawerDestination)
@@ -87,7 +86,6 @@ interface MainDrawerActions {
 object MainDrawerTags {
     const val PANEL = "drawer"
     const val CLOSE = "drawer:close"
-    const val RENAME = "drawer:rename"
     const val SAVE = "drawer:save"
     const val MORE = "drawer:more"
     const val ROOT = "drawer:root"
@@ -97,7 +95,7 @@ object MainDrawerTags {
 }
 
 /**
- * Treekin's main menu, the panel of the main screen's drawer: the open tree with Rename (and Save when edits wait), the tree's own pages,
+ * Treekin's main menu, the panel of the main screen's drawer: the open tree (with Save when edits wait), the tree's own pages,
  * then the app's. Where no bar or rail shows (a picker, a page like Media) it also lists Home, Tree, People and Account.
  * The panel scrolls, every control is at least 48 dp, and [closeFocus] lets the host put the keyboard focus on Close when it opens.
  */
@@ -139,7 +137,7 @@ private fun Header(state: MainDrawerState, actions: MainDrawerActions, closeFocu
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f).padding(top = 12.dp, end = 8.dp)) {
                 if (state.treeName != null) {
-                    // A long name wraps to three lines; the whole name is in Tree settings and in Rename
+                    // A long name wraps to three lines; the whole name is in Tree settings
                     Text(state.treeName!!, color = c.onBackground, style = t.title, maxLines = 3, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { heading() })
                 } else Text(stringResource(R.string.app_name), color = c.onBackground, style = t.title,
@@ -149,16 +147,11 @@ private fun Header(state: MainDrawerState, actions: MainDrawerActions, closeFocu
                 Icon(Icons.Filled.Close, stringResource(GR.string.geni_drawer_close), tint = c.onBackground)
             }
         }
-        if (state.treeName != null) FlowRow(
+        if (state.treeName != null && state.unsaved) FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
             itemVerticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp, end = 16.dp)
         ) {
-            OutlinedButton(onClick = actions::rename, modifier = Modifier.heightIn(min = 48.dp).testTag(MainDrawerTags.RENAME),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = c.primary)) {
-                Icon(Icons.Filled.Edit, null, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.rename), style = t.supportingStrong, modifier = Modifier.padding(start = 8.dp))
-            }
-            if (state.unsaved) {
+            run {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Button(onClick = actions::save, modifier = Modifier.heightIn(min = 48.dp).testTag(MainDrawerTags.SAVE),
                         colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = c.onPrimary)) {

@@ -26,7 +26,6 @@ class DrawerScreenshotTest {
 
     private val actions = object : MainDrawerActions {
         override fun close() {}
-        override fun rename() {}
         override fun save() {}
         override fun revert() {}
         override fun open(destination: DrawerDestination) {}

@@ -54,7 +54,6 @@ class MainDrawerHost(
 
     private val actions = object : MainDrawerActions {
         override fun close() = layout.closeDrawer(GravityCompat.START)
-        override fun rename() = TreeUtil.renameTree(main, Global.settings.openTree) { main.refreshInterface() }
         override fun save() {
             close()
             main.saveTree()

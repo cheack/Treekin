@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.familygem.geni.home.DrawerDestination
@@ -380,11 +381,12 @@ class MainShellTest {
                 assertFalse("Go to tree root off the Tree", state.rootAction)
             }
             compose.onNodeWithTag(MainDrawerTags.of(DrawerDestination.HOME)).assertDoesNotExist()
-            for (tag in listOf(MainDrawerTags.CLOSE, MainDrawerTags.RENAME, MainDrawerTags.of(DrawerDestination.FAMILIES),
+            for (tag in listOf(MainDrawerTags.CLOSE, MainDrawerTags.of(DrawerDestination.FAMILIES),
                 MainDrawerTags.of(DrawerDestination.MEDIA), MainDrawerTags.SYNC, MainDrawerTags.SETTINGS))
                 compose.onNodeWithTag(tag).assertExists()
             compose.onNodeWithTag(MainDrawerTags.of(DrawerDestination.TREE_SETTINGS)).assertDoesNotExist() // Not in the menu
             compose.onNodeWithTag(MainDrawerTags.SAVE).assertDoesNotExist() // Nothing to save
+            compose.onNodeWithText(context(app.familygem.R.string.rename)).assertDoesNotExist() // No Rename in the menu
             scenario.tapDrawer(MainDrawerTags.of(DrawerDestination.FAMILIES))
             scenario.sync {
                 assertFalse("drawer still open", isDrawerOpen(it))
