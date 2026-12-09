@@ -27,7 +27,8 @@ internal object ProfileIcons {
     val check by lazy { stroke("check", "M20 6 9 17l-5-5", width = 2.4f) }
     val lock by lazy { stroke("lock", "M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z", "M8 11V7a4 4 0 0 1 8 0v4") }
     val external by lazy { stroke("external", "M7 17 17 7M8 7h9v9") }
-    val merge by lazy { stroke("merge", "M6 3v6a6 6 0 0 0 6 6h6M18 21v-6M14 11l4 4-4 4") }
+    /** Two branches from the bottom joining into one line that goes up: two profiles become one. */
+    val merge by lazy { stroke("merge", "M8 7l4-4 4 4", "M12 3v7", "M12 10c0 4.5-7 5-7 11", "M12 10c0 4.5 7 5 7 11") }
     val download by lazy { stroke("download", "M12 3v12M7 10l5 5 5-5M5 21h14") }
     val trash by lazy { stroke("trash", "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3") }
     val diagram by lazy { stroke("diagram", "M12 3v6M12 9H6v4M12 9h6v4M4 13h4v4H4zM16 13h4v4h-4z") }
