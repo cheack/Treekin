@@ -44,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Shape
@@ -264,13 +266,35 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
     @Composable
     private fun HomeHeader(c: TreekinColors) {
         val t = TreekinTheme.typography
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        val title = Global.settings.currentTree.title ?: getString(GR.string.geni_home)
+        // A long tree name shrinks step by step down to the title size, so that it fits in two lines without breaking a word;
+        // still too long at the smallest size, it ends with an ellipsis. Hidden until the size is settled, so no step shows
+        var style by remember(title) { mutableStateOf(t.display) }
+        var settled by remember(title) { mutableStateOf(false) }
+        val density = LocalDensity.current
+        val line = with(density) { style.lineHeight.toDp() }
+        // The buttons stay level with the first line
+        val buttonTop = ((line - 48.dp) / 2).coerceAtLeast(0.dp)
+        val titleTop = ((48.dp - line) / 2).coerceAtLeast(0.dp)
+        Row(verticalAlignment = Alignment.Top) {
             val openMenu = remember { MainShell.drawerAction(requireActivity() as MainActivity, this@HomeFragment) }
-            if (openMenu != null) DrawerButton(openMenu)
-            Column(modifier = Modifier.weight(1f).offset(x = if (openMenu != null) (-8).dp else 0.dp)) {
-                Text(Global.settings.currentTree.title ?: getString(GR.string.geni_home), color = c.onBackground, style = t.display)
+            if (openMenu != null) DrawerButton(openMenu, Modifier.padding(top = buttonTop))
+            Column(modifier = Modifier.weight(1f).offset(x = if (openMenu != null) (-8).dp else 0.dp).padding(top = titleTop)) {
+                Text(title, color = c.onBackground, style = style, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.drawWithContent { if (settled) drawContent() },
+                    onTextLayout = { layout ->
+                        val tooBig = layout.hasVisualOverflow || (0 until layout.lineCount - 1).any { i ->
+                            // A line that ends inside a word: the word is wider than the line
+                            val end = layout.getLineEnd(i)
+                            end in 1 until title.length && title[end - 1].isLetterOrDigit() && title[end].isLetterOrDigit()
+                        }
+                        if (tooBig && style.fontSize > t.title.fontSize) {
+                            val size = (style.fontSize.value - 2f).coerceAtLeast(t.title.fontSize.value)
+                            style = style.copy(fontSize = size.sp, lineHeight = (size * t.display.lineHeight.value / t.display.fontSize.value).sp)
+                        } else settled = true
+                    })
             }
-            Surface(shape = CircleShape, color = c.container, modifier = Modifier.size(48.dp).clickable(
+            Surface(shape = CircleShape, color = c.container, modifier = Modifier.padding(top = buttonTop).size(48.dp).clickable(
                 onClickLabel = getString(GR.string.geni_home_search)) {
                 (requireActivity() as MainActivity).showFragment(PeopleFragment.withSearchFocus())
             }) {
