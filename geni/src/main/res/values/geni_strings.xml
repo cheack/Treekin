@@ -678,4 +678,7 @@
     <string name="geni_backup_no_tree">there is no tree to back up</string>
     <string name="geni_backup_no_folder">the folder cannot be written to</string>
     <string name="geni_backup_no_picker">No app to choose a folder</string>
+
+    <!-- About -->
+    <string name="geni_about_tagline">Your Geni family tree on your phone, even offline</string>
 </resources>

@@ -59,7 +59,7 @@ fun AboutScreen(state: AboutState, actions: AboutActions) {
                 AndroidView(factory = { context -> ImageView(context).apply { setImageResource(app.familygem.R.mipmap.icon); importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO } },
                     modifier = Modifier.size(88.dp).clip(RoundedCornerShape(20.dp)))
                 Text(stringResource(app.familygem.R.string.app_name), color = c.onBackground, style = t.title, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
-                Text(stringResource(app.familygem.R.string.tagline), color = c.onSurfaceVariant, style = t.supporting, textAlign = TextAlign.Center)
+                Text(stringResource(GR.string.geni_about_tagline), color = c.onSurfaceVariant, style = t.supporting, textAlign = TextAlign.Center)
                 Text(state.version, color = c.onSurfaceVariant, style = t.supporting, textAlign = TextAlign.Center)
                 if (state.website != null) Text(state.website, color = c.primary, style = t.supporting.copy(textDecoration = TextDecoration.Underline),
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp).clickable(role = Role.Button, onClick = actions::website).padding(horizontal = 8.dp, vertical = 12.dp))

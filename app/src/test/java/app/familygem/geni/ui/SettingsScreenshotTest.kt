@@ -61,7 +61,7 @@ class SettingsScreenshotTest {
         SettingsScreen(settings, noSettingsActions)
     }
 
-    private fun about(look: Look) = rule.shoot("about_screen", look) { AboutScreen(AboutState("Version 1.3.0.3"), noAboutActions) }
+    private fun about(look: Look) = rule.shoot("about_screen", look) { AboutScreen(AboutState("Version 0.1.0"), noAboutActions) }
 
     @Test fun settingsLight() = settings(Look.LIGHT)
     @Test @Config(qualifiers = "+night") fun settingsDark() = settings(Look.DARK)

@@ -718,4 +718,7 @@
     <string name="geni_backup_no_tree">нет дерева для копии</string>
     <string name="geni_backup_no_folder">в эту папку нельзя записать</string>
     <string name="geni_backup_no_picker">Нет приложения для выбора папки</string>
+
+    <!-- О программе -->
+    <string name="geni_about_tagline">Ваше дерево Geni в телефоне, даже без интернета</string>
 </resources>
