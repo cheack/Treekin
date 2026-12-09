@@ -350,6 +350,7 @@ Roadmap: [2026-11-26-modern-ui-roadmap.md](2026-11-26-modern-ui-roadmap.md). Kee
 ## Progress log
 
 One line per merged PR or finished stage, newest first: what now works for the user, and the PR.
+- 2026-12-09: "See all" in the Family section of a person opens a new Relatives screen in the Treekin design: one card per family (parents and siblings, half-siblings, partners and children) with Adopted and Foster marks, "Add a relative" and "Link an existing person". A tap opens the relative, a long press on a person or a family title opens the same menu as before (unlink, move, lineage, delete). Not committed to a PR yet.
 - 2026-12-05: Treekin sends nothing to Family Gem or GeoNames: no credential fetch at launch, and place fields are plain manual entry. Geni sync is unchanged. Committed directly, no PR.
 - 2026-12-04: Treekin opens Geni Login directly when there is no usable saved tree, and Back from it leaves the app; the Trees list never shows, and a birthday notification opens the person in the Tree. Committed directly in `e4f46d2`, no PR.
 - 2026-12-03: The main menu is redesigned in Treekin colors and type: the tree name with Rename, Save and Undo changes while edits wait, Families and Media with counts, Tree settings, Go to tree root on the Tree, Sync backlog and Settings, and Home, Tree, People and Account on pages without the bottom bar. Committed directly, no PR.

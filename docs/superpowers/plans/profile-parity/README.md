@@ -27,3 +27,16 @@ Intentional differences:
 - A Life "See all" link was added; Private has the lock in both themes (the dark artboard has none).
 - Photo tiles show the media (a missing file leaves the tile color); documents show the app's generated icon, not the design's glyph.
 - Not verified on a device: RTL (the emulator's force-RTL has no effect here), landscape insets.
+
+## Relatives screen ("See all" of Family)
+
+No artboard: it is built from the Family card's parts (header, 28 dp cards, `PersonRow` with the lineage chip, primary pill) and the Profile card's palette.
+- `RelativesOverviewModel` groups relatives as the old `RelativesFragment` did: each family the person comes from (parents, then siblings; title Origin, Adoptive or
+  Foster family), the other families of each parent (half-siblings; Paternal or Maternal family), then the own families (partner, then children). Empty and repeated
+  families are left out. Rows read "Role · years".
+- `RelativesOverviewScreen` is a second Compose view over the card (`ProfileOverviewHost.RelativesActor`); Back closes it and the card is where it was.
+- No change in upstream code: the old Relatives page stays selected underneath, and a long press on a row or a family title shows the context menu of the matching old
+  view, so unlink, move, lineage, delete (with the Geni checks) are still upstream's code. A tap on a relative opens its Profile card; a tap on a family title opens `FamilyActivity`.
+- Goldens `app/src/test/screenshots/relatives_*.png` (light, dark, large text, RTL). Not checked on a device: the context menus, Back, RTL.
+- Without Expert mode the old page has no family titles, so a long press on a title does nothing there.
+
