@@ -57,8 +57,7 @@ import app.familygem.geni.R as GR
 
 /**
  * Puts the Treekin Profile card over [ProfileActivity]. The activity and its three pages stay underneath: "See all" of Family
- * and of Photos and documents slide a screen over the card, "All details" of More actions uncovers the Events page, and Back
- * brings the card again. A launch that names a page ([Extra.PAGE]) gets no card.
+ * and of Photos and documents slide a screen over the card, and Back brings the card again. A launch that names a page ([Extra.PAGE]) gets no card.
  */
 object ProfileOverviewHost {
 
@@ -69,8 +68,6 @@ object ProfileOverviewHost {
         var canLink by mutableStateOf(false)
         var sync: PersonSync? = null
         var person: Person? = null
-        /** Brings the card back over the Events page that "All details" uncovered. */
-        lateinit var back: OnBackPressedCallback
         /** The Relatives screen: its own view over the card, made when "See all" of Family is first tapped. */
         var relativesView: ComposeView? = null
         var relatives by mutableStateOf<RelativesOverview?>(null)
@@ -117,10 +114,6 @@ object ProfileOverviewHost {
             val i = activity.insets
             holder.insets = intArrayOf(i.left, i.top, i.right, i.bottom)
         }
-        holder.back = object : OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() = show(activity, holder)
-        }
-        activity.onBackPressedDispatcher.addCallback(activity, holder.back)
         // As the Media page's "New media": a simple media of the person, with the file chosen and maybe cropped
         holder.addMedia = activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val current = holder.person ?: return@registerForActivityResult
@@ -191,19 +184,6 @@ object ProfileOverviewHost {
         } catch (e: Exception) {
             Log.e("GeniProfile", "Profile card of ${person.id} not built", e)
         }
-    }
-
-    private fun hide(holder: Holder) {
-        holder.view.visibility = View.GONE
-        holder.pages?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-        holder.back.isEnabled = true
-    }
-
-    private fun show(activity: ProfileActivity, holder: Holder) {
-        holder.back.isEnabled = false
-        holder.view.visibility = View.VISIBLE
-        holder.pages?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        rebuild(activity, holder)
     }
 
     /** Waiting, failed and conflicting changes of this person, from the stored upload jobs (as the People list shows them). */
@@ -342,12 +322,6 @@ object ProfileOverviewHost {
 
         override fun newRelative() = activity.newRelative()
 
-        /** The old Events page: every event, note and source of the person, with its add button. */
-        private fun showDetails() {
-            activity.selectPage(1)
-            hide(holder)
-        }
-
         override fun linkRelative() = activity.linkRelative()
 
         /** The Relatives screen over the card. The Relatives page is selected underneath: its rows and context menus do the editing. */
@@ -440,8 +414,6 @@ object ProfileOverviewHost {
             val upstream = (0 until menu.size() - geni.size).map { menu.getItem(it) }
             fun dismissThen(run: () -> Unit): () -> Unit = { holder.sheet = null; run() }
             val main = mutableListOf<SheetItem>()
-            main += SheetItem(ProfileIcons.list, activity.getString(GR.string.geni_profile_all_details), activity.getString(GR.string.geni_profile_all_details_hint),
-                action = dismissThen(::showDetails))
             var delete: SheetItem? = null
             for (item in upstream) {
                 val title = item.title.toString()

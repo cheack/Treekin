@@ -532,9 +532,7 @@
     <string name="geni_profile_public">Открытый</string>
     <string name="geni_profile_managed">Вы управляете</string>
     <string name="geni_profile_life">Жизнь</string>
-    <string name="geni_profile_life_empty">Фактов о жизни пока нет. Добавьте их через «Изменить» или «Все сведения» в меню.</string>
-    <string name="geni_profile_all_details">Все сведения</string>
-    <string name="geni_profile_all_details_hint">События, заметки и источники</string>
+    <string name="geni_profile_life_empty">Фактов о жизни пока нет. Добавьте их через «Изменить».</string>
     <string name="geni_profile_about">О человеке</string>
     <string name="geni_profile_family">Семья</string>
     <string name="geni_profile_media">Фото и документы</string>
