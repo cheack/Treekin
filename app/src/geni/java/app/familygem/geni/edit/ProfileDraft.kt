@@ -44,6 +44,8 @@ sealed class ProfileError {
     data class Date(val tag: String) : ProfileError()
     data class Event(val tag: String, val errors: Set<EventError>) : ProfileError()
     object Email : ProfileError()
+    /** A new person needs at least a first name: without one it has no name anywhere in the tree. */
+    object FirstName : ProfileError()
 }
 
 /**
@@ -122,6 +124,7 @@ data class ProfileDraft(
      */
     fun errors(current: (String) -> Pair<app.familygem.geni.map.LocationParts, Boolean>): List<ProfileError> {
         val errors = mutableListOf<ProfileError>()
+        if (isNew && this[ProfileKey.FIRST].trim().isEmpty()) errors += ProfileError.FirstName // First: the focus goes to the first error
         for (tag in EVENT_TAGS) {
             if (tag == DEATH && !dead) continue
             val draft = events[tag] ?: continue

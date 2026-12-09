@@ -362,6 +362,7 @@
     <string name="geni_lineage_note">Geni хранит это в связи ребёнка с семьёй. Позже изменить можно только на geni.com.</string>
     <string name="geni_lineage_blocked">API Geni не умеет менять тип родства. Измените его на geni.com; он попадёт в это дерево при следующем обновлении.</string>
     <string name="geni_email_invalid">Введите корректный email или оставьте поле пустым</string>
+    <string name="geni_first_name_required">Введите имя</string>
     <string name="geni_email_not_saved">Не удалось сохранить email. Повторите или очистите поле email.</string>
     <string name="geni_videos">Видео Geni</string>
     <string name="geni_videos_loading">Загрузка видео из Geni…</string>

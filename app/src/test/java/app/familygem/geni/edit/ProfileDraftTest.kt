@@ -230,6 +230,20 @@ class ProfileDraftTest {
         assertNull(GeniMapper.getLocation(baptism))
     }
 
+    private val noPlace = { _: String -> LocationParts.EMPTY to false }
+
+    @Test
+    fun aNewPersonNeedsAFirstName() {
+        val draft = ProfileDraft.of(Person(), noVersion) // No ID: a person being added
+        assertEquals(listOf(ProfileError.FirstName), draft.errors(noPlace))
+        assertEquals(listOf(ProfileError.FirstName), draft.with(ProfileKey.FIRST, "  ").with(ProfileKey.LAST, "Petrov").errors(noPlace))
+        assertEquals(emptyList<ProfileError>(), draft.with(ProfileKey.FIRST, "Ivan").errors(noPlace))
+    }
+
+    @Test
+    fun anExistingPersonIsNotAskedForAFirstName() =
+        assertEquals(emptyList<ProfileError>(), ProfileDraft.of(anna(), noVersion).with(ProfileKey.FIRST, "").errors(noPlace))
+
     @Test
     fun theErrorsOfASaveAreNotNeededToRestoreTheDraft() {
         val draft = ProfileDraft.of(anna(), noVersion).with(ProfileKey.FIRST, "Anne")

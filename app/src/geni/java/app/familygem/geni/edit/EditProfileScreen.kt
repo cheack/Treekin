@@ -72,6 +72,7 @@ internal fun focusTag(error: ProfileError): String = when (error) {
     is ProfileError.Date -> "row:${error.tag}"
     is ProfileError.Event -> "row:${error.tag}"
     ProfileError.Email -> "field:email"
+    ProfileError.FirstName -> "field:${ProfileKey.FIRST}"
 }
 
 /** "Russian" and "Русский" for a Geni locale code, from Geni's catalog ("Russian - Русский (ru)"). */
@@ -141,14 +142,21 @@ private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent
     val t = TreekinTheme.typography
     val scroll = rememberScrollState()
     val emailFocus = remember { FocusRequester() }
+    val firstFocus = remember { FocusRequester() }
     fun set(key: String) = { value: String -> model.updateDraft { it.with(key, value) } }
     val errors = state.errors
     LaunchedEffect(errors) {
-        if (errors.firstOrNull() == ProfileError.Email) runCatching { emailFocus.requestFocus() }
+        when (errors.firstOrNull()) {
+            ProfileError.Email -> runCatching { emailFocus.requestFocus() }
+            ProfileError.FirstName -> runCatching { firstFocus.requestFocus() }
+            else -> Unit
+        }
     }
     @Composable
     fun field(key: String, label: Int, modifier: Modifier = Modifier, placeholder: String? = null, noSlash: Boolean = true) =
-        EditField(stringResource(label), draft[key], set(key), modifier, tag = "field:$key", placeholder = placeholder, noSlash = noSlash)
+        if (key == ProfileKey.FIRST) EditField(stringResource(label), draft[key], set(key), modifier, tag = "field:$key", placeholder = placeholder, noSlash = noSlash,
+            focus = firstFocus, error = if (ProfileError.FirstName in errors) stringResource(R.string.geni_first_name_required) else null)
+        else EditField(stringResource(label), draft[key], set(key), modifier, tag = "field:$key", placeholder = placeholder, noSlash = noSlash)
 
     Column(
         Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = gutter).padding(top = 8.dp, bottom = 24.dp),
