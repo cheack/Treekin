@@ -350,6 +350,7 @@ Roadmap: [2026-11-26-modern-ui-roadmap.md](2026-11-26-modern-ui-roadmap.md). Kee
 ## Progress log
 
 One line per merged PR or finished stage, newest first: what now works for the user, and the PR.
+- 2026-12-09: Media in the main menu is a Treekin grid: each photo or document with whom it belongs to (a person, a couple, a source, or shared and how often used); a tap opens the Media card, a long press deletes; the media picker shows the shared media the same way. The Tree has a Full screen button, and the person panel under the tree is gone: a second tap on the selected card opens the profile. Committed directly, no PR.
 - 2026-12-09: A photo or document opens a Media card in the Treekin design: a large preview, its type, notes, who it belongs to, and its actions (choose file, Geni details and tag, delete). "Make shared media" and "Untag on Geni" are no longer offered in the media menus. Committed directly, no PR.
 - 2026-12-09: "See all" in Photos and documents opens a new screen in the Treekin design: a grid of photos and documents with their titles and how many records share them, "Add a photo or document", and the same long-press menu as before. Committed directly, no PR.
 - 2026-12-09: Life on the Profile card has no "See all" any more and says when there are no facts; "All details" in More actions opens every event, note and source of the person. Committed directly, no PR.
