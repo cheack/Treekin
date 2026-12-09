@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.folg.gedcom.model.Family
 import org.folg.gedcom.model.Media
 import org.folg.gedcom.model.Person
 import java.util.WeakHashMap
@@ -64,6 +65,10 @@ object ProfileOverviewHost {
         var sync: PersonSync? = null
         var person: Person? = null
         lateinit var back: OnBackPressedCallback
+        /** The Relatives screen: its own view over the card, made when "See all" of Family is first tapped. */
+        var relativesView: ComposeView? = null
+        var relatives by mutableStateOf<RelativesOverview?>(null)
+        var relativesBack: OnBackPressedCallback? = null
     }
 
     private class Sheet(val main: List<SheetItem>, val last: List<SheetItem>)
@@ -133,6 +138,11 @@ object ProfileOverviewHost {
     private fun rebuild(activity: ProfileActivity, holder: Holder) {
         val person = holder.person ?: return
         val gedcom = Global.gc ?: return
+        if (holder.relativesView?.visibility == View.VISIBLE) try {
+            holder.relatives = RelativesOverviewModel.build(activity, gedcom, person)
+        } catch (e: Exception) {
+            Log.e("GeniProfile", "Relatives of ${person.id} not built", e)
+        }
         try {
             holder.canLink = U.linkablePersons(person)
             holder.overview = ProfileOverviewModel.build(activity, gedcom, person, holder.sync)
@@ -187,6 +197,68 @@ object ProfileOverviewHost {
         }
     }
 
+    private fun closeRelatives(holder: Holder) {
+        holder.relativesBack?.isEnabled = false
+        holder.relativesView?.let { slideOut(it, holder.view) }
+        holder.view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+    }
+
+    private val windowCurve = android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f) // fast_out_slow_in, as the window slide of the other screens
+
+    /**
+     * The window slide of the other screens (`geni_slide_in` and `geni_slide_out`): the Relatives screen comes from the right edge while the
+     * card moves a quarter of the width to the left; 300 ms, no fade. Android's animator scale applies, so it is off with animations off.
+     */
+    private fun slideIn(view: View, card: View) {
+        view.animate().cancel()
+        card.animate().cancel()
+        view.visibility = View.VISIBLE
+        view.translationX = view.width.takeIf { it > 0 }?.toFloat() ?: view.resources.displayMetrics.widthPixels.toFloat()
+        view.animate().translationX(0f).setDuration(300).setInterpolator(windowCurve).start()
+        card.animate().translationX(-card.width * 0.25f).setDuration(300).setInterpolator(windowCurve).start()
+    }
+
+    /** The reverse (`geni_slide_back_in` and `geni_slide_back_out`). */
+    private fun slideOut(view: View, card: View) {
+        view.animate().cancel()
+        card.animate().cancel()
+        view.animate().translationX(view.width.toFloat()).setDuration(300).setInterpolator(windowCurve)
+            .withEndAction { view.visibility = View.GONE; view.translationX = 0f }.start()
+        card.animate().translationX(0f).setDuration(300).setInterpolator(windowCurve).start()
+    }
+
+    /** What the Relatives screen does on a tap: the same code the old Relatives page runs, reached through its own rows. */
+    private class RelativesActor(val activity: ProfileActivity, val holder: Holder, val card: ProfileActions) : app.familygem.geni.profile.RelativesActions {
+        override val canLink get() = card.canLink
+        override fun back() = activity.onBackPressedDispatcher.onBackPressed()
+        override fun openRelative(member: RelativeMember) = card.openRelative(member.person)
+        override fun newRelative() = card.newRelative()
+        override fun linkRelative() = card.linkRelative()
+
+        override fun openFamily(group: RelativesGroup) {
+            Memory.setLeader(group.family)
+            activity.startActivity(Intent(activity, app.familygem.detail.FamilyActivity::class.java))
+        }
+
+        override fun memberMenu(group: RelativesGroup, member: RelativeMember) {
+            find { it.tag == member.person.id && (it.getTag(AppR.id.tag_family) as? Family)?.id == group.family.id }?.showContextMenu()
+        }
+
+        override fun groupMenu(group: RelativesGroup) {
+            find { it.getTag(AppR.id.tag_object) != null && (it.getTag(AppR.id.tag_family) as? Family)?.id == group.family.id }?.showContextMenu()
+        }
+
+        /** The row or the group title the old Relatives page placed; it carries the context menu. */
+        private fun find(match: (View) -> Boolean): View? {
+            fun search(view: View): View? {
+                if (match(view)) return view
+                if (view is ViewGroup) for (i in 0 until view.childCount) search(view.getChildAt(i))?.let { return it }
+                return null
+            }
+            return activity.getPageFragment(2).view?.let(::search)
+        }
+    }
+
     private class Actions(val activity: ProfileActivity, val holder: Holder) : ProfileActions {
         private val person get() = holder.person!!
 
@@ -210,7 +282,30 @@ object ProfileOverviewHost {
         }
 
         override fun showLife() = showPage(1)
-        override fun showFamily() = showPage(2)
+        /** The Relatives screen over the card. The Relatives page is selected underneath: its rows and context menus do the editing. */
+        override fun showFamily() {
+            activity.selectPage(2)
+            val content = activity.findViewById<ViewGroup>(android.R.id.content)
+            val view = holder.relativesView ?: ComposeView(activity).apply {
+                isClickable = true
+                elevation = 110f // Above the card
+                holder.relativesView = this
+                val relatives = RelativesActor(activity, holder, this@Actions)
+                holder.relativesBack = object : OnBackPressedCallback(false) {
+                    override fun handleOnBackPressed() = closeRelatives(holder)
+                }.also { activity.onBackPressedDispatcher.addCallback(activity, it) }
+                ScreenHost.setContent(this) {
+                    CompositionLocalProvider(LocalContentColor provides TreekinTheme.colors.onBackground) {
+                        holder.relatives?.let { RelativesOverviewScreen(it, holder.insets, relatives) }
+                    }
+                }
+                content.addView(this, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            }
+            slideIn(view, holder.view)
+            holder.view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            holder.relativesBack?.isEnabled = true
+            rebuild(activity, holder)
+        }
         override fun showMedia() = showPage(0)
 
         /** Opens a relative's card: like the Relatives page, but on the card itself. */

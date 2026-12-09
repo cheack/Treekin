@@ -217,7 +217,7 @@ private fun Children(o: FamilyOverview, actions: FamilyActions) {
 
 /** "Adopted" and "Foster": a 28 dp pill in the warning container and in the first portrait color. */
 @Composable
-private fun LineageChip(lineage: ChildLineage) {
+internal fun LineageChip(lineage: ChildLineage) {
     val c = TreekinTheme.colors
     val (text, background, color) = when (lineage) {
         ChildLineage.ADOPTED -> Triple(stringResource(AppR.string.adopted), c.warningContainer, c.onWarningContainer)
