@@ -46,7 +46,8 @@ No artboard: it is built from the Family card's parts (header, 28 dp cards, `Per
 No artboard: the Relatives screen's header and pill with a two-column grid of 18 dp tiles.
 - `MediaOverviewModel` lists the media as the old `MediaFragment` did (the person's own and those of its events, names and citations); a shared media shows how many records use it, counted in one walk of the tree.
 - `MediaOverviewScreen` is a lazy grid in a third Compose view over the card (`ProfileOverviewHost.MediaActor`). A tap opens the media; a long press shows the old tile's context menu (primary, move, make shared, unlink, delete, Geni photo details); "Add a photo or document" opens the file chooser at once and adds a simple media of the person, as the old "New media"; new shared media and linking a shared one are not offered.
-- Checked on a device only without media (empty state, add menu, Back); the tiles, their menus and RTL are not.
+- On Geni: for a person of a Geni tree, opening the screen lists the person's photos, documents and videos on Geni (three calls) and shows what is not on the device as greyed tiles under the person's own; a tap downloads one and it becomes a regular tile. This replaces the "Geni photos", "Geni documents" and "Geni videos" lists of the More sheet; their "Download all" and the upload of a document or a video to Geni are no longer reachable.
+- Checked on a device only without media (empty state, add menu, Back) and with Geni signed out (the On Geni failure line); the tiles, their menus, a Geni download and RTL are not. Golden `media-geni_*.png` (light, dark).
 
 ## Media card (a photo or document opened from the gallery or the card)
 

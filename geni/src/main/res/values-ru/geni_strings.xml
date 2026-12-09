@@ -625,6 +625,11 @@
     <string name="geni_media_belongs_to">Принадлежит</string>
     <string name="geni_media_none">Фото и документов пока нет</string>
     <string name="geni_media_add">Добавить фото или документ</string>
+    <string name="geni_media_on_geni">На Geni</string>
+    <string name="geni_media_on_geni_hint">Ещё не на телефоне. Нажмите, чтобы скачать.</string>
+    <string name="geni_media_on_geni_loading">Ищем ещё на Geni…</string>
+    <string name="geni_media_on_geni_failed">Не удалось связаться с Geni: %1$s</string>
+    <string name="geni_media_download">Скачать</string>
     <string name="geni_relatives_none">Родственников пока нет</string>
     <string name="geni_relatives_add">Добавить родственника</string>
     <string name="geni_relatives_link">Привязать существующего человека</string>

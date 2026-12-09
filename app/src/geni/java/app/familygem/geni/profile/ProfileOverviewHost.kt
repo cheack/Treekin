@@ -28,6 +28,15 @@ import app.familygem.constant.Extra
 import app.familygem.detail.MediaActivity
 import app.familygem.geni.Geni
 import app.familygem.geni.GeniGlue
+import app.familygem.geni.map.GeniMapper
+import app.familygem.geni.GeniTrees
+import app.familygem.geni.api.GeniDocument
+import app.familygem.geni.api.GeniPhoto
+import app.familygem.geni.api.GeniVideo
+import androidx.appcompat.app.AlertDialog
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import app.familygem.geni.people.PeopleSync
 import app.familygem.geni.ui.ScreenHost
 import app.familygem.geni.ui.theme.TreekinTheme
@@ -76,6 +85,9 @@ object ProfileOverviewHost {
         var mediaView: ComposeView? = null
         var media by mutableStateOf<MediaOverview?>(null)
         var mediaBack: OnBackPressedCallback? = null
+        /** The photos, documents and videos of a Geni person still on Geni only; listed each time the screen opens. */
+        var geni by mutableStateOf<GeniMediaState?>(null)
+        var geniJob: Job? = null
         /** The file chooser of "Add a photo or document"; registered in `attach`, while the activity is being created. */
         lateinit var addMedia: ActivityResultLauncher<Intent>
     }
@@ -231,6 +243,47 @@ object ProfileOverviewHost {
         holder.view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
     }
 
+    /**
+     * Lists what a Geni person has on Geni (photos, documents and videos: three calls) and keeps what is not on the device.
+     * As the old lists did, a listing first removes from the person what was deleted on Geni; the card is then rebuilt.
+     */
+    private fun listGeni(activity: ProfileActivity, holder: Holder) {
+        val person = holder.person ?: return
+        val geniId = GeniMapper.getGeniId(person) ?: return
+        val treeId = Global.settings.openTree
+        if (!GeniTrees.isGeni(treeId) || holder.geniJob?.isActive == true) return
+        GeniGlue.install()
+        holder.geni = (holder.geni ?: GeniMediaState()).copy(loading = true, failure = null)
+        holder.geniJob = activity.lifecycleScope.launch {
+            val context = activity.applicationContext
+            var failure: String? = null
+            suspend fun <T> attempt(what: String, list: suspend () -> T): T? = try {
+                list()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("GeniProfile", "Geni $what of $geniId not listed", e)
+                failure = e.message ?: e.javaClass.simpleName
+                null
+            }
+            val (album, documents, videos) = coroutineScope {
+                val album = async { attempt("photos") { Geni.albumLoader(context).list(treeId, geniId, person.id) } }
+                val documents = async { attempt("documents") { Geni.documentLoader(context).list(treeId, geniId, person.id) } }
+                val videos = async { attempt("videos") { Geni.videoLoader(context).list(treeId, geniId, person.id) } }
+                Triple(album.await(), documents.await(), videos.await())
+            }
+            val items = album?.entries.orEmpty().filter { !it.downloaded }.map {
+                GeniMediaItem(it.photo.id, GeniMediaKind.PHOTO, it.photo.title, it.photo.urlFor("medium", "small", "thumb"), true, it.photo)
+            } + documents?.entries.orEmpty().filter { !it.downloaded }.map {
+                GeniMediaItem(it.document.id, GeniMediaKind.DOCUMENT, it.document.title, it.document.urlFor("medium", "small", "thumb"), it.hasFile, it.document)
+            } + videos?.entries.orEmpty().filter { !it.downloaded }.map {
+                GeniMediaItem(it.video.id, GeniMediaKind.VIDEO, it.video.title, it.video.urls["medium"] ?: it.video.posterUrl, it.playable, it.video)
+            }
+            holder.geni = GeniMediaState(items = items, failure = failure.takeIf { items.isEmpty() })
+            if ((album?.removed ?: 0) + (documents?.removed ?: 0) + (videos?.removed ?: 0) > 0) activity.refresh()
+        }
+    }
+
     private val windowCurve = android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f) // fast_out_slow_in, as the window slide of the other screens
 
     /**
@@ -292,6 +345,47 @@ object ProfileOverviewHost {
         override fun back() = activity.onBackPressedDispatcher.onBackPressed()
         override fun open(item: MediaItem) = card.openMedia(item.wrapper)
         override fun add() = FileUtil.displayFileChooser(activity, holder.addMedia, Destination.SIMPLE_MEDIA)
+
+        /** As the old Geni photos, documents and videos lists did on a tap, without opening the file afterwards: it shows as a tile. */
+        override fun download(item: GeniMediaItem) {
+            val state = holder.geni ?: return
+            val person = holder.person ?: return
+            val geniId = GeniMapper.getGeniId(person) ?: return
+            if (item.id in state.busy) return
+            if (!item.available) {
+                if (item.kind == GeniMediaKind.DOCUMENT) AlertDialog.Builder(activity)
+                    .setMessage(activity.getString(GR.string.geni_document_text_message, item.title ?: item.id)).setPositiveButton(android.R.string.ok, null).show()
+                else Toast.makeText(activity, GR.string.geni_video_unavailable_message, Toast.LENGTH_LONG).show()
+                return
+            }
+            val treeId = Global.settings.openTree
+            holder.geni = state.copy(busy = state.busy + item.id)
+            activity.lifecycleScope.launch {
+                val done = try {
+                    val context = activity.applicationContext
+                    when (val source = item.source) {
+                        is GeniPhoto -> Geni.albumLoader(context).download(treeId, geniId, person.id, source)
+                        is GeniDocument -> Geni.documentLoader(context).download(treeId, geniId, person.id, source)
+                        is GeniVideo -> Geni.videoLoader(context).download(treeId, geniId, person.id, source)
+                        else -> false
+                    }
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    val failed = when (item.kind) {
+                        GeniMediaKind.PHOTO -> GR.string.geni_album_photo_failed
+                        GeniMediaKind.DOCUMENT -> GR.string.geni_document_download_failed
+                        GeniMediaKind.VIDEO -> GR.string.geni_video_download_failed
+                    }
+                    Toast.makeText(activity, activity.getString(failed, e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
+                    false
+                }
+                val now = holder.geni ?: return@launch
+                holder.geni = now.copy(items = if (done) now.items.filter { it !== item } else now.items, busy = now.busy - item.id)
+                if (done) activity.refresh()
+            }
+        }
 
         override fun menu(item: MediaItem) {
             val list = activity.getPageFragment(0).view?.let(::recycler) ?: return
@@ -363,7 +457,7 @@ object ProfileOverviewHost {
                 }.also { activity.onBackPressedDispatcher.addCallback(activity, it) }
                 ScreenHost.setContent(this) {
                     CompositionLocalProvider(LocalContentColor provides TreekinTheme.colors.onBackground) {
-                        holder.media?.let { MediaOverviewScreen(it, holder.insets, media) }
+                        holder.media?.let { MediaOverviewScreen(it, holder.insets, media, holder.geni) }
                     }
                 }
                 content.addView(this, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -372,6 +466,7 @@ object ProfileOverviewHost {
             holder.view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             holder.mediaBack?.isEnabled = true
             rebuild(activity, holder)
+            listGeni(activity, holder)
         }
 
         /** Opens a relative's card: like the Relatives page, but on the card itself. */
@@ -425,9 +520,6 @@ object ProfileOverviewHost {
             }
             for (action in geni) {
                 val (icon, hint) = when (action.key) {
-                    "album" -> ProfileIcons.photo to null
-                    "documents" -> ProfileIcons.document to null
-                    "videos" -> ProfileIcons.video to null
                     "merge" -> ProfileIcons.merge to activity.getString(GR.string.geni_profile_merge_hint)
                     else -> ProfileIcons.download to activity.getString(GR.string.geni_profile_offline_hint)
                 }

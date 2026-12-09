@@ -16,6 +16,22 @@ import app.familygem.Global
 /** A photo or document of the person. [caption] is its title (with the file name in Expert mode), [references] counts the records using a shared media. */
 class MediaItem(val wrapper: MediaContainerList.MediaWrapper, val caption: String?, val references: Int?)
 
+enum class GeniMediaKind { PHOTO, DOCUMENT, VIDEO }
+
+/**
+ * A photo, document or video of the person on Geni that is not on the device yet. [thumb] is an image URL, if Geni gives one;
+ * [available] is false for a text document or a video without a file, which cannot be downloaded. [source] is the Geni record.
+ */
+class GeniMediaItem(val id: String, val kind: GeniMediaKind, val title: String?, val thumb: String?, val available: Boolean, val source: Any)
+
+/** The Geni part of the Photos and documents screen: [items] not on the device, [busy] the ids being downloaded, [failure] of the listing. */
+data class GeniMediaState(
+    val loading: Boolean = false,
+    val items: List<GeniMediaItem> = emptyList(),
+    val failure: String? = null,
+    val busy: Set<String> = emptySet()
+)
+
 /** Everything the Photos and documents screen shows for [person]; [items] come in the order of the old Media page. */
 class MediaOverview(val person: Person, val name: String, val items: List<MediaItem>)
 

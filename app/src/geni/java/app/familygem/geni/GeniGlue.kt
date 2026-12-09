@@ -418,16 +418,16 @@ object GeniGlue {
     /** One Geni action of a person card: [key] tells the Profile card which icon and hint it gets. */
     class ProfileAction(val key: String, val title: String, val run: () -> Unit)
 
-    /** The Geni actions of a person of a Geni tree (photos, documents, videos, merge, keep offline); empty for any other person. */
+    /**
+     * The Geni actions of a person of a Geni tree (merge, keep offline); empty for any other person.
+     * Their photos, documents and videos on Geni are listed by the Photos and documents screen of the card.
+     */
     fun profileActions(activity: Activity, person: Person?): List<ProfileAction> {
         install()
         val geniId = person?.let { GeniMapper.getGeniId(it) } ?: return emptyList()
         val treeId = Global.settings.openTree
         fun refresh() { (activity as? app.familygem.profile.ProfileActivity)?.refresh() }
         return listOf(
-            ProfileAction("album", activity.getString(R.string.geni_album)) { GeniAlbum.show(activity, treeId, geniId, person.id) { refresh() } },
-            ProfileAction("documents", activity.getString(R.string.geni_documents)) { GeniDocuments.show(activity, treeId, geniId, person.id) { refresh() } },
-            ProfileAction("videos", activity.getString(R.string.geni_videos)) { GeniVideos.show(activity, treeId, geniId, person.id) { refresh() } },
             ProfileAction("merge", activity.getString(R.string.geni_merge)) { GeniMerge.show(activity, treeId, geniId, person) { refresh() } },
             ProfileAction("offline", activity.getString(R.string.geni_keep_offline)) {
                 val depths = arrayOf("1", "2", "3", "4", "5")
@@ -445,7 +445,7 @@ object GeniGlue {
         )
     }
 
-    /** Adds "Geni photos" and "Keep offline" to the menu of a person card of a Geni tree. */
+    /** Adds "Merge on Geni" and "Keep offline" to the menu of a person card of a Geni tree. */
     fun addProfileMenu(activity: Activity, menu: Menu, person: Person?) {
         profileActions(activity, person).forEach { action ->
             menu.add(action.title).setOnMenuItemClickListener { action.run(); true }

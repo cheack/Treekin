@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +48,7 @@ import app.familygem.constant.Type
 import app.familygem.geni.edit.mirrored
 import app.familygem.geni.ui.theme.TreekinTheme
 import app.familygem.util.FileUtil
+import com.bumptech.glide.Glide
 import app.familygem.R as AppR
 import app.familygem.geni.R as GR
 
@@ -58,14 +60,19 @@ internal interface MediaActions {
     fun menu(item: MediaItem)
     /** Chooses a file (camera, gallery, files) for a new media of the person. */
     fun add()
+    /** Downloads a photo, document or video of the person from Geni into the person's media. */
+    fun download(item: GeniMediaItem)
 }
 
 private val Gutter = 16.dp
 private const val COLUMNS = 2
 
-/** The Photos and documents screen: a grid of tiles, made as they scroll into view. [insets] are the system bars in px. */
+/**
+ * The Photos and documents screen: a grid of tiles, made as they scroll into view. [insets] are the system bars in px.
+ * [geni] is the part of a Geni person that is still on Geni only (null for any other person): greyed tiles under the person's own.
+ */
 @Composable
-internal fun MediaOverviewScreen(overview: MediaOverview, insets: IntArray, actions: MediaActions) {
+internal fun MediaOverviewScreen(overview: MediaOverview, insets: IntArray, actions: MediaActions, geni: GeniMediaState? = null) {
     val c = TreekinTheme.colors
     val t = TreekinTheme.typography
     val density = LocalDensity.current
@@ -94,13 +101,25 @@ internal fun MediaOverviewScreen(overview: MediaOverview, insets: IntArray, acti
                 }
             }
         }
-        if (overview.items.isEmpty()) item(key = "none", span = full) {
+        if (overview.items.isEmpty() && geni?.items.isNullOrEmpty()) item(key = "none", span = full) {
             Text(
                 stringResource(GR.string.geni_media_none), color = c.onSurfaceVariant, style = t.body,
                 modifier = Modifier.fillMaxWidth().clip(TreekinTheme.shapes.card).background(c.surface).padding(16.dp).testTag("media:none")
             )
         }
         items(overview.items) { Tile(it, actions, Modifier) }
+        if (geni != null && (geni.loading || geni.failure != null || geni.items.isNotEmpty())) item(key = "geni", span = full) {
+            Column(Modifier.fillMaxWidth().padding(top = 12.dp).testTag("media:geni")) {
+                Text(stringResource(GR.string.geni_media_on_geni), color = c.onBackground, style = t.bodyStrong, modifier = Modifier.semantics { heading() })
+                val note = when {
+                    geni.items.isNotEmpty() -> stringResource(GR.string.geni_media_on_geni_hint)
+                    geni.loading -> stringResource(GR.string.geni_media_on_geni_loading)
+                    else -> stringResource(GR.string.geni_media_on_geni_failed, geni.failure.orEmpty())
+                }
+                Text(note, color = c.onSurfaceVariant, style = t.supporting)
+            }
+        }
+        if (geni != null) items(geni.items, key = { "geni:${it.kind}:${it.id}" }) { GeniTile(it, it.id in geni.busy, actions) }
         item(key = "add", span = full) {
             Box(Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 Row(
@@ -112,6 +131,42 @@ internal fun MediaOverviewScreen(overview: MediaOverview, insets: IntArray, acti
                     Text(stringResource(GR.string.geni_media_add), color = c.onPrimary, style = t.bodyStrong.copy(fontSize = 15.sp, lineHeight = 20.sp))
                 }
             }
+        }
+    }
+}
+
+/** A tile of a media still on Geni only: its picture greyed (or the icon of its kind) under a download mark. */
+@Composable
+private fun GeniTile(item: GeniMediaItem, busy: Boolean, actions: MediaActions) {
+    val c = TreekinTheme.colors
+    Box(
+        Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(18.dp)).background(c.container)
+            .clickable(enabled = !busy, role = Role.Button, onClickLabel = stringResource(GR.string.geni_media_download)) { actions.download(item) }
+            .testTag("media:geni-tile")
+    ) {
+        if (item.thumb != null) AndroidView(
+            factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.CENTER_CROP; alpha = 0.45f } },
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            update = { view -> Glide.with(view).load(item.thumb).into(view) }
+        ) else Icon(
+            when (item.kind) { GeniMediaKind.DOCUMENT -> ProfileIcons.document; GeniMediaKind.VIDEO -> ProfileIcons.video; else -> ProfileIcons.photo },
+            null, Modifier.align(Alignment.Center).offset(y = (-14).dp).size(40.dp), tint = c.onSurfaceVariant
+        )
+        if (item.available) Box(
+            Modifier.align(Alignment.TopEnd).padding(8.dp).size(32.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+            else Icon(ProfileIcons.download, stringResource(GR.string.geni_media_download), Modifier.size(18.dp), tint = Color.White)
+        }
+        // Over a picture the title takes light on dark, as on the person's own tiles; under an icon it is plain text
+        item.title?.let {
+            val band = if (item.thumb != null) Modifier.background(Color.Black.copy(alpha = 0.55f)) else Modifier
+            Text(
+                it, color = if (item.thumb != null) Color.White else c.onSurfaceVariant, style = TreekinTheme.typography.supporting,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().then(band).padding(horizontal = 10.dp, vertical = 6.dp)
+            )
         }
     }
 }
