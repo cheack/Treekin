@@ -235,10 +235,6 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
         activity.finish()
     }
 
-    override fun add() {
-        startActivity(Intent(context, PersonEditorActivity::class.java))
-    }
-
     override fun showDiagram(person: Person) = U.whichParentsToShow(context, person, 1)
     override fun showParents(person: Person) = U.whichParentsToShow(context, person, 2)
     override fun showSpouses(person: Person) = U.whichSpousesToShow(context, person)

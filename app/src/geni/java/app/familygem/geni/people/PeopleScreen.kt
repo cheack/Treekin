@@ -26,7 +26,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
@@ -35,7 +34,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -90,7 +88,6 @@ import app.familygem.geni.R as GR
 /** What the screen asks the fragment to do: everything that touches the tree, activities and the other screens. */
 interface PeopleActions {
     fun open(person: Person)
-    fun add()
     fun showDiagram(person: Person)
     fun showParents(person: Person)
     fun showSpouses(person: Person)
@@ -160,7 +157,7 @@ internal fun PeopleScreen(
         Box(modifier = Modifier.weight(1f)) {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, top = 24.dp + app.familygem.geni.ui.LocalStatusBar.current, end = 16.dp,
-                    bottom = 96.dp + app.familygem.geni.ui.LocalBottomBar.current)) {
+                    bottom = 24.dp + app.familygem.geni.ui.LocalBottomBar.current)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (openMenu != null) DrawerButton(openMenu)
@@ -229,10 +226,6 @@ internal fun PeopleScreen(
                             first = index == 0, last = index == shown.lastIndex)
                     }
                 }
-            }
-            if (!picking) FloatingActionButton(onClick = actions::add, containerColor = c.primaryContainer, contentColor = c.onPrimaryContainer,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + app.familygem.geni.ui.LocalBottomBar.current)) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(GR.string.geni_people_add))
             }
         }
     }

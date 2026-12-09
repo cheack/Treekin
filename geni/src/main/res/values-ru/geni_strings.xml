@@ -441,7 +441,6 @@
     <string name="geni_people_conflict">Конфликт</string>
     <string name="geni_people_born_year">род. %1$s</string>
     <string name="geni_people_died_year">ум. %1$s</string>
-    <string name="geni_people_add">Добавить человека</string>
     <string name="geni_people_choose">Выберите человека</string>
     <string name="geni_people_pick_confirm">Добавить %1$s как «%2$s» для %3$s?</string>
     <string name="geni_people_pick_confirm_family">Добавить %1$s в семью как «%2$s»?</string>

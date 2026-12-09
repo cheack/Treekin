@@ -75,7 +75,6 @@ class PeopleProductionScreenshotTest {
         val entries = people.map { PeopleEntries.build(it, false, now, 120, 0) }
         val actions = object : PeopleActions {
             override fun open(person: Person) {}
-            override fun add() {}
             override fun showDiagram(person: Person) {}
             override fun showParents(person: Person) {}
             override fun showSpouses(person: Person) {}
