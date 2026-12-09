@@ -51,6 +51,14 @@
                     app:layout_behavior="@string/appbar_scrolling_view_behavior" />
             </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
+            <!-- Under the status bar of a page with its own title: the page scrolls under it, seen blurred -->
+            <app.familygem.geni.ui.BackdropBlurView
+                android:id="@+id/main_status_blur"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_gravity="top"
+                android:visibility="gone" />
+
             <FrameLayout
                 android:id="@+id/main_bar_box"
                 android:layout_width="match_parent"

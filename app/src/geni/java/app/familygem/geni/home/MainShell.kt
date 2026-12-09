@@ -41,15 +41,22 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
     /** The bar and its blurred background. */
     private val box = bar.parent as View
     private val blur = box.findViewById<BackdropBlurView>(app.familygem.R.id.main_bar_blur)
+    /** The strip under the status bar, over a page that draws there itself (its own title, no toolbar). */
+    private val status = main.findViewById<BackdropBlurView>(app.familygem.R.id.main_status_blur)
+    private var statusShown = false
 
     init {
         blur.source = main.findViewById(app.familygem.R.id.main_content)
+        status.source = blur.source
         ScreenHost.setContent(bar) {
             val c = TreekinTheme.colors
             SideEffect {
                 bar.setBackgroundColor(android.graphics.Color.TRANSPARENT) // The blur view paints behind the bar and its padding for the system bars
                 blur.tint = c.navigation.copy(alpha = BLUR_ALPHA).toArgb()
                 blur.opaqueTint = c.navigation.toArgb()
+                // The page's own background: with nothing under it the strip is the page itself
+                status.tint = c.background.copy(alpha = BLUR_ALPHA).toArgb()
+                status.opaqueTint = c.background.toArgb()
             }
             tab?.let { MainNavigationBar(it, Color.Transparent, c.primaryContainer, c.onBackground, c.onSurfaceVariant) { to -> MainTabs.show(main, to) } }
         }
@@ -73,6 +80,7 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
     /** The page on screen changed. */
     fun show(front: BaseFragment) {
         tab = tabOf(main, front)
+        statusShown = ownsTop(main, front)
         apply()
         toolbar.visibility = if (toolbarShown(front)) View.VISIBLE else View.GONE
         statusIcons(front, covered = false)
@@ -101,6 +109,7 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
     private fun apply() {
         box.visibility = if (barShown) View.VISIBLE else View.GONE
         rail.visibility = if (railShown) View.VISIBLE else View.GONE
+        status.visibility = if (statusShown) View.VISIBLE else View.GONE
     }
 
     /**
@@ -117,6 +126,7 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
         }
         val rtl = ViewCompat.getLayoutDirection(rail) == ViewCompat.LAYOUT_DIRECTION_RTL
         bar.updatePadding(left = typed.left, right = typed.right, bottom = typed.bottom)
+        if (status.layoutParams.height != typed.top) status.layoutParams = status.layoutParams.apply { height = typed.top }
         rail.updatePadding(left = if (rtl) 0 else typed.left, top = typed.top, right = if (rtl) typed.right else 0, bottom = typed.bottom)
         var left = insets.left
         var right = insets.right

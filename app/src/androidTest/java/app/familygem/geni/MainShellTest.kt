@@ -217,7 +217,12 @@ class MainShellTest {
                 val content = if (page is android.view.ViewGroup && page !is androidx.compose.ui.platform.ComposeView)
                     page.findViewById(app.familygem.R.id.geni_account_root) ?: page.getChildAt(0) else page
                 assertEquals("${main.frontFragment} starts", 0, IntArray(2).also { content.getLocationInWindow(it) }[1])
-                assertEquals("${main.frontFragment} pads", top, content.paddingTop)
+                // A Compose page leaves the space inside its list, which scrolls under the blurred strip over the status bar
+                if (content is androidx.compose.ui.platform.ComposeView) assertEquals("${main.frontFragment} view padding", 0, content.paddingTop)
+                else assertEquals("${main.frontFragment} pads", top, content.paddingTop)
+                val strip = main.findViewById<View>(app.familygem.R.id.main_status_blur)
+                assertEquals("status strip", View.VISIBLE, strip.visibility)
+                assertEquals("status strip height", top, strip.height)
             }
             fun drawer(main: MainActivity) = main.findViewById<androidx.drawerlayout.widget.DrawerLayout>(app.familygem.R.id.main_layout)
             // Not Account: on this in-memory tree it finds no Geni tree and hands over to the Sign in screen (checked on the device)

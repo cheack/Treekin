@@ -137,7 +137,8 @@ internal fun FamilyListScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(c.background)) {
-        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp)) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp + app.familygem.geni.ui.LocalStatusBar.current, end = 16.dp,
+            bottom = 96.dp + app.familygem.geni.ui.LocalBottomBar.current)) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (openMenu != null) DrawerButton(openMenu)

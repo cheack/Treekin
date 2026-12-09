@@ -159,7 +159,8 @@ internal fun PeopleScreen(
     Column(modifier = Modifier.fillMaxSize().background(c.background)) {
         Box(modifier = Modifier.weight(1f)) {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 96.dp + app.familygem.geni.ui.LocalBottomBar.current)) {
+                contentPadding = PaddingValues(start = 16.dp, top = 24.dp + app.familygem.geni.ui.LocalStatusBar.current, end = 16.dp,
+                    bottom = 96.dp + app.familygem.geni.ui.LocalBottomBar.current)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (openMenu != null) DrawerButton(openMenu)

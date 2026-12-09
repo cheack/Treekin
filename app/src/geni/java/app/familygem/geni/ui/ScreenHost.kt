@@ -35,6 +35,11 @@ object ScreenHost {
 
     private fun underBar(view: View) = underBar.getOrPut(view) { androidx.compose.runtime.mutableIntStateOf(0) }
 
+    /** Per page view: the space its content leaves at the top for the status bar, in px, when the page draws there itself. */
+    private val underStatus = java.util.WeakHashMap<View, androidx.compose.runtime.MutableIntState>()
+
+    private fun underStatus(view: View) = underStatus.getOrPut(view) { androidx.compose.runtime.mutableIntStateOf(0) }
+
     /**
      * Sets the content of [view] inside [TreekinPreferredTheme]. The view is disposed with the lifecycle of the fragment's view,
      * and its background is the theme background so the inset padding is not left transparent over the toolbar color.
@@ -59,9 +64,10 @@ object ScreenHost {
 
     @Composable
     private fun Provide(view: View, content: @Composable () -> Unit) {
-        val px = underBar(view).intValue
-        val dp = with(androidx.compose.ui.platform.LocalDensity.current) { px.toDp() }
-        androidx.compose.runtime.CompositionLocalProvider(LocalBottomBar provides dp, content = content)
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val bottom = with(density) { underBar(view).intValue.toDp() }
+        val top = with(density) { underStatus(view).intValue.toDp() }
+        androidx.compose.runtime.CompositionLocalProvider(LocalBottomBar provides bottom, LocalStatusBar provides top, content = content)
     }
 
     /**
@@ -79,7 +85,9 @@ object ScreenHost {
         // ([LocalBottomBar]), so it scrolls under the bar; the view is not padded there
         val bar = !open && system != null && insets.bottom > system
         underBar(view).intValue = if (bar) insets.bottom else 0
-        view.updatePadding(insets.left, if (top()) insets.top else 0, insets.right, if (bar) 0 else insets.bottom)
+        // The status bar the same way: a page that draws there itself leaves the space in its content, which scrolls under the blurred strip
+        underStatus(view).intValue = if (top()) insets.top else 0
+        view.updatePadding(insets.left, 0, insets.right, if (bar) 0 else insets.bottom)
     }
 }
 
@@ -88,3 +96,9 @@ object ScreenHost {
  * after its last item, and keeps its floating buttons above it.
  */
 val LocalBottomBar = androidx.compose.runtime.staticCompositionLocalOf { androidx.compose.ui.unit.Dp(0f) }
+
+/**
+ * The height of the status bar over a page that has no toolbar and draws under the status bar itself; zero under a toolbar. A page adds it
+ * before its first item, so its title starts below the status bar and scrolls under it.
+ */
+val LocalStatusBar = androidx.compose.runtime.staticCompositionLocalOf { androidx.compose.ui.unit.Dp(0f) }
