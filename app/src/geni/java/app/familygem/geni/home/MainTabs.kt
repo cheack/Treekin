@@ -1,11 +1,9 @@
 package app.familygem.geni.home
 
 import android.content.Intent
-import app.familygem.constant.Choice
 import app.familygem.main.BaseFragment
 import app.familygem.main.DiagramFragment
 import app.familygem.main.MainActivity
-import app.familygem.main.PersonsFragment
 import app.familygem.geni.Geni
 import app.familygem.geni.auth.EncryptedTokenStore
 import app.familygem.geni.people.PeopleFragment
@@ -19,10 +17,7 @@ object MainTabs {
         when (tab) {
             MainTab.HOME -> bringOrShow(main, HomeFragment::class.java) { HomeFragment() }
             MainTab.TREE -> bringOrShow(main, DiagramFragment::class.java) { DiagramFragment() }
-            // A person picker keeps the upstream list
-            MainTab.PEOPLE ->
-                if (main.intent.getBooleanExtra(Choice.PERSON, false)) bringOrShow(main, PersonsFragment::class.java) { PersonsFragment() }
-                else bringOrShow(main, PeopleFragment::class.java) { PeopleFragment() }
+            MainTab.PEOPLE -> bringOrShow(main, PeopleFragment::class.java) { PeopleFragment() } // Also a person picker: the screen returns the person
             MainTab.ACCOUNT ->
                 if (signedIn(main)) bringOrShow(main, AccountFragment::class.java) { AccountFragment() }
                 else main.startActivity(Intent(main, GeniLoginActivity::class.java))

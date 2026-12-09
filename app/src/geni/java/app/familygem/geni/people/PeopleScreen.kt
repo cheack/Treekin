@@ -51,6 +51,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import app.familygem.geni.edit.mirrored
+import app.familygem.geni.profile.ProfileIcons
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Shape
@@ -67,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.familygem.R
 import app.familygem.U
@@ -116,7 +120,8 @@ private val OrderSaver = listSaver<PeopleOrder?, Any?>(
 @Composable
 internal fun PeopleScreen(
     entries: List<PersonEntry>?, syncStates: Map<String, PersonSync>, idsNumeric: Boolean, expert: Boolean,
-    focusSearch: Boolean, onFocusSearchDone: () -> Unit, actions: PeopleActions, openMenu: (() -> Unit)? = null
+    focusSearch: Boolean, onFocusSearchDone: () -> Unit, actions: PeopleActions, openMenu: (() -> Unit)? = null,
+    picking: Boolean = false, unavailable: Map<String, Unavailable> = emptyMap(), onBack: (() -> Unit)? = null
 ) {
     val c = TreekinTheme.colors
     var filter by rememberSaveable(stateSaver = FilterSaver) { mutableStateOf(PeopleFilter()) }
@@ -158,8 +163,12 @@ internal fun PeopleScreen(
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (openMenu != null) DrawerButton(openMenu)
-                        Text(stringResource(GR.string.geni_home_nav_people), color = c.onBackground, style = TreekinTheme.typography.display,
-                            modifier = Modifier.semantics { heading() }.offset(x = if (openMenu != null) (-8).dp else 0.dp))
+                        if (onBack != null) Box(contentAlignment = Alignment.Center, modifier = Modifier.offset(x = (-12).dp).size(48.dp).clip(CircleShape)
+                            .clickable(role = Role.Button, onClick = onBack).testTag("people:back")) {
+                            Icon(ProfileIcons.back, stringResource(GR.string.geni_profile_back), Modifier.size(22.dp).mirrored(), tint = c.onBackground)
+                        }
+                        Text(stringResource(if (picking) GR.string.geni_people_choose else GR.string.geni_home_nav_people), color = c.onBackground, style = TreekinTheme.typography.display,
+                            modifier = Modifier.semantics { heading() }.offset(x = if (openMenu != null || onBack != null) (-8).dp else 0.dp))
                     }
                 }
                 item {
@@ -213,14 +222,14 @@ internal fun PeopleScreen(
                     entries.isEmpty() -> item { Message(c, stringResource(GR.string.geni_people_empty), null) }
                     shown!!.isEmpty() -> item { Message(c, stringResource(GR.string.geni_people_no_matches), stringResource(GR.string.geni_people_no_matches_hint)) }
                     else -> itemsIndexed(shown, key = { _, entry -> entry.person.id }) { index, entry ->
-                        PersonRow(c, entry, order, syncStates[entry.person.id], actions, expert,
+                        PersonRow(c, entry, order, syncStates[entry.person.id], actions, expert, picking, unavailable[entry.person.id],
                             shape = RoundedCornerShape(topStart = if (index == 0) 28.dp else 0.dp, topEnd = if (index == 0) 28.dp else 0.dp,
                                 bottomStart = if (index == shown.lastIndex) 28.dp else 0.dp, bottomEnd = if (index == shown.lastIndex) 28.dp else 0.dp),
                             first = index == 0, last = index == shown.lastIndex)
                     }
                 }
             }
-            FloatingActionButton(onClick = actions::add, containerColor = c.primaryContainer, contentColor = c.onPrimaryContainer,
+            if (!picking) FloatingActionButton(onClick = actions::add, containerColor = c.primaryContainer, contentColor = c.onPrimaryContainer,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
                 Icon(Icons.Default.Add, contentDescription = stringResource(GR.string.geni_people_add))
             }
@@ -306,7 +315,7 @@ internal fun Message(c: TreekinColors, title: String, hint: String?, loading: Bo
 
 /** A person of the list: the shared [app.familygem.geni.ui.components.PersonRow] on its slice of the list card, with the long-press menu. */
 @Composable
-private fun PersonRow(c: TreekinColors, entry: PersonEntry, order: PeopleOrder?, sync: PersonSync?, actions: PeopleActions, expert: Boolean,
+private fun PersonRow(c: TreekinColors, entry: PersonEntry, order: PeopleOrder?, sync: PersonSync?, actions: PeopleActions, expert: Boolean, picking: Boolean, unavailable: Unavailable?,
                       shape: Shape, first: Boolean, last: Boolean) {
     val person = entry.person
     val resources = LocalResources.current
@@ -321,15 +330,22 @@ private fun PersonRow(c: TreekinColors, entry: PersonEntry, order: PeopleOrder?,
         else if (entry.birthday == 0) stringResource(GR.string.geni_home_today) else pluralStringResource(GR.plurals.geni_people_birthday_days, -entry.birthday, -entry.birthday)
         else -> null
     }
-    Box(modifier = Modifier.fillMaxWidth().background(c.surface, shape).padding(start = 8.dp, end = 8.dp, top = if (first) 10.dp else 2.dp, bottom = if (last) 10.dp else 2.dp)) {
-        SharedPersonRow(U.properName(person), person.id, details = details, trailing = sortValue, photo = { MainPhoto(person) },
+    Box(modifier = Modifier.testTag("people:row").fillMaxWidth().background(c.surface, shape).padding(start = 8.dp, end = 8.dp, top = if (first) 10.dp else 2.dp, bottom = if (last) 10.dp else 2.dp)) {
+        val reason = unavailable?.let { stringResource(when (it) {
+            Unavailable.SELF -> GR.string.geni_people_unavailable_self
+            Unavailable.RELATIVE -> GR.string.geni_people_unavailable_relative
+            Unavailable.ANCESTOR -> GR.string.geni_people_unavailable_ancestor
+            Unavailable.DESCENDANT -> GR.string.geni_people_unavailable_descendant
+            Unavailable.IN_FAMILY -> GR.string.geni_people_unavailable_in_family
+        }) }
+        SharedPersonRow(U.properName(person), person.id, details = details, trailing = reason ?: sortValue, enabled = unavailable == null, photo = { MainPhoto(person) },
             sync = when (sync) {
                 PersonSync.WAITING -> SyncStatus.WAITING
                 PersonSync.CONFLICT -> SyncStatus.CONFLICT
                 PersonSync.FAILED -> SyncStatus.FAILED
                 null -> null
             },
-            onClick = { actions.open(person) }, onLongClick = { menu = true }, longClickLabel = stringResource(R.string.modify))
+            onClick = { actions.open(person) }, onLongClick = if (picking || unavailable != null) null else ({ menu = true }), longClickLabel = if (picking) null else stringResource(R.string.modify))
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surface) {
             val families = remember(menu) { if (menu) actions.familyLabels(person) else arrayOfNulls(2) }
             @Composable

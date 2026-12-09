@@ -128,6 +128,13 @@ object ProfileOverviewHost {
     /** What the card of [activity] does on a tap; null when the activity has no card. For tests. */
     internal fun actionsOf(activity: ProfileActivity): ProfileActions? = holders[activity]?.let { Actions(activity, it) }
 
+    /** What the Relatives screen of [activity] does on a tap; null before "See all" of Family was first tapped. For tests. */
+    internal fun relativesActionsOf(activity: ProfileActivity): app.familygem.geni.profile.RelativesActions? =
+        holders[activity]?.takeIf { it.relativesView != null }?.let { RelativesActor(activity, it, Actions(activity, it)) }
+
+    /** True while the Relatives screen covers the card of [activity]. For tests. */
+    internal fun relativesShown(activity: ProfileActivity): Boolean = holders[activity]?.relativesView?.visibility == View.VISIBLE
+
     /** Rebuilds the card after an edit, a refresh from Geni or a new main portrait; the scroll position stays. */
     fun refresh(activity: ProfileActivity, person: Person?) {
         val holder = holders[activity] ?: return

@@ -442,6 +442,16 @@
     <string name="geni_people_born_year">род. %1$s</string>
     <string name="geni_people_died_year">ум. %1$s</string>
     <string name="geni_people_add">Добавить человека</string>
+    <string name="geni_people_choose">Выберите человека</string>
+    <string name="geni_people_pick_confirm">Добавить %1$s как «%2$s» для %3$s?</string>
+    <string name="geni_people_pick_confirm_family">Добавить %1$s в семью как «%2$s»?</string>
+    <string name="geni_people_pick_done">%1$s добавлен(а) как «%2$s» для %3$s</string>
+    <string name="geni_people_pick_done_family">%1$s добавлен(а) в семью как «%2$s»</string>
+    <string name="geni_people_unavailable_self">Этот человек</string>
+    <string name="geni_people_unavailable_relative">Уже родственник</string>
+    <string name="geni_people_unavailable_ancestor">Предок</string>
+    <string name="geni_people_unavailable_descendant">Потомок</string>
+    <string name="geni_people_unavailable_in_family">Уже в семье</string>
     <string name="geni_people_filters">Фильтры</string>
     <plurals name="geni_people_birthday_days">
         <item quantity="one">через %d день</item>

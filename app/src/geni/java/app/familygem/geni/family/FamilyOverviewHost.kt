@@ -192,7 +192,8 @@ object FamilyOverviewHost {
         override fun linkChild() {
             @Suppress("DEPRECATION") // The activity's own onActivityResult handles the chosen person (request 34417)
             activity.startActivityForResult(
-                Intent(activity, MainActivity::class.java).putExtra(Choice.PERSON, true).putExtra(Extra.RELATION, Relation.CHILD), 34417
+                Intent(activity, MainActivity::class.java).putExtra(Choice.PERSON, true).putExtra(Extra.RELATION, Relation.CHILD)
+                    .putExtra(Extra.FAMILY_ID, family.id), 34417 // The picker greys out who is in the family already
             )
         }
 

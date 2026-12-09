@@ -27,7 +27,6 @@ import app.familygem.geni.people.PeopleFragment
 import app.familygem.main.BaseFragment
 import app.familygem.main.DiagramFragment
 import app.familygem.main.MainActivity
-import app.familygem.main.PersonsFragment
 import app.familygem.main.TreeSettingsFragment
 import app.familygem.util.TreeUtil
 import org.folg.gedcom.model.Gedcom
@@ -312,7 +311,7 @@ class MainShellTest {
         ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java).putExtra(Choice.PERSON, true)).use { scenario ->
             scenario.sync { assertNotNull(it.frontFragment) }
             scenario.sync { MainTabs.show(it, MainTab.PEOPLE) }
-            scenario.sync { assertOnlyFront(it, PersonsFragment::class.java) }
+            scenario.sync { assertOnlyFront(it, PeopleFragment::class.java) }
             scenario.sync { MainTabs.show(it, MainTab.TREE) }
             scenario.sync { assertOnlyFront(it, DiagramFragment::class.java) }
         }
@@ -474,10 +473,10 @@ class MainShellTest {
             scenario.sync { assertOnlyFront(it, app.familygem.geni.families.FamilyListFragment::class.java); openDrawer(it) }
             scenario.tapDrawer(MainDrawerTags.of(DrawerDestination.PEOPLE))
             scenario.sync {
-                assertOnlyFront(it, PersonsFragment::class.java)
-                val list = it.frontFragment.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(app.familygem.R.id.recycler_view)
-                list.findViewHolderForAdapterPosition(0)!!.itemView.performClick()
+                assertOnlyFront(it, PeopleFragment::class.java)
             }
+            compose.waitUntil(5000) { compose.onAllNodes(hasTestTag("people:row")).fetchSemanticsNodes().isNotEmpty() }
+            compose.onAllNodes(hasTestTag("people:row"))[0].performClick()
             assertEquals(android.app.Activity.RESULT_OK, scenario.result.resultCode)
             assertNotNull(scenario.result.resultData.getStringExtra(app.familygem.constant.Extra.RELATIVE_ID))
         }
@@ -563,36 +562,35 @@ class MainShellTest {
         }
     }
 
-    /** A row of the Relatives page opens the relative's Relatives page; Back unwinds through the See all card state. */
+    /** "See all" of Family opens the Relatives screen over the card; a relative opens its own card; Back unwinds screen, then card. */
     @Test
-    fun backFromARelativesPageReturnsToItsPageThenItsCard() {
+    fun backFromTheRelativesScreenReturnsToItsCard() {
         chain()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.sync { MainTabs.show(it, MainTab.PEOPLE) }
             scenario.sync(settle = 600) { (it.frontFragment as PeopleFragment).open(Global.gc.getPerson("I1")) }
             val a = profileOf("I1")
             assertTrue(cardShown(a))
+            assertFalse(app.familygem.geni.profile.ProfileOverviewHost.relativesShown(a))
             onMain { app.familygem.geni.profile.ProfileOverviewHost.actionsOf(a)!!.showFamily() } // See all
             Thread.sleep(500)
-            assertFalse(cardShown(a))
+            assertTrue(app.familygem.geni.profile.ProfileOverviewHost.relativesShown(a))
             onMain {
-                val page = a.supportFragmentManager.fragments.filterIsInstance<app.familygem.profile.RelativesFragment>().single()
-                fun rows(view: View): List<View> = listOfNotNull(view.takeIf { it.getTag(app.familygem.R.id.tag_family) != null && it.getTag(app.familygem.R.id.tag_object) == null && it.hasOnClickListeners() }) +
-                    ((view as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { rows(g.getChildAt(it)) } } ?: emptyList())
-                rows(page.requireView()).first().performClick()
+                val actions = app.familygem.geni.profile.ProfileOverviewHost.relativesActionsOf(a)!!
+                val overview = app.familygem.geni.profile.RelativesOverviewModel.build(a, Global.gc, Global.gc.getPerson("I1"))
+                actions.openRelative(overview.groups.first().members.first())
             }
             val b = profileOf("I2", a)
             assertVisiblePerson("I2")
-            assertEquals(2, b.intent.getIntExtra(app.familygem.constant.Extra.PAGE, -1))
-            assertFalse(cardShown(b)) // Opens on Relatives, not on the card
+            assertTrue(cardShown(b)) // The relative opens on its card
             onMain { b.onBackPressedDispatcher.onBackPressed() }
             profileOf("I1", b)
             assertVisiblePerson("I1")
-            assertFalse("A's Relatives page, not its card", cardShown(a))
+            assertTrue("A's Relatives screen is still there", app.familygem.geni.profile.ProfileOverviewHost.relativesShown(a))
             onMain { a.onBackPressedDispatcher.onBackPressed() }
             Thread.sleep(500)
+            assertFalse(app.familygem.geni.profile.ProfileOverviewHost.relativesShown(a))
             assertTrue("A's card", cardShown(a))
-            assertVisiblePerson("I1")
             onMain { a.onBackPressedDispatcher.onBackPressed() }
             val end = System.currentTimeMillis() + 5000
             while (resumed() !is MainActivity && System.currentTimeMillis() < end) Thread.sleep(100)

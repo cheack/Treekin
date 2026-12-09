@@ -1,5 +1,6 @@
 package app.familygem.geni.people
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -18,8 +19,11 @@ import app.familygem.Global
 import app.familygem.Memory
 import app.familygem.PersonEditorActivity
 import app.familygem.R
+import app.familygem.geni.R as GR
 import app.familygem.U
+import app.familygem.constant.Choice
 import app.familygem.constant.Extra
+import app.familygem.constant.Relation
 import app.familygem.geni.Geni
 import app.familygem.geni.GeniGlue
 import app.familygem.geni.home.MainTabs
@@ -34,6 +38,7 @@ import app.familygem.util.Util
 import app.familygem.util.countRelatives
 import app.familygem.util.delete
 import app.familygem.util.getFamilyLabels
+import app.familygem.util.getSpouseRefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -42,13 +47,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.folg.gedcom.model.Gedcom
 import org.folg.gedcom.model.Person
 import org.joda.time.LocalDate
 
 /**
  * Treekin's People screen: the people of the open tree with search, filters and sort, all local so it works offline.
- * A tap opens the person's profile. Picking a relative for another screen (`Choice.PERSON`) is still the job of the
- * upstream `PersonsFragment`.
+ * A tap opens the person's profile. Launched as a picker (`Choice.PERSON`, to link a relative, choose a root...) a tap
+ * returns the person instead, as upstream's `PersonsFragment` did; the add button and the row menu are not offered then.
  */
 class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleActions {
 
@@ -66,6 +72,12 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
     private var focusSearch by mutableStateOf(false)
     private var building: Job? = null
 
+    /** In a picker: who cannot be chosen (the person itself, close relatives, ancestors, descendants) and why. */
+    private var unavailable by mutableStateOf<Map<String, Unavailable>>(emptyMap())
+
+    /** The activity was opened to choose a person (`Choice.PERSON`). */
+    private val picking get() = activity?.intent?.getBooleanExtra(Choice.PERSON, false) == true
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Only the first showing focuses the search: not a rotation, not a return
@@ -78,7 +90,8 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
         // The host disposes the view with the fragment's view, sets the background behind the inset padding and pads for the system bars
         ScreenHost.setContent(composeView) {
             PeopleScreen(entries, syncStates, idsNumeric, Global.settings.expert, focusSearch, { focusSearch = false }, this,
-                app.familygem.geni.home.MainShell.drawerAction(requireActivity() as app.familygem.main.MainActivity, this))
+                if (picking) null else app.familygem.geni.home.MainShell.drawerAction(requireActivity() as app.familygem.main.MainActivity, this),
+                picking, unavailable, if (picking) ({ requireActivity().onBackPressedDispatcher.onBackPressed() }) else null)
         }
         // Side margins live in the list; the shared bar is outside the page and the keyboard hides it; no toolbar above, so the page pads the status bar
         interfacer = ScreenHost.insets(composeView, top = { app.familygem.geni.home.MainShell.ownsTop(requireActivity() as app.familygem.main.MainActivity, this) }) {}
@@ -138,6 +151,7 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
     /** Prepares everyone's search text and sort values off the main thread; an older preparation is dropped. */
     override fun showContent() {
         val gedcom = Global.gc ?: return
+        unavailable = if (picking) pickerRules(gedcom) else emptyMap()
         val people = gedcom.people.toList()
         val relatives = people.map { it.countRelatives() } // Walks Global.gc: main thread only
         val expert = Global.settings.expert
@@ -160,8 +174,65 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
     // PeopleActions
 
     override fun open(person: Person) {
+        if (picking) return pick(person)
         Memory.setLeader(person)
         startActivity(Intent(context, ProfileActivity::class.java))
+    }
+
+    /** Who the asker must not get: the person to link relatives to, or the family to add a member to, comes in the intent. */
+    private fun pickerRules(gedcom: Gedcom): Map<String, Unavailable> {
+        val intent = activity?.intent ?: return emptyMap()
+        val pivot = intent.getStringExtra(Extra.PERSON_ID)?.let { gedcom.getPerson(it) }
+        if (pivot != null) return PickerRules.forPerson(gedcom, pivot)
+        val family = intent.getStringExtra(Extra.FAMILY_ID)?.let { gedcom.getFamily(it) }
+        return if (family != null) PickerRules.forFamily(gedcom, family) else emptyMap()
+    }
+
+    /** A tap in a picker asks first, when the asker wants a relative ("Add Anna as sibling of Ivan?"); other pickers (a root, a share) return at once. */
+    private fun pick(relative: Person) {
+        val intent = requireActivity().intent
+        val relation = intent.getSerializableExtra(Extra.RELATION) as? Relation
+        if (unavailable.containsKey(relative.id)) return // Not offered, so only a stale tap gets here
+        if (relation == null) return choose(relative, null)
+        val gedcom = Global.gc
+        val pivot = intent.getStringExtra(Extra.PERSON_ID)?.let { gedcom.getPerson(it) }
+        val word = getString(when (relation) {
+            Relation.PARENT -> R.string.parent
+            Relation.SIBLING -> R.string.sibling
+            Relation.PARTNER -> R.string.partner
+            else -> R.string.child
+        }).lowercase()
+        val name = U.properName(relative)
+        val done = if (pivot != null) getString(GR.string.geni_people_pick_done, name, word, U.properName(pivot)) else getString(GR.string.geni_people_pick_done_family, name, word)
+        val ask = if (pivot != null) getString(GR.string.geni_people_pick_confirm, name, word, U.properName(pivot)) else getString(GR.string.geni_people_pick_confirm_family, name, word)
+        androidx.appcompat.app.AlertDialog.Builder(requireContext()).setMessage(ask)
+            .setPositiveButton(android.R.string.ok) { _, _ -> choose(relative, done) }
+            .setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    /**
+     * Returns [relative] to the screen that asked (DiagramFragment, ProfileActivity, FamilyActivity or SharingActivity), as the upstream list does,
+     * after showing [confirmation] if there is one. When the asker wants an existing family to host the person, the family of the relative that
+     * can take them is looked for first.
+     */
+    private fun choose(relative: Person, confirmation: String?) {
+        val activity = requireActivity()
+        val intent = activity.intent
+        if (confirmation != null) android.widget.Toast.makeText(activity.applicationContext, confirmation, android.widget.Toast.LENGTH_LONG).show()
+        intent.putExtra(Extra.RELATIVE_ID, relative.id)
+        if (intent.getStringExtra(Extra.DESTINATION) == "EXISTING_FAMILY") {
+            val familyId = when (intent.getSerializableExtra(Extra.RELATION) as? Relation) {
+                Relation.PARENT -> relative.spouseFamilyRefs.firstOrNull { it.ref != null }?.ref
+                Relation.SIBLING -> relative.parentFamilyRefs.firstOrNull { it.ref != null }?.ref
+                Relation.PARTNER -> relative.getSpouseFamilies(Global.gc).firstOrNull { it.getSpouseRefs().size < 2 }?.id
+                Relation.CHILD -> relative.getParentFamilies(Global.gc).firstOrNull { it.getSpouseRefs().size < 2 }?.id
+                else -> null
+            }
+            if (familyId != null) intent.putExtra(Extra.FAMILY_ID, familyId) // addRelative() uses the found family
+            else intent.removeExtra(Extra.DESTINATION) // addRelative() creates a new family
+        }
+        activity.setResult(Activity.RESULT_OK, intent)
+        activity.finish()
     }
 
     override fun add() {

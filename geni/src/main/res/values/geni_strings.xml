@@ -414,6 +414,16 @@
     <string name="geni_people_born_year">born %1$s</string>
     <string name="geni_people_died_year">died %1$s</string>
     <string name="geni_people_add">Add person</string>
+    <string name="geni_people_choose">Choose a person</string>
+    <string name="geni_people_pick_confirm">Add %1$s as %2$s of %3$s?</string>
+    <string name="geni_people_pick_confirm_family">Add %1$s to this family as %2$s?</string>
+    <string name="geni_people_pick_done">%1$s added as %2$s of %3$s</string>
+    <string name="geni_people_pick_done_family">%1$s added to the family as %2$s</string>
+    <string name="geni_people_unavailable_self">This person</string>
+    <string name="geni_people_unavailable_relative">Already a relative</string>
+    <string name="geni_people_unavailable_ancestor">Ancestor</string>
+    <string name="geni_people_unavailable_descendant">Descendant</string>
+    <string name="geni_people_unavailable_in_family">In this family</string>
     <string name="geni_people_filters">Filters</string>
     <plurals name="geni_people_birthday_days">
         <item quantity="one">in %d day</item>

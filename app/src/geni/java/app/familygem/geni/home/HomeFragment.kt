@@ -79,8 +79,6 @@ import app.familygem.geni.ui.GeniSyncBacklogActivity
 import app.familygem.main.BaseFragment
 import app.familygem.main.DiagramFragment
 import app.familygem.main.MainActivity
-import app.familygem.main.PersonsFragment
-import app.familygem.constant.Choice
 import app.familygem.geni.people.PeopleFragment
 import app.familygem.profile.ProfileActivity
 import kotlinx.coroutines.CancellationException
@@ -279,9 +277,7 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
             }
             Surface(shape = CircleShape, color = c.container, modifier = Modifier.size(48.dp).clickable(
                 onClickLabel = getString(GR.string.geni_home_search)) {
-                val main = requireActivity() as MainActivity
-                // A person picker keeps the upstream list
-                main.showFragment(if (main.intent.getBooleanExtra(Choice.PERSON, false)) PersonsFragment() else PeopleFragment.withSearchFocus())
+                (requireActivity() as MainActivity).showFragment(PeopleFragment.withSearchFocus())
             }) {
                 Icon(Icons.Default.Search, contentDescription = getString(GR.string.geni_home_search),
                     tint = c.onBackground, modifier = Modifier.padding(13.dp))
