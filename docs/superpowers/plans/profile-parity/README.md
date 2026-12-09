@@ -17,7 +17,7 @@ Data and behaviour:
 - Life: birth, baptism (or christening), death with cause, burial, residence, every occupation; qualifiers and ranges keep their words, places use the structured Geni place. No "See all": "All details" in More actions opens the Events page, where notes, sources and other events stay. Without facts the card says so and points to Edit and All details.
 - About comes from the Geni about text; Family previews partners, then children, parents and siblings, three at most; Photos and documents shows three tiles and a real "+N" counter; On Geni shows only what the stored snapshot holds.
 - More actions is built from the activity's own menu (diagram, families, make root, delete with its local or Geni choice) and `GeniGlue.profileActions` (photos, documents, videos, merge, keep offline), plus Open on Geni; Follow and Projects are not offered.
-- A launch with `Extra.PAGE` (a tap on a relative in the Relatives page) shows the old pages without the card. "All details" and "See all" of Photos and documents uncover the page; Back brings the card again.
+- A launch with `Extra.PAGE` (a tap on a relative in the Relatives page) shows the old pages without the card. "All details" uncovers the Events page; Back brings the card again.
 
 Intentional differences:
 - Font: Roboto Flex, bundled as a variable font (opsz stays at its default 14, the browser would set it to the text size). Before Android 8 the system font is used.
@@ -40,3 +40,10 @@ No artboard: it is built from the Family card's parts (header, 28 dp cards, `Per
 - Goldens `app/src/test/screenshots/relatives_*.png` (light, dark, large text, RTL). Not checked on a device: the context menus, Back, RTL.
 - Without Expert mode the old page has no family titles, so a long press on a title does nothing there.
 
+
+## Photos and documents screen ("See all" of Photos and documents)
+
+No artboard: the Relatives screen's header and pill with a two-column grid of 18 dp tiles.
+- `MediaOverviewModel` lists the media as the old `MediaFragment` did (the person's own and those of its events, names and citations); a shared media shows how many records use it, counted in one walk of the tree.
+- `MediaOverviewScreen` is a lazy grid in a third Compose view over the card (`ProfileOverviewHost.MediaActor`). A tap opens the media; a long press shows the old tile's context menu (primary, move, make shared, unlink, delete, Geni photo details); "Add a photo or document" opens the old floating button's menu, which appears at the button's corner.
+- Checked on a device only without media (empty state, add menu, Back); the tiles, their menus and RTL are not.

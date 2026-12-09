@@ -53,8 +53,8 @@ import app.familygem.geni.R as GR
 
 /**
  * Puts the Treekin Profile card over [ProfileActivity]. The activity and its three pages stay underneath: "See all" of Family
- * slides the Relatives screen over the card, "See all" of Photos and documents and "All details" of More actions uncover the
- * matching page, and Back brings the card again. A launch that names a page ([Extra.PAGE]) gets no card.
+ * and of Photos and documents slide a screen over the card, "All details" of More actions uncovers the Events page, and Back
+ * brings the card again. A launch that names a page ([Extra.PAGE]) gets no card.
  */
 object ProfileOverviewHost {
 
@@ -65,11 +65,16 @@ object ProfileOverviewHost {
         var canLink by mutableStateOf(false)
         var sync: PersonSync? = null
         var person: Person? = null
+        /** Brings the card back over the Events page that "All details" uncovered. */
         lateinit var back: OnBackPressedCallback
         /** The Relatives screen: its own view over the card, made when "See all" of Family is first tapped. */
         var relativesView: ComposeView? = null
         var relatives by mutableStateOf<RelativesOverview?>(null)
         var relativesBack: OnBackPressedCallback? = null
+        /** The Photos and documents screen, made when "See all" of Photos and documents is first tapped. */
+        var mediaView: ComposeView? = null
+        var media by mutableStateOf<MediaOverview?>(null)
+        var mediaBack: OnBackPressedCallback? = null
     }
 
     private class Sheet(val main: List<SheetItem>, val last: List<SheetItem>)
@@ -133,6 +138,13 @@ object ProfileOverviewHost {
     internal fun relativesActionsOf(activity: ProfileActivity): app.familygem.geni.profile.RelativesActions? =
         holders[activity]?.takeIf { it.relativesView != null }?.let { RelativesActor(activity, it, Actions(activity, it)) }
 
+    /** What the Photos and documents screen of [activity] does on a tap; null before it was first opened. For tests. */
+    internal fun mediaActionsOf(activity: ProfileActivity): MediaActions? =
+        holders[activity]?.takeIf { it.mediaView != null }?.let { MediaActor(activity, it, Actions(activity, it)) }
+
+    /** True while the Photos and documents screen covers the card of [activity]. For tests. */
+    internal fun mediaShown(activity: ProfileActivity): Boolean = holders[activity]?.mediaView?.visibility == View.VISIBLE
+
     /** True while the Relatives screen covers the card of [activity]. For tests. */
     internal fun relativesShown(activity: ProfileActivity): Boolean = holders[activity]?.relativesView?.visibility == View.VISIBLE
 
@@ -150,6 +162,11 @@ object ProfileOverviewHost {
             holder.relatives = RelativesOverviewModel.build(activity, gedcom, person)
         } catch (e: Exception) {
             Log.e("GeniProfile", "Relatives of ${person.id} not built", e)
+        }
+        if (holder.mediaView?.visibility == View.VISIBLE) try {
+            holder.media = MediaOverviewModel.build(gedcom, person)
+        } catch (e: Exception) {
+            Log.e("GeniProfile", "Media of ${person.id} not built", e)
         }
         try {
             holder.canLink = U.linkablePersons(person)
@@ -211,6 +228,12 @@ object ProfileOverviewHost {
         holder.view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
     }
 
+    private fun closeMedia(holder: Holder) {
+        holder.mediaBack?.isEnabled = false
+        holder.mediaView?.let { slideOut(it, holder.view) }
+        holder.view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+    }
+
     private val windowCurve = android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f) // fast_out_slow_in, as the window slide of the other screens
 
     /**
@@ -267,6 +290,28 @@ object ProfileOverviewHost {
         }
     }
 
+    /** What the Photos and documents screen does on a tap: the old Media page's tiles carry the context menus; its floating button adds. */
+    private class MediaActor(val activity: ProfileActivity, val holder: Holder, val card: ProfileActions) : MediaActions {
+        override fun back() = activity.onBackPressedDispatcher.onBackPressed()
+        override fun open(item: MediaItem) = card.openMedia(item.wrapper)
+        override fun add() {
+            activity.findViewById<View>(AppR.id.fab)?.performClick() // The add menu of the Media page (new, new shared, link shared)
+        }
+
+        override fun menu(item: MediaItem) {
+            val list = activity.getPageFragment(0).view?.let(::recycler) ?: return
+            val position = holder.media?.items?.indexOf(item)?.takeIf { it >= 0 } ?: return
+            list.scrollToPosition(position) // A tile off the screen has no view yet
+            list.post { list.findViewHolderForAdapterPosition(position)?.itemView?.showContextMenu() }
+        }
+
+        private fun recycler(view: View): androidx.recyclerview.widget.RecyclerView? {
+            if (view is androidx.recyclerview.widget.RecyclerView) return view
+            if (view is ViewGroup) for (i in 0 until view.childCount) recycler(view.getChildAt(i))?.let { return it }
+            return null
+        }
+    }
+
     private class Actions(val activity: ProfileActivity, val holder: Holder) : ProfileActions {
         private val person get() = holder.person!!
 
@@ -282,13 +327,13 @@ object ProfileOverviewHost {
 
         override fun newRelative() = activity.newRelative()
 
-        override fun linkRelative() = activity.linkRelative()
-
-        /** Uncovers an old page: 0 media, 1 events, notes and sources. */
-        private fun showPage(page: Int) {
-            activity.selectPage(page)
+        /** The old Events page: every event, note and source of the person, with its add button. */
+        private fun showDetails() {
+            activity.selectPage(1)
             hide(holder)
         }
+
+        override fun linkRelative() = activity.linkRelative()
 
         /** The Relatives screen over the card. The Relatives page is selected underneath: its rows and context menus do the editing. */
         override fun showFamily() {
@@ -314,7 +359,31 @@ object ProfileOverviewHost {
             holder.relativesBack?.isEnabled = true
             rebuild(activity, holder)
         }
-        override fun showMedia() = showPage(0)
+
+        /** The Photos and documents screen over the card. The Media page is selected underneath: its tiles and menus do the editing. */
+        override fun showMedia() {
+            activity.selectPage(0)
+            val content = activity.findViewById<ViewGroup>(android.R.id.content)
+            val view = holder.mediaView ?: ComposeView(activity).apply {
+                isClickable = true
+                elevation = 110f // Above the card
+                holder.mediaView = this
+                val media = MediaActor(activity, holder, this@Actions)
+                holder.mediaBack = object : OnBackPressedCallback(false) {
+                    override fun handleOnBackPressed() = closeMedia(holder)
+                }.also { activity.onBackPressedDispatcher.addCallback(activity, it) }
+                ScreenHost.setContent(this) {
+                    CompositionLocalProvider(LocalContentColor provides TreekinTheme.colors.onBackground) {
+                        holder.media?.let { MediaOverviewScreen(it, holder.insets, media) }
+                    }
+                }
+                content.addView(this, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            }
+            slideIn(view, holder.view)
+            holder.view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            holder.mediaBack?.isEnabled = true
+            rebuild(activity, holder)
+        }
 
         /** Opens a relative's card: like the Relatives page, but on the card itself. */
         override fun openRelative(person: Person) {
@@ -357,7 +426,7 @@ object ProfileOverviewHost {
             fun dismissThen(run: () -> Unit): () -> Unit = { holder.sheet = null; run() }
             val main = mutableListOf<SheetItem>()
             main += SheetItem(ProfileIcons.list, activity.getString(GR.string.geni_profile_all_details), activity.getString(GR.string.geni_profile_all_details_hint),
-                action = dismissThen { showPage(1) })
+                action = dismissThen(::showDetails))
             var delete: SheetItem? = null
             for (item in upstream) {
                 val title = item.title.toString()

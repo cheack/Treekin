@@ -623,6 +623,8 @@
     <string name="geni_family_all_details">Все подробности</string>
     <string name="geni_family_all_details_hint">Заметки, источники, медиа, другие события и параметры</string>
     <string name="geni_family_open">Открыть: %1$s</string>
+    <string name="geni_media_none">Фото и документов пока нет</string>
+    <string name="geni_media_add">Добавить фото или документ</string>
     <string name="geni_relatives_none">Родственников пока нет</string>
     <string name="geni_relatives_add">Добавить родственника</string>
     <string name="geni_relatives_link">Привязать существующего человека</string>

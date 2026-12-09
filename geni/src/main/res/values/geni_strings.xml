@@ -587,6 +587,8 @@
     <string name="geni_family_all_details">All details</string>
     <string name="geni_family_all_details_hint">Notes, sources, media, other events and options</string>
     <string name="geni_family_open">Open %1$s</string>
+    <string name="geni_media_none">No photos or documents yet</string>
+    <string name="geni_media_add">Add a photo or document</string>
     <string name="geni_relatives_none">No relatives yet</string>
     <string name="geni_relatives_add">Add a relative</string>
     <string name="geni_relatives_link">Link an existing person</string>
