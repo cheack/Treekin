@@ -62,10 +62,12 @@ class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
         this.page = page
         view.findViewById<FrameLayout>(R.id.geni_account_page).addView(page.root)
         root.setBackgroundColor(page.background)
-        // No toolbar above: the page pads the status bar and the cutout, the sides and the bottom too; the bar or rail is outside it
+        // No toolbar above: the page pads the cutout and the sides; the status bar and the bar or rail float over it, blurred,
+        // so the settings scroll under them and rest clear of them
         interfacer = { insets ->
             val top = if (MainShell.ownsTop(main, this)) insets.top else 0
-            root.updatePadding(left = insets.left, top = top, right = insets.right, bottom = insets.bottom)
+            root.updatePadding(left = insets.left, top = 0, right = insets.right, bottom = 0)
+            page.applyScrollInsets(top, insets.bottom)
         }
 
         model = ViewModelProvider(this, GeniLoginViewModelFactory(main.applicationContext))[GeniLoginViewModel::class.java]

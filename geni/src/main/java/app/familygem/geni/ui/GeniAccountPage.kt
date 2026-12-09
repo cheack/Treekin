@@ -66,6 +66,8 @@ class GeniAccountPage(
     private var profiles = 0
     private var summary: BacklogSummary? = null
     private var bottomInset = 0
+    private var scrollTop = 0
+    private var scrollBottom = 0
     private var watches = emptyList<Job>()
     private var paintedWallpaper = false
     private var status: TextView? = null
@@ -134,6 +136,16 @@ class GeniAccountPage(
     fun applyBottomInset(bottom: Int) {
         bottomInset = bottom
         view.applyBottomInset(bottom)
+    }
+
+    /**
+     * Space at the top and the bottom of the settings scroll, for bars that float over the page (the main screen's blurred status bar
+     * and bottom bar): the settings rest clear of them and scroll under them.
+     */
+    fun applyScrollInsets(top: Int, bottom: Int) {
+        scrollTop = top
+        scrollBottom = bottom
+        view.scroll.setPadding(view.scroll.paddingLeft, top, view.scroll.paddingRight, bottom)
     }
 
     /**
@@ -211,6 +223,7 @@ class GeniAccountPage(
         view.bindProfile(name, profiles)
         view.bindSync(summary)
         view.applyBottomInset(bottomInset)
+        applyScrollInsets(scrollTop, scrollBottom)
         bindSettings()
         showStatus(statusText)
         refreshQueue()
