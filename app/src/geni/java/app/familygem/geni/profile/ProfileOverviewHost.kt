@@ -48,6 +48,10 @@ import org.folg.gedcom.model.Family
 import org.folg.gedcom.model.Media
 import org.folg.gedcom.model.Person
 import java.util.WeakHashMap
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import app.familygem.constant.Destination
+import app.familygem.util.TreeUtil
 import app.familygem.R as AppR
 import app.familygem.geni.R as GR
 
@@ -75,6 +79,8 @@ object ProfileOverviewHost {
         var mediaView: ComposeView? = null
         var media by mutableStateOf<MediaOverview?>(null)
         var mediaBack: OnBackPressedCallback? = null
+        /** The file chooser of "Add a photo or document"; registered in `attach`, while the activity is being created. */
+        lateinit var addMedia: ActivityResultLauncher<Intent>
     }
 
     private class Sheet(val main: List<SheetItem>, val last: List<SheetItem>)
@@ -115,6 +121,17 @@ object ProfileOverviewHost {
             override fun handleOnBackPressed() = show(activity, holder)
         }
         activity.onBackPressedDispatcher.addCallback(activity, holder.back)
+        // As the Media page's "New media": a simple media of the person, with the file chosen and maybe cropped
+        holder.addMedia = activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val current = holder.person ?: return@registerForActivityResult
+            if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForActivityResult
+            val media = Media().apply { fileTag = "FILE" }
+            current.addMedia(media)
+            if (FileUtil.setFileAndProposeCropping(activity, result.data, media)) {
+                TreeUtil.save(true, current)
+                activity.refresh()
+            } else current.media.remove(media)
+        }
         val actions = Actions(activity, holder)
         ScreenHost.setContent(view) {
             // Texts that set no color of their own take the screen's text color
@@ -294,9 +311,7 @@ object ProfileOverviewHost {
     private class MediaActor(val activity: ProfileActivity, val holder: Holder, val card: ProfileActions) : MediaActions {
         override fun back() = activity.onBackPressedDispatcher.onBackPressed()
         override fun open(item: MediaItem) = card.openMedia(item.wrapper)
-        override fun add() {
-            activity.findViewById<View>(AppR.id.fab)?.performClick() // The add menu of the Media page (new, new shared, link shared)
-        }
+        override fun add() = FileUtil.displayFileChooser(activity, holder.addMedia, Destination.SIMPLE_MEDIA)
 
         override fun menu(item: MediaItem) {
             val list = activity.getPageFragment(0).view?.let(::recycler) ?: return

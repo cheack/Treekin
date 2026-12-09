@@ -56,7 +56,7 @@ internal interface MediaActions {
     fun open(item: MediaItem)
     /** The context menu of a media (primary, move, make shared, unlink, delete): the one of the old Media page. */
     fun menu(item: MediaItem)
-    /** The add menu (new, new shared, link shared media) of the old Media page. */
+    /** Chooses a file (camera, gallery, files) for a new media of the person. */
     fun add()
 }
 

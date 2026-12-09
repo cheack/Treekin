@@ -45,7 +45,7 @@ No artboard: it is built from the Family card's parts (header, 28 dp cards, `Per
 
 No artboard: the Relatives screen's header and pill with a two-column grid of 18 dp tiles.
 - `MediaOverviewModel` lists the media as the old `MediaFragment` did (the person's own and those of its events, names and citations); a shared media shows how many records use it, counted in one walk of the tree.
-- `MediaOverviewScreen` is a lazy grid in a third Compose view over the card (`ProfileOverviewHost.MediaActor`). A tap opens the media; a long press shows the old tile's context menu (primary, move, make shared, unlink, delete, Geni photo details); "Add a photo or document" opens the old floating button's menu, which appears at the button's corner.
+- `MediaOverviewScreen` is a lazy grid in a third Compose view over the card (`ProfileOverviewHost.MediaActor`). A tap opens the media; a long press shows the old tile's context menu (primary, move, make shared, unlink, delete, Geni photo details); "Add a photo or document" opens the file chooser at once and adds a simple media of the person, as the old "New media"; new shared media and linking a shared one are not offered.
 - Checked on a device only without media (empty state, add menu, Back); the tiles, their menus and RTL are not.
 
 ## Media card (a photo or document opened from the gallery or the card)
