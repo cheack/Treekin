@@ -53,7 +53,7 @@ Plan: [2026-11-16-geni-2-read-path.md](2026-11-16-geni-2-read-path.md)
 - [x] Catch Room errors in the person-open path and in `GeniLoader.load` (the loader already turns them into a failed load; the card's link read now logs and keeps the cached card)
 - [x] `NonCancellable` around save and links after the merge block (the locked block runs to its end)
 - [x] Thread-safe `Geni.client`; `treeExists` on the main thread (the client was already created once under a lock; treeExists and rootOf now read a copied array)
-- [ ] Shared file lock with upstream saves of `N.json`
+- [x] Shared file lock with upstream saves of `N.json` (already in place: every write of N.json goes through TreeUtil.saveJson and its per-tree lock, the Geni host included)
 - [ ] Create the Geni tree outside the login screen's scope, so leaving the screen cannot leave a half-made tree
 - [ ] `refreshData` (generation count) off the main thread for large trees; measure a tree of about 5000 people
 
