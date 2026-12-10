@@ -318,9 +318,12 @@ class SyncQueue(
         val links = store.links(treeId)
         val plan = UploadPlanner.plan(treeId, local, links, existing.values.toList(),
             store.photoLinks(treeId), uploadPhotos())
+        // A profile the user asked to delete on Geni gets no edit: it would fail once Geni has deleted it
+        val deleting = existing.values.filter { it.kind == JobKind.DELETE_PROFILE && it.state != JobState.DISMISSED }.mapNotNull { it.geniId }.toSet()
         for (wanted in plan.upserts) {
             val job = existing[wanted.key]
             when {
+                wanted.kind == JobKind.UPDATE_PROFILE && wanted.geniId in deleting -> Unit
                 job == null -> store.saveJob(wanted)
                 job.sameChange(wanted) -> Unit // Keep it as it is, also when failed, dismissed or being sent
                 // An add that was sent, failed or dismissed may exist on Geni: new details, but only the user sends it again

@@ -136,7 +136,7 @@ Plan: [2026-11-18-geni-5-upstream-ui.md](2026-11-18-geni-5-upstream-ui.md)
 
 - [x] A person removed from this device returns as an edge person when a relative is loaded (a removed-marker would need a Room migration) (a dropped_profile table (Room 11) records it; loads skip it; GeniLoaderTest.profileRemovedFromTheDeviceIsNotBroughtBackByARelativesLoad)
 - [ ] "Remove from this device" and the not-managed / offline dialogs are covered by unit tests only, not checked on the phone
-- [ ] An edit of a profile made after "Delete on Geni" was queued is not dropped from the queue (only an update already waiting is)
+- [x] An edit of a profile made after "Delete on Geni" was queued is not dropped from the queue (only an update already waiting is) (the plan skips profile edits while a delete of the profile waits; SyncQueueTest.editAfterADeleteWasQueuedIsNotQueued)
 - [ ] `GeniGlue` reads the Geni tree IDs with a blocking Room read on the first hook (main thread), and a failed read leaves hooks treating Geni trees as local until the next hook; use an explicit unknown state
 - [x] A delete queued under one Geni account can be sent under another after a login change: record the confirming account on the job
 - [x] A family refresh started before a delete can restore the profile after the local cleanup: keep a record of confirmed deletions for the loader (the removal after a confirmed delete records the dropped profile first, and the loader reads it under the link lock)

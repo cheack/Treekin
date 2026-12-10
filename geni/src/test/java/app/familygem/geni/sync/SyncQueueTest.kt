@@ -711,6 +711,18 @@ class SyncQueueTest {
     }
 
     @Test
+    fun editAfterADeleteWasQueuedIsNotQueued() = runTest {
+        linkBoth()
+        queue.enqueueDelete(1, "profile-2", "Anna User", "profile-1")
+        queue.onSaved(1, tree(annaFields = anna.copy(occupation = "Nurse")))
+        assertEquals(listOf("delete:profile-2"), store.jobs(1).map { it.key })
+        // Once the user dismissed the delete, edits are sent again
+        store.saveJob(store.jobs(1).single().copy(state = JobState.DISMISSED))
+        queue.onSaved(1, tree(annaFields = anna.copy(occupation = "Doctor")).copy(stamp = 2))
+        assertTrue(store.jobs(1).any { it.key == "profile:profile-2" })
+    }
+
+    @Test
     fun enqueueDeleteStoresTheConfirmingAccountAndKeepsItOnRetry() = runTest {
         linkBoth()
         assertEquals(DeleteQueued.QUEUED, queue.enqueueDelete(1, "profile-2", "Anna User", "profile-1"))
