@@ -283,6 +283,6 @@
 
 ### Task 12: PR 2 wrap-up
 
-- [ ] **Step 1:** Tick roadmap section 13 item 2 and this plan's checkboxes; note anything not checked on a device (API < 30 path, TalkBack on the dialog, RTL).
-- [ ] **Step 2:** Commit `docs(roadmap): finish the app log and reports stage`.
-- [ ] **Step 3:** Push `geni-log-2`, PR into `geni`, CodeRabbit loop, merge with `--merge`, progress-log line, delete the branch.
+- [x] **Step 1:** Tick roadmap section 13 item 2 and this plan's checkboxes; note anything not checked on a device (API < 30 path, TalkBack on the dialog, RTL).
+- [x] **Step 2:** Commit `docs(roadmap): finish the app log and reports stage`.
+- [x] **Step 3:** (dropped: owner asked for direct commits to `geni`, no PRs) Push `geni-log-2`, PR into `geni`, CodeRabbit loop, merge with `--merge`, progress-log line, delete the branch.

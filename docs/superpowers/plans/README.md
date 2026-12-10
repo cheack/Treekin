@@ -324,7 +324,15 @@ Roadmap: [2026-11-26-modern-ui-roadmap.md](2026-11-26-modern-ui-roadmap.md). Kee
 Design: [2026-12-10-app-log-and-reports-design.md](../specs/2026-12-10-app-log-and-reports-design.md). Plan: [2026-12-10-app-log-and-reports.md](2026-12-10-app-log-and-reports.md). A capped, redacted log on the device; a report leaves only when the user sends it, by email or as a GitHub issue. Committed directly to `geni`, no PRs.
 
 - [x] 1. Log core: Timber, the redacted log file, screens, Geni API calls, sync and account lines, crash recording and Android's exit reasons (2026-12-10; API, sync and save lines not seen on a device yet: the emulator is signed out)
-- [ ] 2. Reports: the report zip, email and GitHub routes, the offer after a crash or freeze, Send report on sync and sign-in errors, About rows, privacy policy
+- [x] 2. Reports: the report zip, email and GitHub routes, the offer after a crash or freeze, Send report on sync and sign-in errors, About rows, privacy policy (2026-12-10; a real crash checked on the emulator: offer on the first screen, See what is sent, zip in Downloads without names or tokens, browser on the issue form)
+
+### Open after the app log and reports
+
+- [ ] Turn on GitHub issues for `cheack/Treekin` (a fork: issues are off, so the issue form link answers 404) and push `geni`, so `.github/ISSUE_TEMPLATE/bug_report.yml` and the privacy policy text go live
+- [ ] Put the developer's address in `geni.properties` (`reportEmail`) for builds that should offer the email route
+- [ ] Keep each release's `mapping.txt` (R8): stack traces in reports are obfuscated, the `gitCommit` line of `info.txt` names the build
+- [ ] Device checks not done: Geni API, upload and save lines with a signed-in account; a freeze (ANR) offer with its trace; the Changes not uploaded dialog's Send report; Android 10 and lower (no exit reasons, report left in the app folder)
+- [ ] Release builds: Geni lines reach only the app log, no longer logcat (only debug builds plant a logcat tree); add a WARN+ logcat tree if logcat is wanted in release
 
 ## Other tasks
 
@@ -357,6 +365,7 @@ Design: [2026-12-10-app-log-and-reports-design.md](../specs/2026-12-10-app-log-a
 ## Progress log
 
 One line per merged PR or finished stage, newest first: what now works for the user, and the PR.
+- 2026-12-10: Problem reports: after a crash or freeze Treekin offers to send a report on the next start; Send report also sits in the failed-changes dialog, on a failed sign-in and in Settings › About (with Clear app log). The report (log, versions, device, no names or tokens) goes by email or is saved to Downloads beside a pre-filled GitHub issue, and can be seen before sending. Committed directly, no PR.
 - 2026-12-10: Treekin keeps a log on the device (about 2 MB, 14 days, no names or tokens): screens, Geni calls, uploads, logins, and crashes with their trace. Sending it comes next. Committed directly, no PR.
 - 2026-12-09: Media in the main menu is a Treekin grid: each photo or document with whom it belongs to (a person, a couple, a source, or shared and how often used); a tap opens the Media card, a long press deletes; the media picker shows the shared media the same way. The Tree has a Full screen button, and the person panel under the tree is gone: a second tap on the selected card opens the profile. Committed directly, no PR.
 - 2026-12-09: A photo or document opens a Media card in the Treekin design: a large preview, its type, notes, who it belongs to, and its actions (choose file, Geni details and tag, delete). "Make shared media" and "Untag on Geni" are no longer offered in the media menus. Committed directly, no PR.
