@@ -143,7 +143,9 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
             val verifier = OAuth.newVerifier()
             tokens.pendingState = state
             tokens.pendingVerifier = verifier
-            startActivity(Intent(Intent.ACTION_VIEW, OAuth.authorizeUrl(Geni.config, state, OAuth.challengeOf(verifier)).toUri()))
+            // In the app's own page: Geni's authorize page in a browser has an Authorize button that does nothing (see AuthorizePage)
+            startActivity(Intent(this, GeniWebLoginActivity::class.java)
+                .putExtra(GeniWebLoginActivity.EXTRA_URL, OAuth.authorizeUrl(Geni.config, state, OAuth.challengeOf(verifier))))
         }
         retryButton.setOnClickListener { model.createTree() }
         // On recreation Android gives back the original launch intent, redirect included: it must not be handled again

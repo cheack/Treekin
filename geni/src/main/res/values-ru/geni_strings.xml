@@ -21,6 +21,7 @@
     <string name="geni_failed_title">Неотправленные изменения</string>
     <string name="geni_retry_all">Повторить все</string>
     <string name="geni_dismiss_all">Скрыть все</string>
+    <string name="geni_web_login_browser">Открыть в браузере</string>
     <string name="geni_close">Закрыть</string>
     <string name="geni_retry_adds_warning">Некоторые из этих изменений добавляют людей, фото, документы или видео. Возможно, они уже есть на Geni: проверьте там, иначе появятся дубли.</string>
     <string name="geni_retry_anyway">Всё равно повторить</string>

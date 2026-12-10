@@ -20,6 +20,12 @@
                 <data android:scheme="${geniRedirectScheme}" />
             </intent-filter>
         </activity>
+        <!-- The sign-in page: rotation and window size changes keep the page and what the user typed -->
+        <activity
+            android:name=".ui.GeniWebLoginActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|density"
+            android:exported="false"
+            android:label="@string/geni_login" />
         <activity
             android:name=".ui.GeniSyncBacklogActivity"
             android:exported="false"

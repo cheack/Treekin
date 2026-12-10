@@ -21,6 +21,7 @@
     <string name="geni_failed_title">Changes not uploaded</string>
     <string name="geni_retry_all">Retry all</string>
     <string name="geni_dismiss_all">Dismiss all</string>
+    <string name="geni_web_login_browser">Open in browser</string>
     <string name="geni_close">Close</string>
     <string name="geni_retry_adds_warning">Some of these changes add people, photos, documents or videos. Geni may have created them already (it may already be on Geni): check on Geni first, or they may be added twice.</string>
     <string name="geni_retry_anyway">Retry anyway</string>
