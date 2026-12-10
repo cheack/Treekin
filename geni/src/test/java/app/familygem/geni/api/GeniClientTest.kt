@@ -4,6 +4,8 @@ import app.familygem.geni.Fixtures
 import app.familygem.geni.auth.AuthResult
 import app.familygem.geni.auth.InMemoryTokenStore
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
@@ -113,6 +115,32 @@ class GeniClientTest {
         val afterFirst = testScheduler.currentTime
         client.currentProfile()
         assertTrue(testScheduler.currentTime - afterFirst >= 10_000L)
+    }
+
+    @Test
+    fun cancellingAReadStopsItsCall() = kotlinx.coroutines.runBlocking {
+        tokens.save(AuthResult.Success("abc", 10_000L))
+        server.enqueue(MockResponse.Builder().code(200).body(profileJson).headersDelay(10, java.util.concurrent.TimeUnit.SECONDS).build())
+        val client = GeniClient(baseUrl = server.url("/api/"), tokens = tokens, limiter = RateLimiter { System.currentTimeMillis() }, now = { 1_000L })
+        val read = launch(kotlinx.coroutines.Dispatchers.Default) { client.currentProfile() }
+        server.takeRequest() // On its way: Geni answers in 10 s
+        val started = System.nanoTime()
+        read.cancelAndJoin()
+        // A screen that is left does not hold its request (and the rate limit) until Geni answers
+        assertTrue((System.nanoTime() - started) / 1_000_000 < 2_000)
+    }
+
+    @Test
+    fun aWriteIsSeenThroughWhenCancelled() = kotlinx.coroutines.runBlocking {
+        tokens.save(AuthResult.Success("abc", 10_000L))
+        server.enqueue(MockResponse.Builder().code(200).body("{}").headersDelay(1, java.util.concurrent.TimeUnit.SECONDS).build())
+        val client = GeniClient(baseUrl = server.url("/api/"), tokens = tokens, limiter = RateLimiter { System.currentTimeMillis() }, now = { 1_000L })
+        val write = launch(kotlinx.coroutines.Dispatchers.Default) { client.post("profile-1/update", listOf("first_name" to "Ann")) }
+        server.takeRequest()
+        val started = System.nanoTime()
+        write.cancelAndJoin()
+        // Geni may already have applied it: the answer is waited for, so the caller's records stay true
+        assertTrue((System.nanoTime() - started) / 1_000_000 >= 500)
     }
 
     @Test

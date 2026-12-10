@@ -8,16 +8,22 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okio.ByteString.Companion.toByteString
+import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /** A photo upload is slow on a bad connection: its POST waits longer for the answer. */
 private const val PHOTO_READ_TIMEOUT_SECONDS = 60L
@@ -452,13 +458,15 @@ class GeniClient(
             if (session != null && !isCurrent(session)) throw GeniSessionChangedException()
             // Before every attempt, the replay after a 429 too: the world may have changed while the request waited
             if (beforeSend != null && !beforeSend()) throw GeniSendRejectedException()
-            val (code, body) = withContext(Dispatchers.IO) {
-                (if (readTimeoutSeconds == null) http else http.newBuilder().readTimeout(readTimeoutSeconds, TimeUnit.SECONDS).build())
-                    .newCall(request).execute().use { response ->
-                    updateLimiter(response)
-                    response.code to response.body.string()
-                }
+            val call = (if (readTimeoutSeconds == null) http else http.newBuilder().readTimeout(readTimeoutSeconds, TimeUnit.SECONDS).build())
+                .newCall(request)
+            val read: (Response) -> Pair<Int, String> = { response ->
+                updateLimiter(response)
+                response.code to response.body.string()
             }
+            // A read is dropped as soon as its caller is (a screen left): nothing on Geni changes. A write may already be applied,
+            // so its answer is waited for and the caller's records stay true.
+            val (code, body) = if (request.method == "GET") call.awaitCancellable(read) else withContext(Dispatchers.IO) { call.execute().use(read) }
             when {
                 code in 200..299 -> return body
                 // Geni may end a login before its time: one renewal, then the request again (a pinned one stops, as its login changed)
@@ -480,6 +488,23 @@ class GeniClient(
                 else -> throw GeniApiException(code, body)
             }
         }
+    }
+
+    /** Runs the call; cancelling the coroutine cancels the call (an [IOException] then goes nowhere). */
+    private suspend fun <T> Call.awaitCancellable(read: (Response) -> T): T = suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation { cancel() }
+        enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)
+
+            override fun onResponse(call: Call, response: Response) {
+                val result = try {
+                    response.use(read)
+                } catch (e: Exception) {
+                    return continuation.resumeWithException(e)
+                }
+                continuation.resume(result)
+            }
+        })
     }
 
     private fun updateLimiter(response: Response) = limiter.update(

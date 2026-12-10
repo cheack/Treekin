@@ -47,6 +47,7 @@ object Geni {
     /** Trees whose uploads stopped (back-off or login), set by the app's upload runner, for the sync backlog. */
     val uploadWaits = UploadWaits()
 
+    @Volatile
     private var client: GeniClient? = null
     private var store: SyncStore? = null
 
@@ -58,13 +59,16 @@ object Geni {
     @Volatile
     var host: TreeHost? = null
 
-    fun client(context: Context): GeniClient = client ?: GeniClient(
-        baseUrl = "https://${config.host}/api/".toHttpUrl(),
-        tokens = EncryptedTokenStore(context.applicationContext),
-        limiter = limiter,
-        http = GeniClient.defaultHttp().addInterceptor(app.familygem.geni.log.ApiLogInterceptor()).build(),
-        refresher = tokenEndpoint()
-    ).also { client = it }
+    /** One client for the process, also when threads ask at once (each would bring its own connection pool). */
+    fun client(context: Context): GeniClient = client ?: synchronized(this) {
+        client ?: GeniClient(
+            baseUrl = "https://${config.host}/api/".toHttpUrl(),
+            tokens = EncryptedTokenStore(context.applicationContext),
+            limiter = limiter,
+            http = GeniClient.defaultHttp().addInterceptor(app.familygem.geni.log.ApiLogInterceptor()).build(),
+            refresher = tokenEndpoint()
+        ).also { client = it }
+    }
 
     /** Geni's token endpoint: exchanges the code of a login, and renews a login from its refresh token. */
     fun tokenEndpoint(): app.familygem.geni.auth.TokenEndpoint =
