@@ -74,6 +74,7 @@ object MediaCardHost {
         val content = activity.findViewById<ViewGroup>(android.R.id.content)
         val view = ComposeView(activity).apply {
             isClickable = true
+            isFocusable = false // Clickable makes a view focusable: the keyboard goes to the controls inside
             elevation = 100f // Above the toolbar and the floating button of the old screen
         }
         val rows = content.getChildAt(0)

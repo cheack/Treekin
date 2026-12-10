@@ -975,6 +975,32 @@ class GeniProfileEditorTest {
     }
 
     @Test
+    fun eventScreenKeepsTheKeyboardOnTheEditor() {
+        GeniTrees.add(treeId)
+        val person = placedPerson()
+        // The detail screen under the editor is out of the keyboard's reach while covered, back in reach under "All details"
+        fun content(activity: app.familygem.detail.EventActivity) = activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+        fun covered(activity: app.familygem.detail.EventActivity) =
+            (content(activity).getChildAt(0) as android.view.ViewGroup).descendantFocusability == android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        fun frame(activity: app.familygem.detail.EventActivity) = content(activity).let { c -> (0 until c.childCount).map { c.getChildAt(it) } }
+            .first { it is androidx.compose.ui.platform.ComposeView && it.elevation == 100f }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        openEvent(person, person.birth()).use { scenario ->
+            form.waitFor("place:city")
+            scenario.onActivity {
+                assertTrue("the details are reachable under the editor", covered(it))
+                assertFalse("the editor frame takes the focus", frame(it).isFocusable)
+            }
+            form.tapText(context.getString(app.familygem.geni.R.string.geni_edit_all_details))
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { assertFalse("the details stay out of reach when shown", covered(it)) }
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { assertTrue("the details are reachable again under the editor", covered(it)) }
+        }
+    }
+
+    @Test
     fun eventScreenRefusesAnInvalidCoordinate() {
         GeniTrees.add(treeId)
         val person = placedPerson()

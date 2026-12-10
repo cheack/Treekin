@@ -86,6 +86,7 @@ object EventEditorHost {
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
         val view = ComposeView(activity).apply {
             isClickable = true
+            isFocusable = false // Clickable makes a view focusable: the keyboard goes to the editor's controls instead
             elevation = 100f // Above the toolbar and the floating button of the detail screen
         }
         val holder = Holder(view, root.getChildAt(0))
@@ -118,7 +119,7 @@ object EventEditorHost {
             }
         }
         root.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        if (model.hidden) hide(model, holder) else holder.content?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        if (model.hidden) hide(model, holder) else app.familygem.geni.ui.Covered.set(holder.content, true)
     }
 
     private fun draftOf(activity: DetailActivity, event: EventFact): EventDraft {
@@ -136,7 +137,7 @@ object EventEditorHost {
     private fun hide(model: EventEditorViewModel, holder: Holder) {
         model.hide(true)
         holder.view.visibility = View.GONE
-        holder.content?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        app.familygem.geni.ui.Covered.set(holder.content, false)
         holder.back.isEnabled = true
     }
 
@@ -144,7 +145,7 @@ object EventEditorHost {
         model.hide(false)
         holder.back.isEnabled = false
         holder.view.visibility = View.VISIBLE
-        holder.content?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        app.familygem.geni.ui.Covered.set(holder.content, true)
         // The details may have changed the fact: the editor takes it again, with the user's pending edits over it
         val event = Memory.getLastObject() as? EventFact
         if (event != null) model.draft = model.draft?.rebasedOn(draftOf(activity, event)) ?: draftOf(activity, event)
