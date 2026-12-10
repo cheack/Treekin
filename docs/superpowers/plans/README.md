@@ -18,13 +18,13 @@ Plan: [2026-11-16-geni-1-api-login.md](2026-11-16-geni-1-api-login.md)
 
 ### Deferred from the stage 1 review
 
-- [ ] Make OAuth `state` mandatory once it is confirmed that Geni echoes it
+- [x] Make OAuth `state` mandatory once it is confirmed that Geni echoes it (`OAuth.parseRedirect` refuses a redirect without the pending state, for a denial too)
 - [x] "Session expired, log in again" message after 401 or expiry; clear an expired token from the store (`geni_session_ended` on the login screen, also when the Account page hands off; a login with a refresh token is renewed instead, 2026-12-10)
 - [x] Show `geni_login_failed` and the code instead of the raw Geni error body (`geni_login_refused`, also for an OAuth `error`, 2026-12-10)
-- [ ] Handle no browser (`ActivityNotFoundException`) on login
+- [x] Handle no browser (`ActivityNotFoundException`) on login: the login runs in the app's own page (`GeniWebLoginActivity`), no browser needed; links out of it show a message when no browser is installed
 - [x] Fall back to the profile ID when the name is empty (`accountName`, 2026-12-10)
-- [ ] Keep the status message on rotation; avoid a second profile request on rotation
-- [ ] Log out also calls `/platform/oauth/invalidate_token`
+- [x] Keep the status message on rotation; avoid a second profile request on rotation (state retained in `GeniLoginViewModel`, checked on the emulator 2026-11-23)
+- [x] Log out also calls `/platform/oauth/invalidate_token`: not possible. Geni's docs (read 2026-12-10) require the app's client secret and a POST for `validate_token`, `invalidate_token` and `revoke`; Treekin is a public client and never ships the secret. Logout removes the login from the device; the user can revoke the app in Geni's account settings
 - [x] Token store off the main thread; thread-safe `Geni.client` cache; cancellable HTTP calls (2026-12-10: the store file opens once per process, warmed on a background thread at launch; reads cancel their call, writes are seen through)
 - [x] Lower-case the redirect scheme; escape `geni.properties` values in `buildConfigField` (2026-12-10)
 - [x] Tests: 429 waits a window, 429 then 429 fails, `X-API-Rate-Remaining: 0` delays the next call (`GeniClientTest`, 2026-12-10)
