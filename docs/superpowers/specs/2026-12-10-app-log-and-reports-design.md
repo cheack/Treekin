@@ -86,7 +86,7 @@ Chosen by the owner: approach 3, with both routes, email and GitHub (2026-12-10)
 
 ### Report contents
 
-`ReportBuilder` writes `cache/reports/treekin-report-<UTC time>.zip`. Reports older than a day are deleted at the next build. The zip holds:
+`ReportBuilder` writes `treekin-report-<UTC time>.zip` into the app's external files folder `reports/` (the existing FileProvider paths cover only external files, so no manifest change; the plan settled this, the first draft said `cache/reports/`). Reports older than a day are deleted at the next build. The zip holds:
 - `info.txt`: app version name and code, build type, git commit, Android version and API level, device maker and model, app language, screen size class, Geni host (sandbox or www), signed in yes or no, tree count, upload queue size, whether exit reasons are available. No account ID.
 - `app.log`, `app.1.log`.
 - `logcat.txt`: `logcat -d -v threadtime --pid=<own pid>` (allowed for the app's own process without a permission), redacted, last 2,000 lines. It catches upstream log lines and system messages about our process.
