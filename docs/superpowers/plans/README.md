@@ -25,7 +25,7 @@ Plan: [2026-11-16-geni-1-api-login.md](2026-11-16-geni-1-api-login.md)
 - [x] Fall back to the profile ID when the name is empty (`accountName`, 2026-12-10)
 - [ ] Keep the status message on rotation; avoid a second profile request on rotation
 - [ ] Log out also calls `/platform/oauth/invalidate_token`
-- [ ] Token store off the main thread; thread-safe `Geni.client` cache; cancellable HTTP calls
+- [x] Token store off the main thread; thread-safe `Geni.client` cache; cancellable HTTP calls (2026-12-10: the store file opens once per process, warmed on a background thread at launch; reads cancel their call, writes are seen through)
 - [x] Lower-case the redirect scheme; escape `geni.properties` values in `buildConfigField` (2026-12-10)
 - [x] Tests: 429 waits a window, 429 then 429 fails, `X-API-Rate-Remaining: 0` delays the next call (`GeniClientTest`, 2026-12-10)
 - [ ] Check on the sandbox: token alphabet (`+`), HTTP code for a revoked token

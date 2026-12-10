@@ -84,6 +84,7 @@ object StartupTree {
 
     @OptIn(DelicateCoroutinesApi::class)
     private fun start(context: Context): Deferred<Target> = GlobalScope.async(Dispatchers.Main) {
+        launch(Dispatchers.IO) { app.familygem.geni.auth.EncryptedTokenStore.warm(context) } // Alongside: Home and the tabs check the login
         try {
             if (withContext(Dispatchers.IO) { consumeSkip(context) }) return@async Target.RECOVERY // The previous run crashed
             // The registration is read before a tree is picked: a tree that is not a Geni tree is never opened

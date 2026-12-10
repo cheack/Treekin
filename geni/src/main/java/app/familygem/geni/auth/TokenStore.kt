@@ -30,20 +30,7 @@ interface TokenStore {
 @Suppress("DEPRECATION") // security-crypto has no replacement yet; the app module uses it too
 class EncryptedTokenStore(context: Context) : TokenStore {
 
-    // A keyset that no longer matches the Keystore key (after restore, device transfer or Keystore reset)
-    // makes create() throw: the stored token is lost anyway, so the file is deleted and the user logs in again
-    private val preferences: SharedPreferences = openOrReset(
-        open = {
-            EncryptedSharedPreferences.create(
-                context,
-                FILE_NAME,
-                MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
-                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-            )
-        },
-        reset = { context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE).edit(commit = true) { clear() } }
-    )
+    private val preferences: SharedPreferences = opened(context.applicationContext)
 
     // Every instance of the process writes the same file: one lock makes replace and clearIf atomic against save and clear
     override fun get(): AuthResult.Success? = synchronized(LOCK) {
@@ -92,15 +79,45 @@ class EncryptedTokenStore(context: Context) : TokenStore {
         get() = preferences.getString(PENDING_VERIFIER, null)
         set(value) = preferences.edit { putString(PENDING_VERIFIER, value) }
 
-    private companion object {
-        const val FILE_NAME = "geni_auth"
-        const val TOKEN = "token"
-        const val EXPIRES_AT = "expiresAt"
-        const val PENDING_STATE = "pendingState"
-        const val REFRESH_TOKEN = "refreshToken"
-        const val LOGIN_ID = "loginId"
-        val LOCK = Any()
-        const val PENDING_VERIFIER = "pendingVerifier"
+    companion object {
+        /** Opens the file now, off the main thread, so the screens that check the login later do not wait for the Keystore. */
+        fun warm(context: Context) {
+            try {
+                opened(context.applicationContext)
+            } catch (e: Exception) {
+                Timber.tag("GeniAuth").w(e, "Login store not opened")
+            }
+        }
+
+        // Opening costs Keystore work: once per process, every instance shares the file
+        @Volatile
+        private var shared: SharedPreferences? = null
+
+        // A keyset that no longer matches the Keystore key (after restore, device transfer or Keystore reset)
+        // makes create() throw: the stored token is lost anyway, so the file is deleted and the user logs in again
+        private fun opened(context: Context): SharedPreferences = shared ?: synchronized(LOCK) {
+            shared ?: openOrReset(
+                open = {
+                    EncryptedSharedPreferences.create(
+                        context,
+                        FILE_NAME,
+                        MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
+                        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+                    )
+                },
+                reset = { context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE).edit(commit = true) { clear() } }
+            ).also { shared = it }
+        }
+
+        private const val FILE_NAME = "geni_auth"
+        private const val TOKEN = "token"
+        private const val EXPIRES_AT = "expiresAt"
+        private const val PENDING_STATE = "pendingState"
+        private const val REFRESH_TOKEN = "refreshToken"
+        private const val LOGIN_ID = "loginId"
+        private val LOCK = Any()
+        private const val PENDING_VERIFIER = "pendingVerifier"
     }
 }
 
