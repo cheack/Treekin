@@ -229,7 +229,19 @@ object GeniMapper {
                 .onEach { it.value = null; it.date = null; it.place = null; setTag(it, LOCATION_TAG, null) }
             else -> emptyList()
         }
+        // A death or divorce cannot stay as an empty fact (it would still mean dead or divorced): its notes, sources and media go to the
+        // person or family instead of being lost
+        facts(container).filter { it.tag == tag && it !in kept }.forEach { moveAttachments(it, container) }
         setFacts(container, facts(container).filter { it.tag != tag || it in kept })
+    }
+
+    private fun moveAttachments(fact: EventFact, container: Any) {
+        val holder = container as? org.folg.gedcom.model.PersonFamilyCommonContainer ?: return
+        fact.notes.orEmpty().forEach { holder.addNote(it) }
+        fact.noteRefs.orEmpty().forEach { holder.addNoteRef(it) }
+        fact.sourceCitations.orEmpty().forEach { holder.addSourceCitation(it) }
+        fact.media.orEmpty().forEach { holder.addMedia(it) }
+        fact.mediaRefs.orEmpty().forEach { holder.addMediaRef(it) }
     }
 
     private val EMPTIABLE = setOf("BIRT", "BAPM", "BURI", "MARR", "OCCU")

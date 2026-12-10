@@ -2,6 +2,7 @@ package app.familygem.geni.map
 
 import app.familygem.geni.Fixtures
 import app.familygem.geni.api.GeniDate
+import app.familygem.geni.api.GeniEvent
 import app.familygem.geni.api.GeniLocation
 import app.familygem.geni.api.GeniProfile
 import app.familygem.geni.api.GeniUnion
@@ -14,6 +15,7 @@ import org.folg.gedcom.model.Person
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GeniMapperTest {
@@ -99,6 +101,34 @@ class GeniMapperTest {
         val person = Person()
         GeniMapper.applyProfile(Gedcom(), person, profiles.getValue("profile-36432").copy(isAlive = false))
         assertEquals("Y", person.fact("DEAT").value)
+    }
+
+    @Test
+    fun deathClearedOnGeniLeavesItsNotesSourcesAndMediaOnThePerson() {
+        val dead = profiles.getValue("profile-36432").copy(isAlive = false, death = GeniEvent(GeniDate(1990, null, null, null), null))
+        val person = Person()
+        GeniMapper.applyProfile(Gedcom(), person, dead)
+        person.fact("DEAT").apply {
+            addNote(org.folg.gedcom.model.Note().apply { value = "From the parish book" })
+            addSourceCitation(org.folg.gedcom.model.SourceCitation().apply { ref = "S1" })
+            addMedia(org.folg.gedcom.model.Media().apply { file = "grave.jpg" })
+        }
+        GeniMapper.applyProfile(Gedcom(), person, dead.copy(isAlive = true, death = null, causeOfDeath = null), previous = dead)
+        assertTrue(person.eventsFacts.none { it.tag == "DEAT" }) // An empty DEAT would still mean dead
+        assertEquals(listOf("From the parish book"), person.notes.map { it.value })
+        assertEquals(listOf("S1"), person.sourceCitations.map { it.ref })
+        assertEquals(listOf("grave.jpg"), person.media.map { it.file })
+    }
+
+    @Test
+    fun divorceClearedOnGeniLeavesItsNoteOnTheFamily() {
+        val family = Family().apply { id = "F1" }
+        val divorced = GeniUnion("union-1", "ex_spouse", emptyList(), null, null, GeniEvent(GeniDate(1980, null, null, null), null))
+        GeniMapper.applyUnion(Gedcom(), family, divorced) { null }
+        family.eventsFacts.single { it.tag == "DIV" }.addNote(org.folg.gedcom.model.Note().apply { value = "Court papers" })
+        GeniMapper.applyUnion(Gedcom(), family, divorced.copy(status = "spouse", divorce = null), previous = divorced) { null }
+        assertTrue(family.eventsFacts.none { it.tag == "DIV" })
+        assertEquals(listOf("Court papers"), family.notes.map { it.value })
     }
 
     @Test
