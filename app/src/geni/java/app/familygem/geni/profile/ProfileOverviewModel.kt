@@ -64,6 +64,11 @@ class ProfileOverview(
     /** True for private, false for public, null when Geni did not say. */
     val private: Boolean?,
     val managedByYou: Boolean,
+    /**
+     * False for a private Geni profile that the account does not manage: Geni refuses its edits, so the card offers none.
+     * A public profile, a person not on Geni and a profile whose managers cannot be told here stay editable.
+     */
+    val editable: Boolean,
     val life: List<OverviewRow>,
     val about: String?,
     val relatives: List<OverviewRelative>,
@@ -92,6 +97,8 @@ object ProfileOverviewModel {
         val relatives = relatives(person, gedcom)
         val media = MediaContainerList(gedcom, true).also { person.accept(it) }.list
         val showMedia = if (media.size > MEDIA_SLOTS) media.take(MEDIA_SLOTS - 1) else media
+        val managed = link?.let { managedByYou(context, it) }
+        val private = fields.isPublic?.not()
         return ProfileOverview(
             person = person,
             title = fields.title?.takeIf { it.isNotEmpty() },
@@ -100,8 +107,9 @@ object ProfileOverviewModel {
             lifespan = lifespan(context, person),
             initials = initials(name),
             sync = SyncBadge.of(link != null, state),
-            private = fields.isPublic?.not(),
-            managedByYou = link != null && isManagedByYou(context, link),
+            private = private,
+            managedByYou = managed == true,
+            editable = canEdit(private, managed),
             life = life(context, person, link),
             about = fields.about,
             relatives = relatives.take(FAMILY_SLOTS),
@@ -235,15 +243,21 @@ object ProfileOverviewModel {
         return partners + children + parents + siblings
     }
 
-    /** True for the account's own profile and for a profile whose snapshot lists the account among its managers. Needs no request. */
-    private fun isManagedByYou(context: Context, link: GeniLink): Boolean {
+    /** Whether the card offers Edit: not for a [private] profile the account does not manage ([managed] false); null means unknown. */
+    fun canEdit(private: Boolean?, managed: Boolean?): Boolean = !(private == true && managed == false)
+
+    /**
+     * True for the account's own profile and for a profile whose snapshot lists the account among its managers, false for another
+     * profile with a list of managers, null when it cannot be told (no account of the tree, no snapshot or no managers in it). Needs no request.
+     */
+    private fun managedByYou(context: Context, link: GeniLink): Boolean? {
         val owner = try {
             kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { Geni.store(context).tree(Global.settings.openTree)?.ownerGeniId }
         } catch (e: Exception) {
             null
-        } ?: return false
+        } ?: return null
         if (link.geniId == owner) return true
-        val managers = runCatching { JsonParser.parseString(link.snapshot ?: return false).asJsonObject.getAsJsonArray("managers") }.getOrNull() ?: return false
+        val managers = runCatching { JsonParser.parseString(link.snapshot ?: return null).asJsonObject.getAsJsonArray("managers") }.getOrNull() ?: return null
         val number = owner.substringAfterLast('-')
         return managers.any { element ->
             val text = when {

@@ -2,6 +2,7 @@ package app.familygem.geni.profile
 
 import android.view.View
 import android.widget.ImageView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -144,7 +145,9 @@ internal fun ProfileOverviewScreen(overview: ProfileOverview, insets: IntArray, 
         Hero(overview, c, dp(insets[1]), dp(insets[0]), dp(insets[2]), actions)
         // The sections start with a SectionHeader, which brings its own space above: only the actions and the chips are spaced here
         Column(Modifier.fillMaxWidth().padding(start = Gutter + dp(insets[0]), end = Gutter + dp(insets[2]), top = Section, bottom = 24.dp + dp(insets[3]))) {
-            Actions(c, actions)
+            Actions(c, actions, overview.editable)
+            if (!overview.editable) Text(stringResource(GR.string.geni_profile_not_editable), color = c.variant, style = TreekinTheme.typography.caption,
+                modifier = Modifier.padding(top = 8.dp).testTag("profile:notEditable"))
             Chips(overview, c, Modifier.padding(top = Section))
             Life(overview, c) // Always: without facts it says so
             overview.about?.let { About(it, c) }
@@ -203,13 +206,16 @@ internal fun Portrait(person: Person, initials: String?, size: Dp, shape: Shape,
 }
 
 @Composable
-private fun Actions(c: ProfileColors, actions: ProfileActions) {
+private fun Actions(c: ProfileColors, actions: ProfileActions, editable: Boolean) {
     var menu by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(c.edit).clickable(role = Role.Button, onClick = actions::edit).padding(horizontal = 22.dp),
+        // Not editable: the container's fill and muted text, no tap; TalkBack reads it as a disabled button
+        val ink = if (editable) c.onEdit else c.variant
+        Row(Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(if (editable) c.edit else c.container)
+            .clickable(enabled = editable, role = Role.Button, onClick = actions::edit).padding(horizontal = 22.dp).testTag("profile:edit"),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(ProfileIcons.edit, null, Modifier.size(18.dp), tint = c.onEdit)
-            Text(stringResource(GR.string.geni_profile_edit), color = c.onEdit, style = TreekinTheme.typography.supportingStrong)
+            Icon(ProfileIcons.edit, null, Modifier.size(18.dp), tint = ink)
+            Text(stringResource(GR.string.geni_profile_edit), color = ink, style = TreekinTheme.typography.supportingStrong)
         }
         Box {
             Row(Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(c.container).clickable(role = Role.Button) { menu = true }.padding(horizontal = 18.dp),

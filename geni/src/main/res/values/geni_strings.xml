@@ -495,6 +495,7 @@
     <string name="geni_profile_private">Private</string>
     <string name="geni_profile_public">Public</string>
     <string name="geni_profile_managed">Managed by you</string>
+    <string name="geni_profile_not_editable">A private profile someone else manages: only its managers can change it.</string>
     <string name="geni_profile_life">Life</string>
     <string name="geni_profile_life_empty">No facts about this life yet. Use Edit to add them.</string>
     <string name="geni_profile_about">About</string>

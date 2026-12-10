@@ -531,6 +531,7 @@
     <string name="geni_profile_private">Закрытый</string>
     <string name="geni_profile_public">Открытый</string>
     <string name="geni_profile_managed">Под вашим управлением</string>
+    <string name="geni_profile_not_editable">Закрытый профиль под чужим управлением: изменить его могут только те, кто им управляет.</string>
     <string name="geni_profile_life">Жизнь</string>
     <string name="geni_profile_life_empty">Пока ничего не указано. Добавьте события через «Изменить».</string>
     <string name="geni_profile_about">О человеке</string>
