@@ -47,7 +47,9 @@ import app.familygem.geni.ui.components.FactDivider
 import app.familygem.geni.ui.components.PersonRow
 import app.familygem.geni.ui.components.Portrait
 import app.familygem.geni.ui.theme.TreekinTheme
+import app.familygem.util.sex
 import org.folg.gedcom.model.EventFact
+import org.folg.gedcom.model.Person
 import app.familygem.R as AppR
 import app.familygem.geni.R as GR
 
@@ -198,7 +200,7 @@ private fun Children(o: FamilyOverview, actions: FamilyActions) {
             PersonRow(
                 name = child.name, seed = child.person.id, details = child.details, photo = { MainPhoto(child.person) },
                 modifier = Modifier.testTag("family:child"), onClick = { actions.openPerson(child) }, onLongClick = { actions.memberMenu(child) },
-                longClickLabel = stringResource(AppR.string.family), badge = child.lineage?.let { { LineageChip(it) } }
+                longClickLabel = stringResource(AppR.string.family), badge = child.lineage?.let { { LineageChip(it, child.person) } }
             )
             if (index < o.children.lastIndex) FactDivider(Modifier.padding(horizontal = 10.dp))
         }
@@ -215,13 +217,14 @@ private fun Children(o: FamilyOverview, actions: FamilyActions) {
     }
 }
 
-/** "Adopted" and "Foster": a 28 dp pill in the warning container and in the first portrait color. */
+/** "Adopted" and "Foster", in the form for the sex of [person]: a 28 dp pill in the warning container and in the first portrait color. */
 @Composable
-internal fun LineageChip(lineage: ChildLineage) {
+internal fun LineageChip(lineage: ChildLineage, person: Person) {
     val c = TreekinTheme.colors
-    val (text, background, color) = when (lineage) {
-        ChildLineage.ADOPTED -> Triple(stringResource(AppR.string.adopted), c.warningContainer, c.onWarningContainer)
-        ChildLineage.FOSTER -> Triple(stringResource(AppR.string.foster), c.portraits[0], c.portraitText)
+    val text = stringResource(lineage.badge(person.sex))
+    val (background, color) = when (lineage) {
+        ChildLineage.ADOPTED -> c.warningContainer to c.onWarningContainer
+        ChildLineage.FOSTER -> c.portraits[0] to c.portraitText
     }
     Box(Modifier.height(28.dp).clip(RoundedCornerShape(14.dp)).background(background).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
         Text(text, color = color, style = TreekinTheme.typography.label.copy(fontWeight = FontWeight(650)))

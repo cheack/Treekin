@@ -141,7 +141,7 @@ private fun Group(group: RelativesGroup, actions: RelativesActions) {
                 name = member.name, seed = member.person.id, details = member.details, photo = { MainPhoto(member.person) },
                 modifier = Modifier.testTag("relatives:member"), onClick = { actions.openRelative(member) },
                 onLongClick = { actions.memberMenu(group, member) }, longClickLabel = stringResource(AppR.string.family),
-                badge = member.lineage?.let { { LineageChip(it) } }
+                badge = member.lineage?.let { { LineageChip(it, member.person) } }
             )
             if (index < group.members.lastIndex) FactDivider(Modifier.padding(horizontal = 10.dp))
         }

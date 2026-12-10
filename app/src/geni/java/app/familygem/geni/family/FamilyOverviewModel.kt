@@ -15,7 +15,15 @@ import app.familygem.R as AppR
 import app.familygem.geni.R as GR
 
 /** How a child belongs to the family; a birth child shows no mark. */
-enum class ChildLineage { ADOPTED, FOSTER }
+enum class ChildLineage {
+    ADOPTED, FOSTER;
+
+    /** The badge text for a child of [sex]: in Russian "Усыновлён" or "Удочерена", "Приёмный" or "Приёмная". */
+    fun badge(sex: app.familygem.util.SexUtil): Int = when (this) {
+        ADOPTED -> if (sex.isFemale()) app.familygem.geni.R.string.geni_badge_adopted_female else app.familygem.geni.R.string.geni_badge_adopted
+        FOSTER -> if (sex.isFemale()) app.familygem.geni.R.string.geni_badge_foster_female else app.familygem.geni.R.string.geni_badge_foster
+    }
+}
 
 /** A partner or a child of the family. [details] is the life line under the name ("1935 – 2001", "born 1965"). */
 class FamilyMember(val person: Person, val ref: SpouseRef, val name: String, val details: String?, val lineage: ChildLineage? = null)

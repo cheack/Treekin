@@ -21,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.familygem.Global
 import app.familygem.R
+import app.familygem.geni.R as GR
 import app.familygem.main.DiagramFragment
 import app.familygem.main.MainActivity
 import org.hamcrest.CoreMatchers.allOf
@@ -122,16 +123,16 @@ class TreeScreenTest {
         onView(withText(R.string.which_family)).check(matches(isDisplayed()))
         onView(withText(containsString("Boris Sidorov"))).perform(click())
         waitFor { Global.indi == "I6" && Global.familyNum == 1 }
-        onView(allOf(withText(R.string.foster), isDisplayed())).check(matches(isDisplayed()))
-        onView(withText(R.string.adopted)).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
+        onView(allOf(withText(GR.string.geni_badge_foster_female), isDisplayed())).check(matches(isDisplayed()))
+        onView(withText(GR.string.geni_badge_adopted_female)).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
     }
 
     @Test
     fun theFamilyOnScreenDecidesTheBadge() {
         start(multi = true)
         // Mary Ann hangs from the Petrovs: adopted there, though she is a foster child in the other family
-        onView(allOf(withText(R.string.adopted), isDisplayed())).check(matches(isDisplayed()))
-        onView(allOf(withText(R.string.foster), isDisplayed())).check(matches(isDisplayed())) // Sergei
+        onView(allOf(withText(GR.string.geni_badge_adopted_female), isDisplayed())).check(matches(isDisplayed())) // Mary Ann
+        onView(allOf(withText(GR.string.geni_badge_foster), isDisplayed())).check(matches(isDisplayed())) // Sergei
     }
 
     @Test
@@ -272,7 +273,7 @@ class TreeScreenTest {
         tapCard("I6")
         onView(withText(containsString("Boris Sidorov"))).perform(click())
         waitFor { Global.indi == "I6" && Global.familyNum == 1 }
-        onView(allOf(withText(R.string.foster), isDisplayed())).check(matches(isDisplayed()))
+        onView(allOf(withText(GR.string.geni_badge_foster_female), isDisplayed())).check(matches(isDisplayed()))
     }
 
     /** Selects [personId], opens its profile with a second tap, then Edit. */

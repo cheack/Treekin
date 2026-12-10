@@ -9,6 +9,7 @@ import android.widget.TextView
 import app.familygem.geni.ui.TreekinPalette
 import app.familygem.geni.ui.theme.TreekinThemeMode
 import app.familygem.util.SexUtil
+import app.familygem.util.sex
 
 /**
  * What the family tree diagram looks like in each appearance.
@@ -102,7 +103,7 @@ object GeniDiagram {
     }
 
     /**
-     * Shows "Adopted" or "Foster" on the card of [node] when the child link to the family the card hangs from (its displayed origin) says so.
+     * Shows "Adopted" or "Foster", in the form for the person's sex, on the card of [node] when the child link to the family the card hangs from (its displayed origin) says so.
      * A link to another family never counts here.
      */
     fun showLineage(card: View, node: graph.gedcom.PersonNode) {
@@ -111,7 +112,7 @@ object GeniDiagram {
         val lineage = app.familygem.geni.family.FamilyOverviewModel.lineageIn(node.person, familyId)
         if (lineage == null) { badge.visibility = View.GONE; return }
         badge.tag = lineage
-        badge.setText(if (lineage == app.familygem.geni.family.ChildLineage.ADOPTED) app.familygem.R.string.adopted else app.familygem.R.string.foster)
+        badge.setText(lineage.badge(node.person.sex))
         paintBadge(badge, lineage, palette(card.context))
         badge.visibility = View.VISIBLE
     }

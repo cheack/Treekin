@@ -605,6 +605,11 @@
     <!-- Choice for a new child: short, to fit a third of the segmented control; in Russian it agrees with «ребёнок» -->
     <string name="geni_lineage_adopted">Adopted</string>
     <string name="geni_lineage_foster">Foster</string>
+    <!-- Badge of a child on cards and in lists, by the child's sex; a person of unknown sex takes the forms agreeing with «ребёнок» -->
+    <string name="geni_badge_adopted">Adopted</string>
+    <string name="geni_badge_adopted_female">Adopted</string>
+    <string name="geni_badge_foster">Foster</string>
+    <string name="geni_badge_foster_female">Foster</string>
     <string name="geni_edit_invite_privacy">Invite and privacy</string>
     <string name="geni_edit_more_names">More name fields</string>
     <string name="geni_ui_back">Back</string>
