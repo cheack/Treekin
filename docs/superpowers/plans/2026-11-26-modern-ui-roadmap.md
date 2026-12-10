@@ -129,7 +129,7 @@ Found in the first device pass; each row of the [results table](2026-12-03-treek
 - [ ] Status bar: crimson (upstream `primary_dark`) above Home, People and Account; take it from the palette (likely the framework `colorPrimaryDark` read by `DrawerLayout`).
 - [ ] Account's "Export the tree as PDF": cancelling the picker leaves the user on Tree instead of Account.
 - [x] Tree: the zoom and center buttons cover cards at the trailing edge; leave room for them or let the diagram pan clear of them.
-- [ ] Keyboard focus indicator is faint on People rows and the add button; make it clearly visible.
+- [x] Keyboard focus indicator is faint on People rows and the add button; make it clearly visible.
 - [x] Tree did not follow wallpaper colors chosen on another page (fixed in `d5467ce`).
 
 #### Owner requests (2026-12-03)

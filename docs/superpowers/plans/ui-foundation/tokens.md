@@ -135,3 +135,9 @@ comes back after the option changed; Compose screens follow it live.
 
 Computed with the WCAG formula in `TreekinContrastTest` for every text/background pair the theme exposes (4.5:1 body, 3:1 large and icons).
 Pairs below the limit are listed in that test as known and explained; none is silently accepted.
+
+## Keyboard focus
+
+`TreekinTheme` gives every Compose clickable a `FocusRing` indication (Material chips and buttons included): the ripple for touch, and
+while the element has keyboard focus a 3 dp `primary` ring inside its bounds with a 1 dp `background` line inside it, so the ring also
+shows on a `primary` fill. Corners round up to 20 dp, half the height for pills and round buttons. `FocusRingTest` pins it.
