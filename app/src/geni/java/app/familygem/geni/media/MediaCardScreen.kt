@@ -1,5 +1,9 @@
 package app.familygem.geni.media
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import android.view.View
 import android.widget.ImageView
 import androidx.compose.foundation.background
@@ -79,6 +83,8 @@ internal fun MediaCardScreen(card: MediaCard, menu: List<MediaCardAction>, inset
     val t = TreekinTheme.typography
     val density = LocalDensity.current
     fun dp(px: Int): Dp = with(density) { px.toDp() }
+    var viewer by remember(card.media) { mutableStateOf<ViewerStart?>(null) }
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxWidth().background(c.background).verticalScroll(rememberScrollState()).testTag("media:card")) {
         Row(
             Modifier.fillMaxWidth().padding(start = 12.dp + dp(insets[0]), end = Gutter + dp(insets[2]), top = 12.dp + dp(insets[1])),
@@ -99,7 +105,7 @@ internal fun MediaCardScreen(card: MediaCard, menu: List<MediaCardAction>, inset
             Modifier.fillMaxWidth().padding(start = Gutter + dp(insets[0]), end = Gutter + dp(insets[2]), top = 12.dp, bottom = 24.dp + dp(insets[3])),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Preview(card, actions)
+            Preview(card, actions, hidden = viewer != null) { viewer = it }
             if (card.title != null || card.primary || card.fileType != null) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 card.title?.let { Text(it, color = c.onBackground, style = t.title, modifier = Modifier.testTag("media:title")) }
                 if (card.primary || card.fileType != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -166,27 +172,43 @@ internal fun MediaCardScreen(card: MediaCard, menu: List<MediaCardAction>, inset
             }
         }
     }
+    viewer?.let { start -> PhotoViewer(card, start, insets) { viewer = null } }
+    }
 }
 
-/** The image as large as the width allows, up to 420 dp high; while there is no file, the placeholder says how to choose one. */
+/**
+ * The image as large as the width allows, up to 420 dp high; while there is no file, the placeholder says how to choose one.
+ * A tap on a photo opens it full screen through [onView], growing out of the preview, which [hidden] leaves empty meanwhile;
+ * other files (PDF, video, documents) and the chooser go to the old screen's handler.
+ */
 @Composable
-private fun Preview(card: MediaCard, actions: MediaCardActions) {
+private fun Preview(card: MediaCard, actions: MediaCardActions, hidden: Boolean, onView: (ViewerStart) -> Unit) {
     val c = TreekinTheme.colors
     var missing by remember(card.media) { mutableStateOf(false) }
+    var type by remember(card.media) { mutableStateOf(Type.NONE) }
+    var image by remember { mutableStateOf<ImageView?>(null) }
+    var bounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     Box(
         Modifier.fillMaxWidth().heightIn(min = 200.dp, max = 420.dp).clip(TreekinTheme.shapes.card).background(c.container)
-            .clickable(role = Role.Button, onClickLabel = stringResource(if (missing) AppR.string.choose_file else GR.string.geni_media_open), onClick = actions::openFile)
+            .clickable(role = Role.Button, onClickLabel = stringResource(if (missing) AppR.string.choose_file else GR.string.geni_media_open)) {
+                val drawable = image?.drawable
+                if ((type == Type.CROPPABLE || type == Type.WEB_IMAGE) && drawable != null && bounds.width > 0f) onView(ViewerStart(bounds, drawable))
+                else actions.openFile()
+            }
             .testTag("media:preview"),
         contentAlignment = Alignment.Center
     ) {
         AndroidView(
-            factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.FIT_CENTER; adjustViewBounds = true } },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp, max = 420.dp),
+            factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.FIT_CENTER; adjustViewBounds = true }.also { view -> image = view } },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp, max = 420.dp)
+                .onGloballyPositioned { bounds = it.boundsInRoot() }
+                .graphicsLayer { alpha = if (hidden) 0f else 1f },
             update = { view ->
                 (view.getTag(AppR.id.tag_job) as? Job)?.cancel()
                 view.visibility = View.VISIBLE
-                FileUtil.showImage(card.media, view, card.options, onMediaType = { _, type ->
-                    missing = type == Type.PLACEHOLDER
+                FileUtil.showImage(card.media, view, card.options, onMediaType = { _, kind ->
+                    type = kind
+                    missing = kind == Type.PLACEHOLDER
                     if (missing) view.visibility = View.INVISIBLE
                 })
             }
