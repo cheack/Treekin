@@ -436,10 +436,16 @@ object GeniGlue {
         install()
         val geniId = person?.let { GeniMapper.getGeniId(it) } ?: return emptyList()
         val treeId = Global.settings.openTree
+        if (!isGeniTree(treeId)) return emptyList() // A Geni tag in a local tree (an import, a copy) is no Geni profile to act on
         fun refresh() { (activity as? app.familygem.profile.ProfileActivity)?.refresh() }
         return listOf(
             ProfileAction("merge", activity.getString(R.string.geni_merge)) { GeniMerge.show(activity, treeId, geniId, person) { refresh() } },
             ProfileAction("offline", activity.getString(R.string.geni_keep_offline)) {
+                // Signed out, the downloads could only fail: Sign in comes first
+                if (!Geni.isConfigured || app.familygem.geni.auth.EncryptedTokenStore(activity.applicationContext).get() == null) {
+                    activity.startActivity(android.content.Intent(activity, app.familygem.geni.ui.GeniLoginActivity::class.java))
+                    return@ProfileAction
+                }
                 val depths = arrayOf("1", "2", "3", "4", "5")
                 AlertDialog.Builder(activity)
                     .setTitle(R.string.geni_keep_offline_depth)
