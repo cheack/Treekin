@@ -328,7 +328,7 @@ Design: [2026-12-10-app-log-and-reports-design.md](../specs/2026-12-10-app-log-a
 
 ### Open after the app log and reports
 
-- [ ] Turn on GitHub issues for `cheack/Treekin` (a fork: issues are off, so the issue form link answers 404) and push `geni`, so `.github/ISSUE_TEMPLATE/bug_report.yml` and the privacy policy text go live
+- [x] Turn on GitHub issues for `cheack/Treekin` (a fork: issues were off, so the issue form link answered 404) and push `geni`, so `.github/ISSUE_TEMPLATE/bug_report.yml` and the privacy policy text go live (2026-12-10)
 - [ ] Put the developer's address in `geni.properties` (`reportEmail`) for builds that should offer the email route
 - [ ] Keep each release's `mapping.txt` (R8): stack traces in reports are obfuscated, the `gitCommit` line of `info.txt` names the build
 - [ ] Device checks not done: Geni API, upload and save lines with a signed-in account; a freeze (ANR) offer with its trace; the Changes not uploaded dialog's Send report; Android 10 and lower (no exit reasons, report left in the app folder)
