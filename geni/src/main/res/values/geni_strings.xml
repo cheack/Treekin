@@ -602,6 +602,9 @@
     <string name="geni_edit_add_of">of %1$s</string>
     <string name="geni_edit_relationship">Relationship</string>
     <string name="geni_lineage_biological">Biological</string>
+    <!-- Choice for a new child: short, to fit a third of the segmented control; in Russian it agrees with «ребёнок» -->
+    <string name="geni_lineage_adopted">Adopted</string>
+    <string name="geni_lineage_foster">Foster</string>
     <string name="geni_edit_invite_privacy">Invite and privacy</string>
     <string name="geni_edit_more_names">More name fields</string>
     <string name="geni_ui_back">Back</string>

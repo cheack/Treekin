@@ -167,8 +167,8 @@ private fun ProfileForm(model: EditProfileViewModel, state: EditState, openEvent
         val adding = draft.newRelative
         if (adding && draft.lineageOffered) EditCard(stringResource(R.string.geni_edit_relationship)) {
             SegmentedChoice(
-                listOf(Triple<String?, Int, String>(null, R.string.geni_lineage_biological, "lineage:birth"), Triple("adopted", AppR.string.adopted, "lineage:adopted"),
-                    Triple("foster", AppR.string.foster, "lineage:foster")), draft.lineage
+                listOf(Triple<String?, Int, String>(null, R.string.geni_lineage_biological, "lineage:birth"), Triple("adopted", R.string.geni_lineage_adopted, "lineage:adopted"),
+                    Triple("foster", R.string.geni_lineage_foster, "lineage:foster")), draft.lineage
             ) { value -> model.updateDraft { it.copy(lineage = value) } }
             Text(stringResource(R.string.geni_lineage_note), style = t.caption, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
         }
@@ -261,7 +261,7 @@ private fun <T> SegmentedChoice(options: List<Triple<T, Int, String>>, selected:
                 contentAlignment = Alignment.Center
             ) {
                 Text(stringResource(label), style = TreekinTheme.typography.body.copy(fontSize = EditText.action.fontSize, fontWeight = if (on) FontWeight(650) else FontWeight.Normal),
-                    color = if (on) c.onPrimary else c.onSurfaceVariant)
+                    color = if (on) c.onPrimary else c.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
     }

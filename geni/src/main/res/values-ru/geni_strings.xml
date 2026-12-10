@@ -638,6 +638,9 @@
     <string name="geni_edit_add_of">для %1$s</string>
     <string name="geni_edit_relationship">Родство</string>
     <string name="geni_lineage_biological">Родной</string>
+    <!-- Choice for a new child: short, to fit a third of the segmented control; in Russian it agrees with «ребёнок» -->
+    <string name="geni_lineage_adopted">Усыновлён</string>
+    <string name="geni_lineage_foster">Приёмный</string>
     <string name="geni_edit_invite_privacy">Приглашение и приватность</string>
     <string name="geni_edit_more_names">Другие поля имени</string>
     <string name="geni_ui_back">Назад</string>
