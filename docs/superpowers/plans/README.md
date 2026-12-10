@@ -27,7 +27,7 @@ Plan: [2026-11-16-geni-1-api-login.md](2026-11-16-geni-1-api-login.md)
 - [ ] Log out also calls `/platform/oauth/invalidate_token`
 - [ ] Token store off the main thread; thread-safe `Geni.client` cache; cancellable HTTP calls
 - [x] Lower-case the redirect scheme; escape `geni.properties` values in `buildConfigField` (2026-12-10)
-- [ ] Tests: 429 waits a window, 429 then 429 fails, `X-API-Rate-Remaining: 0` delays the next call
+- [x] Tests: 429 waits a window, 429 then 429 fails, `X-API-Rate-Remaining: 0` delays the next call (`GeniClientTest`, 2026-12-10)
 - [ ] Check on the sandbox: token alphabet (`+`), HTTP code for a revoked token
 
 ## 2. Read path

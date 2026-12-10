@@ -83,6 +83,39 @@ class GeniClientTest {
     }
 
     @Test
+    fun tooManyRequestsWaitsTheRateWindowBeforeTheRetry() = runTest {
+        tokens.save(AuthResult.Success("abc", 10_000L))
+        server.enqueue(MockResponse.Builder().code(429).addHeader("X-API-Rate-Window", "10").build())
+        server.enqueue(ok(profileJson))
+        val client = client()
+        val start = testScheduler.currentTime
+        client.currentProfile()
+        assertTrue(testScheduler.currentTime - start >= 10_000L)
+    }
+
+    @Test
+    fun tooManyRequestsTwiceFails() = runTest {
+        tokens.save(AuthResult.Success("abc", 10_000L))
+        repeat(2) { server.enqueue(MockResponse.Builder().code(429).addHeader("X-API-Rate-Window", "10").build()) }
+        val error = runCatching { client().currentProfile() }.exceptionOrNull()
+        assertEquals(429, (error as GeniApiException).code)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun noRemainingRequestsDelaysTheNextCall() = runTest {
+        tokens.save(AuthResult.Success("abc", 10_000L))
+        server.enqueue(MockResponse.Builder().code(200).body(profileJson)
+            .addHeader("X-API-Rate-Remaining", "0").addHeader("X-API-Rate-Window", "10").build())
+        server.enqueue(ok(profileJson))
+        val client = client()
+        client.currentProfile()
+        val afterFirst = testScheduler.currentTime
+        client.currentProfile()
+        assertTrue(testScheduler.currentTime - afterFirst >= 10_000L)
+    }
+
+    @Test
     fun serverErrorThrowsApiException() = runTest {
         tokens.save(AuthResult.Success("abc", 10_000L))
         server.enqueue(MockResponse.Builder().code(500).body("boom").build())
