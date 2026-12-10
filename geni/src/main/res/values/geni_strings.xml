@@ -667,7 +667,7 @@
     <string name="geni_tree_settings_duplicates_note">Dashed line between repeated people</string>
     <string name="geni_tree_settings_all">All</string>
     <string name="geni_tree_settings_reset">Reset</string>
-    <string name="geni_tree_settings_show">Show tree</string>
+    <string name="geni_tree_settings_show">Apply</string>
 
     <!-- Media list (main menu) -->
     <string name="geni_media_list_choose">Choose media</string>

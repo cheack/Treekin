@@ -705,7 +705,7 @@
     <string name="geni_tree_settings_duplicates_note">Пунктир между повторами одного человека</string>
     <string name="geni_tree_settings_all">Все</string>
     <string name="geni_tree_settings_reset">Сбросить</string>
-    <string name="geni_tree_settings_show">Показать дерево</string>
+    <string name="geni_tree_settings_show">Применить</string>
 
     <!-- Media list (main menu) -->
     <string name="geni_media_list_choose">Выберите медиафайл</string>
