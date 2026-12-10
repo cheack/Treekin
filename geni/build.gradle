@@ -56,6 +56,8 @@ android {
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
     implementation 'com.squareup.okhttp3:okhttp:5.5.0'
+    // Log facade of the app log (app.familygem.geni.log); api: the app glue in app/src/geni logs through it too
+    api 'com.jakewharton.timber:timber:5.0.1'
     implementation 'com.google.code.gson:gson:2.14.0'
     implementation 'org.familysearch.gedcom:gedcom:1.15.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
