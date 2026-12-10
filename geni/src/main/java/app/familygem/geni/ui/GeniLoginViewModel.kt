@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import app.familygem.geni.Geni
 import app.familygem.geni.api.GeniAuthRequiredException
+import app.familygem.geni.api.GeniProfile
 import app.familygem.geni.auth.AuthResult
 import app.familygem.geni.auth.EncryptedTokenStore
 import app.familygem.geni.auth.TokenStore
@@ -235,12 +236,16 @@ class GeniLoginViewModelFactory(private val context: Context) : ViewModelProvide
     override fun <T : ViewModel> create(modelClass: Class<T>): T = GeniLoginViewModel(AppLoginFlow(context.applicationContext)) as T
 }
 
+/** The name the account screen shows: Geni's display name, else first and last name, else the profile ID (never blank). */
+internal fun accountName(p: GeniProfile): String =
+    p.name?.takeIf { it.isNotBlank() } ?: listOfNotNull(p.firstName, p.lastName).joinToString(" ").trim().ifEmpty { p.id }
+
 /** The real thing: Geni client, loader and tree host. */
 class AppLoginFlow(private val context: Context, private val tokens: TokenStore = EncryptedTokenStore(context)) : LoginFlow {
     override suspend fun profile(candidate: AuthResult.Success?): AccountProfile {
         val client = Geni.client(context)
         val p = if (candidate == null) client.currentProfile() else client.profileForLogin(candidate)
-        return AccountProfile(p.id, p.name ?: listOfNotNull(p.firstName, p.lastName).joinToString(" "))
+        return AccountProfile(p.id, accountName(p))
     }
 
     override suspend fun ownership(profileId: String): TreeOwnership =

@@ -22,7 +22,7 @@ Plan: [2026-11-16-geni-1-api-login.md](2026-11-16-geni-1-api-login.md)
 - [ ] "Session expired, log in again" message after 401 or expiry; clear an expired token from the store
 - [ ] Show `geni_login_failed` and the code instead of the raw Geni error body
 - [ ] Handle no browser (`ActivityNotFoundException`) on login
-- [ ] Fall back to the profile ID when the name is empty
+- [x] Fall back to the profile ID when the name is empty (`accountName`, 2026-12-10)
 - [ ] Keep the status message on rotation; avoid a second profile request on rotation
 - [ ] Log out also calls `/platform/oauth/invalidate_token`
 - [ ] Token store off the main thread; thread-safe `Geni.client` cache; cancellable HTTP calls

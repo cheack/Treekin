@@ -471,4 +471,12 @@ class GeniLoginViewModelTest {
         advanceUntilIdle()
         assertEquals(LoginState.Failed(LoginState.Kind.ACCOUNT_MISMATCH, null, "V P", canCreate = false), vm.state.value)
     }
+
+    @Test
+    fun accountNameFallsBackToTheProfileId() {
+        fun profile(json: String) = com.google.gson.Gson().fromJson(json, app.familygem.geni.api.GeniProfile::class.java)
+        assertEquals("V P", accountName(profile("""{"id":"profile-1","name":"V P","first_name":"X"}""")))
+        assertEquals("Vladimir Petrov", accountName(profile("""{"id":"profile-1","first_name":"Vladimir","last_name":"Petrov"}""")))
+        assertEquals("profile-1", accountName(profile("""{"id":"profile-1","name":" ","first_name":""}""")))
+    }
 }
