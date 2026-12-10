@@ -216,6 +216,18 @@ class GeniMapperTest {
     }
 
     @Test
+    fun unknownGenderPartnerListedFirstLeavesTheHusbandSlotToAMan() {
+        val gedcom = Gedcom()
+        val unknown = Person().apply { id = "I1" }.also { gedcom.addPerson(it) }
+        val man = Person().apply { id = "I2"; addEventFact(org.folg.gedcom.model.EventFact().apply { tag = "SEX"; value = "M" }) }.also { gedcom.addPerson(it) }
+        val family = Family().apply { id = "F1" }
+        val union = GeniUnion("union-1", "spouse", listOf("profile-a", "profile-b"), null, null, null)
+        GeniMapper.applyUnion(gedcom, family, union) { mapOf("profile-a" to unknown, "profile-b" to man)[it] }
+        assertEquals(listOf("I2"), family.husbandRefs.map { it.ref })
+        assertEquals(listOf("I1"), family.wifeRefs.map { it.ref })
+    }
+
+    @Test
     fun geniIdTagRoundTrip() {
         val person = Person()
         GeniMapper.setGeniId(person, "profile-1")

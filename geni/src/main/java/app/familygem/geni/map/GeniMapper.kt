@@ -281,7 +281,10 @@ object GeniMapper {
         gedcom: Gedcom, family: Family, union: GeniUnion, previous: GeniUnion? = null,
         keep: Set<UnionGroup> = emptySet(), personFor: (String) -> Person?
     ) {
-        union.partners.orEmpty().mapNotNull { personFor(geniId(it)) }.forEach { partner ->
+        // Partners with a known sex first: an unknown one then takes the slot left free, never a second HUSB beside a man
+        val partners = union.partners.orEmpty().mapNotNull { personFor(geniId(it)) }
+            .sortedBy { partner -> if (partner.eventsFacts.orEmpty().firstOrNull { it.tag == "SEX" }?.value in setOf("M", "F")) 0 else 1 }
+        partners.forEach { partner ->
             if (family.husbandRefs.orEmpty().any { it.ref == partner.id } || family.wifeRefs.orEmpty().any { it.ref == partner.id }) return@forEach
             val sex = partner.eventsFacts.orEmpty().firstOrNull { it.tag == "SEX" }?.value
             val asHusband = when (sex) {

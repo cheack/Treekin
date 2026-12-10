@@ -49,7 +49,7 @@ Plan: [2026-11-16-geni-2-read-path.md](2026-11-16-geni-2-read-path.md)
 
 - [ ] Read and save links inside the tree lock, or merge flags, so overlapping loads do not reset `fullyLoaded`/`loadedAtMillis`
 - [ ] "Keep offline" only for Geni trees and when logged in
-- [ ] Partners with a known gender first, so an unknown-gender partner cannot cause two `HUSB`
+- [x] Partners with a known gender first, so an unknown-gender partner cannot cause two `HUSB`
 - [ ] Catch Room errors in the person-open path and in `GeniLoader.load`
 - [ ] `NonCancellable` around save and links after the merge block
 - [ ] Thread-safe `Geni.client`; `treeExists` on the main thread
