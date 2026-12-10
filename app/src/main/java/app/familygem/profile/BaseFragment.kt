@@ -20,7 +20,7 @@ abstract class BaseFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val pageView = inflater.inflate(R.layout.profile_page_fragment, container, false)
         pageView.post {
-            val insets = (activity as ProfileActivity).insets
+            val insets = (activity as? ProfileActivity ?: return@post).insets // GENI-HOOK a page made again at once (unfolding) is gone
             pageView.updatePadding(bottom = insets.bottom + resources.getDimensionPixelSize(R.dimen.bottom_padding))
         }
         layout = pageView.findViewById(R.id.profile_page)
