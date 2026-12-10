@@ -111,7 +111,11 @@ class GeniLoader(
         return changed
     }
 
-    private enum class GoneAction { MISSING, KEPT, MOVED, REMOVED }
+    private enum class GoneAction {
+        MISSING, KEPT, MOVED, REMOVED,
+        /** Moved to the survivor's ID by an earlier pass that stopped before its link writes. */
+        MOVED_BEFORE
+    }
 
     /**
      * A profile deleted on Geni: its person leaves the tree, unless it holds local work (the user decides through the
@@ -138,6 +142,9 @@ class GeniLoader(
         val action = host.edit(treeId) { gedcom ->
             val person = gedcom.people.orEmpty().firstOrNull { it.id == link.gedcomId && GeniMapper.getGeniId(it) == profile.id }
             when {
+                // A move the app stopped after the tree save: the person already carries the survivor's ID
+                person == null && mergedInto != null &&
+                        gedcom.people.orEmpty().any { it.id == link.gedcomId && GeniMapper.getGeniId(it) == mergedInto } -> GoneAction.MOVED_BEFORE
                 person == null -> GoneAction.MISSING
                 GoneProfiles.hasLocalWork(person, link) -> GoneAction.KEPT
                 survivor != null -> GoneAction.MOVED.also { GeniMapper.setGeniId(person, survivor) }
@@ -149,6 +156,12 @@ class GeniLoader(
         }
         if (action == GoneAction.KEPT) return GoneOutcome(removed = false)
         store.deleteLink(treeId, profile.id)
+        if (action == GoneAction.MOVED_BEFORE) {
+            store.updateRoot(treeId, profile.id, mergedInto!!)
+            if (cachedSurvivor != null) return GoneOutcome(removed = false)
+            store.saveLinks(listOf(GeniLink(treeId, mergedInto, link.gedcomId, false, null, null, 0)))
+            return GoneOutcome(removed = false, survivor = mergedInto)
+        }
         if (action == GoneAction.MOVED) {
             store.saveLinks(listOf(GeniLink(treeId, survivor!!, link.gedcomId, false, null, null, 0)))
             store.updateRoot(treeId, profile.id, survivor)

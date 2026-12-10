@@ -463,6 +463,20 @@ class GeniLoaderTest {
     }
 
     @Test
+    fun moveStoppedAfterTheTreeSaveIsFinishedByTheNextLoad() = runTest {
+        val treeId = goneTree(ninth.replace("}", ""","deleted":true,"merged_into":"https://api.sandbox.geni.com/profile-7"}"""), "profile-7")
+        store.saveTree(GeniTreeInfo(treeId, "profile-9"))
+        // The earlier pass retagged the person and saved the tree, then the app stopped
+        app.familygem.geni.map.GeniMapper.setGeniId(host.trees.getValue(treeId).people.single(), "profile-7")
+        assertEquals(LoadResult.Loaded(newPeople = 0, profileId = "profile-7"), loader().load(treeId, "profile-9"))
+        val person = host.trees.getValue(treeId).people.single()
+        assertEquals("Kept", person.names.single().value)
+        assertEquals(null, store.link(treeId, "profile-9"))
+        assertEquals("I1", store.link(treeId, "profile-7")!!.gedcomId)
+        assertEquals("profile-7", store.tree(treeId)!!.rootGeniId)
+    }
+
+    @Test
     fun mergedRootMovesTheTreeRoot() = runTest {
         val treeId = goneTree(ninth.replace("}", ""","deleted":true,"merged_into":"https://api.sandbox.geni.com/profile-7"}"""), "profile-7")
         store.saveTree(GeniTreeInfo(treeId, "profile-9", prefetchDepth = 2))
