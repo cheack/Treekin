@@ -36,6 +36,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -104,6 +109,12 @@ fun MainDrawer(state: MainDrawerState, actions: MainDrawerActions, closeFocus: F
     val c = TreekinTheme.colors
     Column(
         Modifier.widthIn(max = 360.dp).fillMaxWidth().fillMaxHeight().background(c.navigation)
+            // Escape closes the panel, as it closes a menu; the key is taken on its way down so nothing behind sees it
+            .onPreviewKeyEvent { event ->
+                if (event.key != Key.Escape) return@onPreviewKeyEvent false
+                if (event.type == KeyEventType.KeyUp) actions.close()
+                true
+            }
             .testTag(MainDrawerTags.PANEL).verticalScroll(rememberScrollState()).padding(bottom = 12.dp)
     ) {
         Header(state, actions, closeFocus)
