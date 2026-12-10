@@ -168,8 +168,7 @@ class DocumentSync(
             }
             // No inline media with the tag (made a shared media): the user owns it, so its link and file stay
             if (kept || !found) return@withTree false
-            store.deletePhotoLink(treeId, profileId, documentId)
-            if (!detached) MediaFiles.deleteIfUnused(store, host, treeId, link?.fileName)
+            MediaFiles.unlink(store, host, treeId, profileId, documentId, link?.fileName, deleteFile = !detached)
             changed
         }
 

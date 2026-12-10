@@ -290,16 +290,13 @@ class PhotoSync(
         }
         // No inline media with the tag (e.g. made a shared media): the user owns it, so its link and file stay
         if (kept || !found) return false
-        store.deletePhotoLink(treeId, profileId, link.geniPhotoId)
-        if (!detached) deleteFileIfUnused(treeId, link.fileName)
+        MediaFiles.unlink(store, host, treeId, profileId, link.geniPhotoId, link.fileName, deleteFile = !detached)
         return changed
     }
 
     /** A media the user gave a title of their own (not the one synced from Geni) or a note (a GEDCOM media holds no sources of its own). */
     private fun isEdited(media: Media) =
         PhotoDetails.hasOwnTitle(media) || media.notes.orEmpty().isNotEmpty() || media.noteRefs.orEmpty().isNotEmpty()
-
-    private suspend fun deleteFileIfUnused(treeId: Int, fileName: String?) = MediaFiles.deleteIfUnused(store, host, treeId, fileName)
 
     companion object {
         /** Custom tag of a media that came from Geni. */

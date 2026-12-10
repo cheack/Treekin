@@ -2,12 +2,23 @@ package app.familygem.geni.sync
 
 import app.familygem.geni.TreeHost
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.folg.gedcom.model.Gedcom
 import java.io.File
 
 /** Files of the tree's media folder shared by photos and documents: two profiles can share one Geni file. */
 internal object MediaFiles {
+
+    /**
+     * Deletes the link of [mediaId] on [profileId], then its file when [deleteFile] and nothing else uses it.
+     * Both run even if the caller is cancelled meanwhile: with the link gone, nothing would ever delete the file.
+     */
+    suspend fun unlink(store: SyncStore, host: TreeHost, treeId: Int, profileId: String, mediaId: String, fileName: String?, deleteFile: Boolean) =
+        withContext(NonCancellable) {
+            store.deletePhotoLink(treeId, profileId, mediaId)
+            if (deleteFile) deleteIfUnused(store, host, treeId, fileName)
+        }
 
     /**
      * Deletes [fileName] only when no photo or document link uses it any more and no media in the tree still names it

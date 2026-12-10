@@ -5,6 +5,7 @@ import app.familygem.geni.api.GeniPhoto
 import app.familygem.geni.api.GeniProfile
 import app.familygem.geni.map.GeniMapper
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.folg.gedcom.model.Gedcom
 import org.folg.gedcom.model.Media
@@ -260,6 +261,26 @@ class PhotoSyncTest {
         assertTrue(sync.removeLocal(treeId, "profile-2", "I2", "photo-7"))
         assertFalse(File(dir(), "geni-photo-7.jpg").exists())
         assertFalse(sync.removeLocal(treeId, "profile-1", "I1", "photo-7"))
+    }
+
+    @Test
+    fun removeLocalCancelledAfterTheLinkIsGoneStillDeletesTheFile() = runTest {
+        // The caller is cancelled right as the link goes: the file delete must still run, or nothing would ever remove the file
+        lateinit var job: kotlinx.coroutines.Job
+        val cancellingStore = object : InMemorySyncStore() {
+            override suspend fun deletePhotoLink(treeId: Int, geniProfileId: String, geniPhotoId: String) {
+                super.deletePhotoLink(treeId, geniProfileId, geniPhotoId)
+                job.cancel()
+            }
+        }
+        val cancellingSync = PhotoSync(cancellingStore, host) { _, target -> target.writeBytes(bytes); "image/jpeg" }
+        cancellingSync.sync(treeId, profile("photo-7"), "I1")
+        assertTrue(File(dir(), "geni-photo-7.jpg").isFile)
+        job = launch { cancellingSync.removeLocal(treeId, "profile-1", "I1", "photo-7") }
+        job.join()
+        assertTrue(job.isCancelled)
+        assertTrue(cancellingStore.photoLinks(treeId).isEmpty())
+        assertFalse(File(dir(), "geni-photo-7.jpg").exists())
     }
 
     private fun albumPhoto(n: Int) = GeniPhoto("photo-$n", null, null, mapOf("medium" to "https://p.example/$n/m.jpg"), null, null)
