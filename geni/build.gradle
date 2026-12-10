@@ -19,6 +19,15 @@ if (geniPropertiesFile.exists()) {
 def geniAppId = geniProperties.getProperty('geniAppId', '').trim()
 def geniHost = geniProperties.getProperty('geniHost', 'www.geni.com').trim()
 def geniRedirectUri = geniProperties.getProperty('geniRedirectUri', 'net.cheack.treekin://authorize').trim()
+// The commit the app is built from, for problem reports; empty without git
+def gitCommit = ''
+try {
+    gitCommit = providers.exec {
+        commandLine 'git', 'rev-parse', '--short', 'HEAD'
+        ignoreExitValue = true
+    }.standardOutput.asText.get().trim()
+} catch (Exception ignored) {
+}
 def geniRedirectScheme = geniRedirectUri.contains('://') ? geniRedirectUri.substring(0, geniRedirectUri.indexOf('://')) : 'net.cheack.treekin.unset'
 
 android {
@@ -34,6 +43,7 @@ android {
         buildConfigField 'String', 'GENI_APP_ID', '"' + geniAppId + '"'
         buildConfigField 'String', 'GENI_HOST', '"' + geniHost + '"'
         buildConfigField 'String', 'GENI_REDIRECT_URI', '"' + geniRedirectUri + '"'
+        buildConfigField 'String', 'GIT_COMMIT', '"' + gitCommit + '"'
         manifestPlaceholders = [geniRedirectScheme: geniRedirectScheme]
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }

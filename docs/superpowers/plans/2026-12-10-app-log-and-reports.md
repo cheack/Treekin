@@ -205,15 +205,15 @@
   - `class ReportBuilder(private val dir: File, private val now: () -> Long = System::currentTimeMillis) { fun build(info: ReportInfo, logs: List<File>, logcat: String?, pending: PendingReport?, cause: String?): File }` → `dir/treekin-report-<yyyyMMdd-HHmmss UTC>.zip` with `info.txt`, each log file by name, `logcat.txt` (if non-null), `anr-trace.txt` (if `pending?.anrTrace`), `crash.txt` (if `pending` or `cause`: kind, time, summary/cause). Deletes `treekin-report-*.zip` in `dir` older than 86,400,000 ms. `dir` = `context.getExternalFilesDir("reports")` (covered by the existing `provider_paths.xml` `external-files-path`).
   - `object Logcat { fun snapshot(): String? }`: runs `logcat -d -v threadtime --pid=<Process.myPid()>`, keeps the last 2,000 lines, returns `Redactor.redact(text)`; null on any failure.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `zipHoldsExpectedEntries`: two temp log files, logcat `"x"`, pending ANR with trace → entry names exactly `info.txt, app.1.log, app.log, logcat.txt, anr-trace.txt, crash.txt`.
   - `noOptionalEntriesWhenAbsent`: logcat null, pending null, cause null → only `info.txt` and the logs.
   - `infoTextKeys`: `info.txt` lines start with `appVersion:`, `versionCode:`, … `exitReasons:` in declaration order.
   - `deletesOldReports`: a `treekin-report-old.zip` with `lastModified` 2 days before the clock is gone after `build`; one from 1 hour before stays.
-- [ ] **Step 2:** Run; expected FAIL.
-- [ ] **Step 3:** Implement with `ZipOutputStream`; `collect` and `Logcat` are Android-only and not unit-tested.
-- [ ] **Step 4:** Run; expected PASS.
-- [ ] **Step 5:** Commit `feat(report): build a problem report zip`.
+- [x] **Step 2:** Run; expected FAIL.
+- [x] **Step 3:** Implement with `ZipOutputStream`; `collect` and `Logcat` are Android-only and not unit-tested.
+- [x] **Step 4:** Run; expected PASS.
+- [x] **Step 5:** Commit `feat(report): build a problem report zip`.
 
 ### Task 9: Email and GitHub routes
 
