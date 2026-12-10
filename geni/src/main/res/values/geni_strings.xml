@@ -7,6 +7,7 @@
     <string name="geni_logged_in_as">Logged in as %1$s</string>
     <string name="geni_not_configured">Geni app ID is not set in geni.properties</string>
     <string name="geni_login_failed">Login failed</string>
+    <string name="geni_login_refused">Login failed (%1$s)</string>
     <string name="geni_offline">No connection to Geni. You are still logged in; changes will be uploaded when the network is back.</string>
     <string name="geni_offline_login">No connection to Geni. Sign in again when the network is back.</string>
     <string name="geni_tap_account">Tap to sign in to Geni.</string>

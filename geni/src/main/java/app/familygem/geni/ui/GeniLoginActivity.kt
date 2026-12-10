@@ -229,7 +229,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
                 else showLoggedOut(getString(R.string.geni_login_failed))
             is AuthResult.Denied -> {
                 model.reset()
-                showLoggedOut(result.message)
+                showLoggedOut(getString(R.string.geni_login_refused, result.code))
             }
             AuthResult.Invalid -> Unit
         }

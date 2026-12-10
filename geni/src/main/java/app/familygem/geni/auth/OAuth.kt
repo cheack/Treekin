@@ -21,7 +21,8 @@ sealed interface AuthResult {
     data class Code(val code: String) : AuthResult {
         override fun toString() = "Code"
     }
-    data class Denied(val message: String) : AuthResult
+    /** Geni refused the login; [code] is its short status (`unauthorized`) or OAuth error (`access_denied`), shown to the user. */
+    data class Denied(val code: String) : AuthResult
     data object Invalid : AuthResult
 }
 
@@ -88,8 +89,8 @@ object OAuth {
             val expiresIn = params["expires_in"]?.toLongOrNull() ?: DEFAULT_EXPIRES_IN_SECONDS
             return AuthResult.Success(token, nowMillis + expiresIn * 1000)
         }
-        val status = params["status"]
-        if (status != null) return AuthResult.Denied(params["message"] ?: status)
+        val status = params["status"] ?: params["error"]
+        if (!status.isNullOrBlank()) return AuthResult.Denied(status)
         return AuthResult.Invalid
     }
 

@@ -20,7 +20,7 @@ Plan: [2026-11-16-geni-1-api-login.md](2026-11-16-geni-1-api-login.md)
 
 - [ ] Make OAuth `state` mandatory once it is confirmed that Geni echoes it
 - [ ] "Session expired, log in again" message after 401 or expiry; clear an expired token from the store
-- [ ] Show `geni_login_failed` and the code instead of the raw Geni error body
+- [x] Show `geni_login_failed` and the code instead of the raw Geni error body (`geni_login_refused`, also for an OAuth `error`, 2026-12-10)
 - [ ] Handle no browser (`ActivityNotFoundException`) on login
 - [x] Fall back to the profile ID when the name is empty (`accountName`, 2026-12-10)
 - [ ] Keep the status message on rotation; avoid a second profile request on rotation

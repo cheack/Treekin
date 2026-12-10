@@ -66,8 +66,14 @@ class OAuthTest {
 
     @Test
     fun parsesDenial() = assertEquals(
-        AuthResult.Denied("user canceled"),
+        AuthResult.Denied("unauthorized"),
         OAuth.parseRedirect("geni123://authorize?status=unauthorized&message=user+canceled&state=s1", nowMillis = 0L, expectedState = "s1", redirectUri = REDIR)
+    )
+
+    @Test
+    fun parsesOAuthError() = assertEquals(
+        AuthResult.Denied("access_denied"),
+        OAuth.parseRedirect("geni123://authorize?error=access_denied&error_description=No&state=s1", nowMillis = 0L, expectedState = "s1", redirectUri = REDIR)
     )
 
     @Test
