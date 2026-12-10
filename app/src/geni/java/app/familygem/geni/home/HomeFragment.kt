@@ -339,11 +339,22 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
         val t = TreekinTheme.typography
         val background = if (first) c.warningContainer else c.container
         val foreground = if (first) c.onWarningContainer else c.onBackground
+        // Large text: the name may take a second line, and every card is as tall as its contents need (never under the design's
+        // 208 dp) so that they keep one height: padding, portrait, the gaps, the name, a two-line date and the age, measured
+        val density = LocalDensity.current
+        val twoLines = density.fontScale >= 1.3f
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val height = remember(density, t, twoLines) {
+            with(density) {
+                fun lines(text: String, style: androidx.compose.ui.text.TextStyle) = measurer.measure(text, style).size.height.toDp()
+                maxOf(208.dp, 32.dp + 56.dp + 32.dp + lines(if (twoLines) "A\nA" else "A", t.bodyStrong) + lines("A\nA", t.supporting) + lines("0", t.title))
+            }
+        }
         Surface(shape = RoundedCornerShape(28.dp), color = background, contentColor = foreground,
-            modifier = Modifier.size(173.dp, 208.dp).clickable { open(row) }) { // One size for all cards (the design width), tall enough for a two-line date such as a wedding anniversary
+            modifier = Modifier.size(173.dp, height).clickable { open(row) }) { // One size for all cards (the design width), tall enough for a two-line date such as a wedding anniversary
             Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Avatar(c, row, 56.dp, RoundedCornerShape(18.dp), first)
-                Text(names(row), style = t.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(names(row), style = t.bodyStrong, maxLines = if (twoLines) 2 else 1, overflow = TextOverflow.Ellipsis)
                 Text(dayText(row.event.date, LocalDate.now(), ZoneId.systemDefault(), true) + " · " + kindText(row), style = t.supporting,
                     color = if (first) c.onWarningContainer else c.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.weight(1f))
