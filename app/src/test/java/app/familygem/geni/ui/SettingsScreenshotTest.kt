@@ -54,6 +54,8 @@ class SettingsScreenshotTest {
         override fun privacy() {}
         override fun terms() {}
         override fun website() {}
+        override fun reportProblem() {}
+        override fun clearLog() {}
     }
 
     private fun settings(look: Look) = rule.shoot("settings_screen", look) {

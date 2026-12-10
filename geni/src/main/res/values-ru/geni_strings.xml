@@ -813,4 +813,8 @@
     <string name="geni_report_github_hint">Отчёт сохранён: %s. Приложите этот файл к задаче на GitHub. Задачи на GitHub видны всем.</string>
     <string name="geni_report_failed">Не удалось подготовить отчёт</string>
     <string name="geni_report_send">Отправить отчёт</string>
+    <string name="geni_about_report">Сообщить о проблеме</string>
+    <string name="geni_about_report_note">По почте или на GitHub, с журналом приложения</string>
+    <string name="geni_about_clear_log">Очистить журнал приложения</string>
+    <string name="geni_about_log_cleared">Журнал приложения очищен</string>
 </resources>

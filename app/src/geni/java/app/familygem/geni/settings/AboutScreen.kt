@@ -28,6 +28,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import app.familygem.geni.ui.components.SettingsCard
+import app.familygem.geni.ui.components.SettingsDivider
+import app.familygem.geni.ui.components.SettingsRow
 import app.familygem.geni.ui.theme.TreekinTheme
 import app.familygem.geni.R as GR
 
@@ -40,11 +43,13 @@ interface AboutActions {
     fun privacy()
     fun terms()
     fun website()
+    fun reportProblem()
+    fun clearLog()
 }
 
 /**
  * About: the app's icon, name, tagline and version, then the legal card of the Account page (the disclaimer on a container, 28 dp corners,
- * 16 dp padding, 13 sp text) with the privacy policy and terms links. Works offline and signed out: nothing here needs the network until a link is opened.
+ * 16 dp padding, 13 sp text) with the privacy policy and terms links. Between them: Report a problem and Clear app log. Works offline and signed out: nothing here needs the network until a link is opened.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -63,6 +68,11 @@ fun AboutScreen(state: AboutState, actions: AboutActions) {
                 Text(state.version, color = c.onSurfaceVariant, style = t.supporting, textAlign = TextAlign.Center)
                 if (state.website != null) Text(state.website, color = c.primary, style = t.supporting.copy(textDecoration = TextDecoration.Underline),
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp).clickable(role = Role.Button, onClick = actions::website).padding(horizontal = 8.dp, vertical = 12.dp))
+            }
+            SettingsCard {
+                SettingsRow(stringResource(GR.string.geni_about_report), stringResource(GR.string.geni_about_report_note), onClick = actions::reportProblem)
+                SettingsDivider()
+                SettingsRow(stringResource(GR.string.geni_about_clear_log), onClick = actions::clearLog)
             }
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.container).padding(horizontal = 16.dp, vertical = 14.dp)) {
                 Text(stringResource(GR.string.geni_about_disclaimer), color = c.onSurfaceVariant, style = t.caption)

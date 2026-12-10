@@ -26,4 +26,10 @@ class GeniAboutScreenTest {
         rule.onNode(hasText(text(app.familygem.geni.R.string.geni_privacy_policy)) and hasClickAction()).performScrollTo().assertIsDisplayed()
         rule.onNode(hasText(text(app.familygem.geni.R.string.geni_terms)) and hasClickAction()).performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun offersReportAndClearLog() {
+        rule.onNode(hasText(text(app.familygem.geni.R.string.geni_about_report)) and hasClickAction()).performScrollTo().assertIsDisplayed()
+        rule.onNode(hasText(text(app.familygem.geni.R.string.geni_about_clear_log)) and hasClickAction()).performScrollTo().assertIsDisplayed()
+    }
 }

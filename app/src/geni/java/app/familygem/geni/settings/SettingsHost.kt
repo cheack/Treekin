@@ -3,6 +3,7 @@ package app.familygem.geni.settings
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
@@ -12,10 +13,13 @@ import app.familygem.AboutActivity
 import app.familygem.BuildConfig
 import app.familygem.Global
 import app.familygem.R
+import app.familygem.geni.R as GR
 import app.familygem.geni.AppearanceMode
 import app.familygem.geni.GeniAppearance
 import app.familygem.geni.GeniSettings
 import app.familygem.geni.home.AccountActions
+import app.familygem.geni.log.AppLog
+import app.familygem.geni.report.ReportOffer
 import app.familygem.geni.ui.GeniPrivacyPolicy
 import app.familygem.geni.ui.GeniTerms
 import app.familygem.geni.ui.ScreenHost
@@ -97,6 +101,11 @@ object SettingsHost {
                 override fun privacy() = GeniPrivacyPolicy.open(activity)
                 override fun terms() = GeniTerms.open(activity)
                 override fun website() = activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://$WEBSITE")))
+                override fun reportProblem() = ReportOffer.show(activity)
+                override fun clearLog() {
+                    AppLog.clear(activity)
+                    Toast.makeText(activity, GR.string.geni_about_log_cleared, Toast.LENGTH_SHORT).show()
+                }
             })
         }
     }

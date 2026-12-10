@@ -773,4 +773,8 @@
     <string name="geni_report_github_hint">The report is saved as %s. Attach this file to the issue on GitHub. Issues are public.</string>
     <string name="geni_report_failed">The report could not be made</string>
     <string name="geni_report_send">Send report</string>
+    <string name="geni_about_report">Report a problem</string>
+    <string name="geni_about_report_note">By email or on GitHub, with the app log</string>
+    <string name="geni_about_clear_log">Clear app log</string>
+    <string name="geni_about_log_cleared">App log cleared</string>
 </resources>
