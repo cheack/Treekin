@@ -66,7 +66,6 @@ internal interface FamilyActions {
     fun addChild()
     fun linkChild()
     fun openParents(parents: FamilyParents)
-    fun showDetails()
 }
 
 private val Gutter = 16.dp
@@ -100,7 +99,6 @@ internal fun FamilyOverviewScreen(overview: FamilyOverview, insets: IntArray, ac
             Couple(overview, actions)
             Children(overview, actions)
             overview.parents.forEach { Parents(it, actions) }
-            AllDetails(actions)
         }
     }
 }
@@ -240,20 +238,6 @@ private fun Parents(parents: FamilyParents, actions: FamilyActions) {
     ) {
         CardTitle(parents.title, c.onBackground)
         if (parents.text.isNotEmpty()) Text(parents.text, color = c.onSurfaceVariant, style = t.supporting, modifier = Modifier.padding(top = 6.dp))
-    }
-}
-
-/** The way to the old screen: notes, sources, media, other events and the options of the family. */
-@Composable
-private fun AllDetails(actions: FamilyActions) {
-    val c = TreekinTheme.colors
-    val t = TreekinTheme.typography
-    Column(
-        Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).clip(TreekinTheme.shapes.row).clickable(role = Role.Button, onClick = actions::showDetails)
-            .padding(horizontal = 12.dp, vertical = 8.dp).testTag("family:details")
-    ) {
-        Text(stringResource(GR.string.geni_family_all_details), color = c.primary, style = t.supportingStrong)
-        Text(stringResource(GR.string.geni_family_all_details_hint), color = c.onSurfaceVariant, style = t.caption)
     }
 }
 

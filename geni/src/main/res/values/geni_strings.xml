@@ -584,8 +584,6 @@
     <string name="geni_family_married">married %1$s</string>
     <string name="geni_family_edit_event">Edit %1$s</string>
     <string name="geni_family_partners_none">No partners yet</string>
-    <string name="geni_family_all_details">All details</string>
-    <string name="geni_family_all_details_hint">Notes, sources, media, other events and options</string>
     <string name="geni_family_open">Open %1$s</string>
     <string name="geni_media_open">Open</string>
     <string name="geni_media_belongs_to">Belongs to</string>

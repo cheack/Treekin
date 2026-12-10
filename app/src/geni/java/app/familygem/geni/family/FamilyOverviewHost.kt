@@ -4,7 +4,6 @@ import android.content.Intent
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.OnBackPressedCallback
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -34,8 +33,7 @@ import java.util.WeakHashMap
 
 /**
  * Puts the Treekin Family card over [FamilyActivity]. The activity and its rows stay underneath: the card hands every tap that changes
- * the tree to the same code the old screen runs (the event screens, the context menu of a member, the person editor), and "All details"
- * uncovers the old screen for notes, sources, media, other events and the options of the family. Back then brings the card again.
+ * the tree to the same code the old screen runs (the event screens, the context menu of a member, the person editor).
  */
 object FamilyOverviewHost {
 
@@ -43,7 +41,6 @@ object FamilyOverviewHost {
         var overview by mutableStateOf<FamilyOverview?>(null)
         var insets by mutableStateOf(intArrayOf(0, 0, 0, 0))
         var family: Family? = null
-        lateinit var back: OnBackPressedCallback
     }
 
     private val holders = WeakHashMap<FamilyActivity, Holder>()
@@ -72,10 +69,6 @@ object FamilyOverviewHost {
                 holders.remove(activity)
             }
         })
-        holder.back = object : OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() = show(activity, holder)
-        }
-        activity.onBackPressedDispatcher.addCallback(activity, holder.back)
         fun read(insets: WindowInsetsCompat) {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             holder.insets = intArrayOf(bars.left, bars.top, bars.right, bars.bottom)
@@ -107,25 +100,6 @@ object FamilyOverviewHost {
         } catch (e: Exception) {
             Log.e("GeniFamily", "Family card of ${family.id} not built", e)
         }
-    }
-
-    private fun hide(activity: FamilyActivity, holder: Holder) {
-        holder.view.visibility = View.GONE
-        holder.rows?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-        (holder.rows as? ViewGroup)?.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-        // The dispatcher asks the last added callback first and upstream's own was added after ours: ours goes on top again, or upstream's
-        // would pop the Memory stack before the card came back
-        holder.back.remove()
-        activity.onBackPressedDispatcher.addCallback(activity, holder.back)
-        holder.back.isEnabled = true
-    }
-
-    private fun show(activity: FamilyActivity, holder: Holder) {
-        holder.back.isEnabled = false
-        holder.view.visibility = View.VISIBLE
-        holder.rows?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        (holder.rows as? ViewGroup)?.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        rebuild(activity, holder)
     }
 
     private class Actions(val activity: FamilyActivity, val holder: Holder) : FamilyActions {
@@ -198,7 +172,5 @@ object FamilyOverviewHost {
         }
 
         override fun openParents(parents: FamilyParents) = U.whichParentsToShow(activity, parents.partner, 2)
-
-        override fun showDetails() = hide(activity, holder)
     }
 }

@@ -91,7 +91,6 @@ class FamilyScreenshotTest {
         override fun addChild() {}
         override fun linkChild() {}
         override fun openParents(parents: FamilyParents) {}
-        override fun showDetails() {}
     }
 
     private fun shoot(look: Look) {

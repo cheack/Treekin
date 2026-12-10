@@ -143,19 +143,6 @@ class GeniFamilyCardTest {
         assertEquals(listOf("MARR", "DIV"), family.eventsFacts.map { it.tag })
     }
 
-    @Test
-    fun allDetailsUncoversTheOldScreenAndBackBringsTheCardAgain() {
-        open().use { scenario ->
-            card.tap("family:details")
-            compose.waitUntil(5000) { !card.exists("family:card") || !isShown(scenario) }
-            assertFalse("the card is hidden", isShown(scenario))
-            InstrumentationRegistry.getInstrumentation().runOnMainSync { scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() } }
-            compose.waitUntil(5000) { isShown(scenario) }
-            assertTrue(isShown(scenario))
-            assertTrue("Back must not pop the family from Memory", Memory.getLastObject() === family)
-        }
-    }
-
     /** Whether the card's view is visible. */
     private fun isShown(scenario: ActivityScenario<FamilyActivity>): Boolean {
         var shown = false
