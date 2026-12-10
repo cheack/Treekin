@@ -150,6 +150,18 @@ class FieldsTest {
     }
 
     @Test
+    fun textAfterTheSurnameIsTheSuffix() {
+        val person = Person().apply { addName(Name().apply { value = "Ivan /Petrov/  Jr " }) }
+        val fields = ProfileFields.of(person)
+        assertEquals("Ivan", fields.given)
+        assertEquals("Petrov", fields.surname)
+        assertEquals("Jr", fields.suffix)
+        // A suffix of the name's own wins
+        val own = Person().apply { addName(Name().apply { value = "Ivan /Petrov/ Jr"; suffix = "III" }) }
+        assertEquals("III", ProfileFields.of(own).suffix)
+    }
+
+    @Test
     fun aboutKeepsLineBreaks() {
         val person = Person().apply { GeniMapper.setTag(this, GeniMapper.ABOUT_TAG, " Line one\r\n\r\nLine  two ") }
         assertEquals("Line one\n\nLine  two", ProfileFields.of(person).about)

@@ -138,7 +138,8 @@ data class ProfileFields(
                 surname = surname,
                 // GeniMapper writes no birth name when the maiden name equals the surname
                 maiden = splitName(LocaleNames.birth(person)?.value).second?.takeIf { it != surname },
-                suffix = clean(main?.suffix),
+                // GEDCOM keeps a suffix after the surname ("Ivan /Petrov/ Jr"): it is Geni's suffix when the name has none of its own
+                suffix = clean(main?.suffix) ?: afterSurname(main?.value),
                 nicknames = main?.nickname?.split(',')?.mapNotNull { clean(it) }?.joinToString(", ")?.takeIf { it.isNotEmpty() },
                 // "U" is Geni's cleared sex (or a record that never had one); a missing SEX fact is null
                 sex = clean(first("SEX")?.value)?.uppercase()?.takeIf { it == "M" || it == "F" || it == "U" },
@@ -217,6 +218,14 @@ private fun splitName(value: String?): Pair<String?, String?> {
     if (start < 0) return clean(value) to null
     val end = value.indexOf('/', start + 1).let { if (it < 0) value.length else it }
     return clean(value.substring(0, start)) to clean(value.substring(start + 1, end))
+}
+
+/** Text after the surname's closing slash ("Jr" of "Ivan /Petrov/ Jr"), null for none. */
+private fun afterSurname(value: String?): String? {
+    value ?: return null
+    val start = value.indexOf('/')
+    val end = if (start < 0) -1 else value.indexOf('/', start + 1)
+    return if (end < 0) null else clean(value.substring(end + 1))
 }
 
 private fun event(fact: EventFact?): EventFields? {
