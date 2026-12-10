@@ -1,15 +1,17 @@
 package app.familygem.geni
 
 import android.view.View
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isEnabled
@@ -90,18 +92,25 @@ class TreeScreenTest {
 
     private fun searchFor(text: String) {
         onView(description(R.string.geni_tree_search)).perform(click())
-        onView(allOf(withHint(R.string.geni_tree_search), isDisplayed())).perform(replaceText(text))
+        typeInSearch(text)
     }
 
-    private fun withHint(id: Int): Matcher<View> = androidx.test.espresso.matcher.ViewMatchers.withHint(id)
+    /** The search page is Compose: its field is the node that takes text. */
+    private fun typeInSearch(text: String) {
+        compose.waitUntil(5000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasSetTextAction()).performTextReplacement(text)
+        compose.waitForIdle()
+    }
+
+    private fun pick(name: String) = compose.onNodeWithText(name, substring = true).performClick()
 
     @Test
     fun searchSelectsAPersonBeyondTheCards() {
         start()
-        searchFor("sidor") // Nobody of that name yet: the dialog shows the empty state
-        onView(withText(R.string.geni_tree_search_none)).check(matches(isDisplayed()))
-        onView(allOf(withHint(R.string.geni_tree_search), isDisplayed())).perform(replaceText("serg"))
-        onView(withText(containsString("Sergei Petrov"))).perform(click())
+        searchFor("sidor") // Nobody of that name yet: the page shows the empty state
+        compose.onNodeWithText(context.getString(R.string.geni_tree_search_none)).assertIsDisplayed()
+        typeInSearch("serg")
+        pick("Sergei Petrov")
         selected("I7")
     }
 
@@ -109,7 +118,7 @@ class TreeScreenTest {
     fun searchAsksForTheParentFamilyAndTheBadgeFollowsIt() {
         start(multi = true)
         searchFor("mary")
-        onView(withText(containsString("Mary Ann Petrova"))).perform(click())
+        pick("Mary Ann Petrova")
         onView(withText(R.string.which_family)).check(matches(isDisplayed()))
         onView(withText(containsString("Boris Sidorov"))).perform(click())
         waitFor { Global.indi == "I6" && Global.familyNum == 1 }

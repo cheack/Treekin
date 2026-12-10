@@ -1,87 +1,148 @@
 package app.familygem.geni
 
 import android.content.Context
-import android.text.Editable
-import android.text.TextWatcher
-import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ListView
-import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
+import android.view.WindowManager
+import androidx.activity.ComponentDialog
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import app.familygem.Global
 import app.familygem.R
 import app.familygem.U
+import app.familygem.geni.people.Message
+import app.familygem.geni.people.PeopleEntries
 import app.familygem.geni.people.PeopleSearch
+import app.familygem.geni.people.SearchField
+import app.familygem.geni.ui.MainPhoto
+import app.familygem.geni.ui.components.PersonRow
+import app.familygem.geni.ui.theme.TreekinPreferredTheme
+import app.familygem.geni.ui.theme.TreekinTheme
 import org.folg.gedcom.model.Gedcom
+import org.folg.gedcom.model.Person
+import app.familygem.geni.R as GR
 
-/** Find a person in the tree: every person of the open GEDCOM, also those beyond the generations the diagram shows. */
+/**
+ * Find a person in the tree: every person of the open GEDCOM, also those beyond the generations the diagram shows.
+ * A full-screen Treekin page over the Tree: back button and search field at the top, the matching people below in the rows of the People screen.
+ */
 object TreeSearchDialog {
 
     private const val LIMIT = 50
 
-    class Hit(val id: String, val label: String)
+    /** [named] false: the person has no name or an empty one, and [name] is its placeholder. */
+    class Hit(val person: Person, val name: String, val named: Boolean = true) {
+        val id: String get() = person.id
+    }
 
-    /** People whose names contain every word of [query], by name, at most [LIMIT]. */
+    /** People whose names contain every word of [query], by name with the unnamed last, at most [LIMIT]. */
     fun find(gedcom: Gedcom?, query: String): List<Hit> {
         val words = PeopleSearch.words(query)
+        // The placeholders U.properName writes for a person without a name or with an empty one
+        val placeholders = listOf(R.string.no_name, R.string.empty_name).map { "[" + Global.context.getString(it) + "]" }
         return (gedcom?.people ?: emptyList()).mapNotNull { person ->
             val names = person.names.joinToString(" ") { U.firstAndLastName(it, " ") }.lowercase()
             if (words.all { names.contains(it) }) {
                 val name = U.properName(person, false).replace('\n', ' ').trim().ifEmpty { person.id }
-                val dates = U.twoDates(person, false).replace('\n', ' ').trim()
-                Hit(person.id, if (dates.isEmpty()) name else "$name · $dates")
+                Hit(person, name, name !in placeholders)
             } else null
-        }.sortedBy { it.label.lowercase() }.take(LIMIT)
+        }.sortedWith(compareBy({ !it.named }, { it.name.lowercase() })).take(LIMIT)
     }
 
     fun show(context: Context, host: TreeChrome.Host) {
-        val dp = context.resources.displayMetrics.density
-        val field = EditText(context).apply {
-            setHint(R.string.geni_tree_search)
-            setSingleLine()
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        val dialog = ComponentDialog(context, android.R.style.Theme_DeviceDefault_NoActionBar)
+        val view = ComposeView(context).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+            setContent {
+                TreekinPreferredTheme {
+                    // The person may have been deleted while the page was open: then it stays and shows the new results.
+                    // Otherwise the page closes before the selection, which may ask for the parent family in a dialog of its own
+                    TreeSearchScreen(onBack = { dialog.dismiss() }, onPick = {
+                        if (Global.gc?.getPerson(it.id) != null) { dialog.dismiss(); host.select(it.id) }
+                    })
+                }
+            }
         }
-        val none = TextView(context).apply {
-            setText(R.string.geni_tree_search_none)
-            setPadding((8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt())
-            visibility = View.GONE
+        dialog.setContentView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        dialog.window?.apply {
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(GeniDiagram.palette(context).background))
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         }
-        val list = ListView(context)
-        val adapter = ArrayAdapter<String>(context, android.R.layout.simple_list_item_1)
-        list.adapter = adapter
-        var hits = emptyList<Hit>()
-        fun refresh() {
-            hits = find(Global.gc, field.text.toString())
-            adapter.clear()
-            adapter.addAll(hits.map { it.label })
-            none.visibility = if (hits.isEmpty()) View.VISIBLE else View.GONE
-        }
-        val content = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((20 * dp).toInt(), (8 * dp).toInt(), (20 * dp).toInt(), 0)
-            addView(field, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(none)
-            addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (320 * dp).toInt()))
-        }
-        val dialog = AlertDialog.Builder(context).setTitle(R.string.geni_tree_search).setView(content).setNegativeButton(android.R.string.cancel, null).create()
-        field.addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(s: Editable?) = refresh()
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-        })
-        list.setOnItemClickListener { _, _, position, _ ->
-            val hit = hits.getOrNull(position) ?: return@setOnItemClickListener
-            // The person may have been deleted while the dialog was open: then stay and show the new results
-            if (host.select(hit.id)) dialog.dismiss() else refresh()
-        }
-        refresh()
         dialog.show()
-        // The dialog theme is upstream's: the accent comes from the Treekin palette
-        val primary = GeniDiagram.palette(context).primary
-        field.backgroundTintList = android.content.res.ColorStateList.valueOf(primary)
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(primary)
+    }
+}
+
+@Composable
+private fun TreeSearchScreen(onBack: () -> Unit, onPick: (TreeSearchDialog.Hit) -> Unit) {
+    val c = TreekinTheme.colors
+    val resources = LocalResources.current
+    var query by remember { mutableStateOf("") }
+    var revision by remember { mutableIntStateOf(0) }
+    val hits = remember(query, revision) { TreeSearchDialog.find(Global.gc, query) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Column(Modifier.fillMaxSize().background(c.background).windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, bottom = 12.dp)) {
+            Box(Modifier.padding(top = 14.dp).size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(GR.string.geni_ui_back), tint = c.onBackground)
+            }
+            Box(Modifier.weight(1f)) { SearchField(c, query, focus, { query = it }, hint = stringResource(R.string.geni_tree_search)) }
+        }
+        if (hits.isEmpty()) Message(c, stringResource(R.string.geni_tree_search_none), null)
+        else LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+            itemsIndexed(hits, key = { _, hit -> hit.id }) { index, hit ->
+                val first = index == 0
+                val last = index == hits.lastIndex
+                val shape = RoundedCornerShape(topStart = if (first) 28.dp else 0.dp, topEnd = if (first) 28.dp else 0.dp,
+                    bottomStart = if (last) 28.dp else 0.dp, bottomEnd = if (last) 28.dp else 0.dp)
+                val details = remember(hit.person) {
+                    PeopleEntries.details(PeopleEntries.lifeLine(hit.person), { resources.getString(GR.string.geni_people_born_year, it) },
+                        { resources.getString(GR.string.geni_people_died_year, it) })
+                }
+                Box(Modifier.fillMaxWidth().background(c.surface, shape)
+                    .padding(start = 8.dp, end = 8.dp, top = if (first) 10.dp else 2.dp, bottom = if (last) 10.dp else 2.dp)) {
+                    PersonRow(hit.name, hit.id, details = details, photo = { MainPhoto(hit.person) },
+                        onClick = { onPick(hit); revision++ })
+                }
+            }
+            item { Box(Modifier.padding(bottom = 16.dp)) }
+        }
     }
 }
