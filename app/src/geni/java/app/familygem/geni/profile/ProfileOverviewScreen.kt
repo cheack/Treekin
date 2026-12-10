@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import app.familygem.geni.edit.mirrored
 import app.familygem.constant.Type
 import app.familygem.util.FileUtil
 import app.familygem.visitor.MediaContainerList
@@ -159,10 +160,10 @@ internal fun ProfileOverviewScreen(overview: ProfileOverview, insets: IntArray, 
 }
 
 @Composable
-private fun CircleButton(icon: ImageVector, description: String, c: ProfileColors, onClick: () -> Unit) {
+private fun CircleButton(icon: ImageVector, description: String, c: ProfileColors, mirror: Boolean = false, onClick: () -> Unit) {
     Box(Modifier.size(44.dp).clip(CircleShape).background(c.heroButton).clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
         .semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-        Icon(icon, null, Modifier.size(22.dp), tint = c.heroButtonIcon)
+        Icon(icon, null, Modifier.size(22.dp).let { if (mirror) it.mirrored() else it }, tint = c.heroButtonIcon)
     }
 }
 
@@ -173,8 +174,8 @@ private fun Hero(o: ProfileOverview, c: ProfileColors, top: Dp, left: Dp, right:
             .padding(start = 16.dp + left, end = 16.dp + right, top = 16.dp + top, bottom = 16.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            CircleButton(ProfileIcons.back, stringResource(GR.string.geni_profile_back), c, actions::back)
-            CircleButton(ProfileIcons.more, stringResource(GR.string.geni_profile_more), c, actions::more)
+            CircleButton(ProfileIcons.back, stringResource(GR.string.geni_profile_back), c, mirror = true, onClick = actions::back)
+            CircleButton(ProfileIcons.more, stringResource(GR.string.geni_profile_more), c, onClick = actions::more)
         }
         Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
