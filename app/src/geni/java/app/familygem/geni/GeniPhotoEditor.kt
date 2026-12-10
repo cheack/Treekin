@@ -104,16 +104,15 @@ object GeniPhotoEditor {
             Toast.makeText(context, R.string.geni_photo_tag_none, Toast.LENGTH_LONG).show()
             return
         }
-        AlertDialog.Builder(context).setTitle(R.string.geni_photo_tag).setNegativeButton(android.R.string.cancel, null)
-            .setItems(others.map { U.properName(it) }.toTypedArray()) { _, which ->
-                val chosen = others[which]
-                val chosenProfile = GeniMapper.getGeniId(chosen)!!
-                val chosenId = chosen.id
-                val label = "Tag: ${U.properName(chosen)}"
-                queue(context, treeId, R.string.geni_photo_tag_queued, onDone) { q ->
-                    q.enqueuePhotoTag(treeId, photoId, chosenProfile, chosenId, true, label)
-                }
-            }.show()
+        // The Tree's person search, limited to the people on Geni other than this one
+        TreeSearchDialog.choose(context, R.string.geni_photo_tag, others.toHashSet()::contains) { chosen ->
+            val chosenProfile = GeniMapper.getGeniId(chosen)!!
+            val chosenId = chosen.id
+            val label = "Tag: ${U.properName(chosen)}"
+            queue(context, treeId, R.string.geni_photo_tag_queued, onDone) { q ->
+                q.enqueuePhotoTag(treeId, photoId, chosenProfile, chosenId, true, label)
+            }
+        }
     }
 
     /** The details dialog of a photo, or (with another [kind]) of a document or video: the same three details, sent as a job of that kind. */

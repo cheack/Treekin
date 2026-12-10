@@ -370,14 +370,13 @@ object GeniDocuments {
             Toast.makeText(context, R.string.geni_photo_tag_none, Toast.LENGTH_LONG).show()
             return
         }
-        AlertDialog.Builder(context).setTitle(R.string.geni_document_tag).setNegativeButton(android.R.string.cancel, null)
-            .setItems(others.map { U.properName(it) }.toTypedArray()) { _, which ->
-                val chosen = others[which]
-                val chosenProfile = GeniMapper.getGeniId(chosen)!!
-                val chosenId = chosen.id
-                val label = "Document tag: ${U.properName(chosen)}"
-                queue(context, treeId, R.string.geni_document_tag_queued, onDone) { q -> q.enqueueDocumentTag(treeId, docId, chosenProfile, chosenId, true, label) }
-            }.show()
+        // The Tree's person search, limited to the people on Geni other than this one
+        TreeSearchDialog.choose(context, R.string.geni_document_tag, others.toHashSet()::contains) { chosen ->
+            val chosenProfile = GeniMapper.getGeniId(chosen)!!
+            val chosenId = chosen.id
+            val label = "Document tag: ${U.properName(chosen)}"
+            queue(context, treeId, R.string.geni_document_tag_queued, onDone) { q -> q.enqueueDocumentTag(treeId, docId, chosenProfile, chosenId, true, label) }
+        }
     }
 
     private fun confirmUntag(context: Context, treeId: Int, geniId: String, person: Person, docId: String, onDone: () -> Unit) {

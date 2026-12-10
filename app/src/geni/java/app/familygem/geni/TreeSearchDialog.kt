@@ -59,7 +59,8 @@ import app.familygem.geni.R as GR
 
 /**
  * Find a person in the tree: every person of the open GEDCOM, also those beyond the generations the diagram shows.
- * A full-screen Treekin page over the Tree: back button and search field at the top, the matching people below in the rows of the People screen.
+ * A full-screen Treekin page over the screen: back button and search field at the top, the matching people below in the rows of the People screen.
+ * The Tree opens it with [show]; other screens choose a person with it through [choose] (tagging a person in a photo, document or video).
  */
 object TreeSearchDialog {
 
@@ -70,12 +71,12 @@ object TreeSearchDialog {
         val id: String get() = person.id
     }
 
-    /** People whose names contain every word of [query], by name with the unnamed last, at most [LIMIT]. */
-    fun find(gedcom: Gedcom?, query: String): List<Hit> {
+    /** People whose names contain every word of [query] and whom [include] accepts, by name with the unnamed last, at most [LIMIT]. */
+    fun find(gedcom: Gedcom?, query: String, include: (Person) -> Boolean = { true }): List<Hit> {
         val words = PeopleSearch.words(query)
         // The placeholders U.properName writes for a person without a name or with an empty one
         val placeholders = listOf(R.string.no_name, R.string.empty_name).map { "[" + Global.context.getString(it) + "]" }
-        return (gedcom?.people ?: emptyList()).mapNotNull { person ->
+        return (gedcom?.people ?: emptyList()).filter(include).mapNotNull { person ->
             val names = person.names.joinToString(" ") { U.firstAndLastName(it, " ") }.lowercase()
             if (words.all { names.contains(it) }) {
                 val name = U.properName(person, false).replace('\n', ' ').trim().ifEmpty { person.id }
@@ -84,16 +85,22 @@ object TreeSearchDialog {
         }.sortedWith(compareBy({ !it.named }, { it.name.lowercase() })).take(LIMIT)
     }
 
-    fun show(context: Context, host: TreeChrome.Host) {
+    /** The Tree's search: the chosen person becomes the selected one. */
+    fun show(context: Context, host: TreeChrome.Host) = choose(context, R.string.geni_tree_search) { host.select(it.id) }
+
+    /**
+     * Lets the user choose one of the people [include] accepts, searching by name; [hint] is the field's hint and says what the choice is for.
+     * The page closes before [onPick] runs, so that a dialog [onPick] opens (the parent family on the Tree) gets the focus.
+     */
+    fun choose(context: Context, hint: Int, include: (Person) -> Boolean = { true }, onPick: (Person) -> Unit) {
         val dialog = ComponentDialog(context, android.R.style.Theme_DeviceDefault_NoActionBar)
         val view = ComposeView(context).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
                 TreekinPreferredTheme {
-                    // The person may have been deleted while the page was open: then it stays and shows the new results.
-                    // Otherwise the page closes before the selection, which may ask for the parent family in a dialog of its own
-                    TreeSearchScreen(onBack = { dialog.dismiss() }, onPick = {
-                        if (Global.gc?.getPerson(it.id) != null) { dialog.dismiss(); host.select(it.id) }
+                    // The person may have been deleted while the page was open: then it stays and shows the new results
+                    TreeSearchScreen(hint, include, onBack = { dialog.dismiss() }, onPick = {
+                        if (Global.gc?.getPerson(it.id) != null) { dialog.dismiss(); onPick(it.person) }
                     })
                 }
             }
@@ -109,12 +116,12 @@ object TreeSearchDialog {
 }
 
 @Composable
-private fun TreeSearchScreen(onBack: () -> Unit, onPick: (TreeSearchDialog.Hit) -> Unit) {
+private fun TreeSearchScreen(hint: Int, include: (Person) -> Boolean, onBack: () -> Unit, onPick: (TreeSearchDialog.Hit) -> Unit) {
     val c = TreekinTheme.colors
     val resources = LocalResources.current
     var query by remember { mutableStateOf("") }
     var revision by remember { mutableIntStateOf(0) }
-    val hits = remember(query, revision) { TreeSearchDialog.find(Global.gc, query) }
+    val hits = remember(query, revision) { TreeSearchDialog.find(Global.gc, query, include) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Column(Modifier.fillMaxSize().background(c.background).windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
@@ -123,7 +130,7 @@ private fun TreeSearchScreen(onBack: () -> Unit, onPick: (TreeSearchDialog.Hit) 
             Box(Modifier.padding(top = 14.dp).size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack), contentAlignment = Alignment.Center) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(GR.string.geni_ui_back), tint = c.onBackground)
             }
-            Box(Modifier.weight(1f)) { SearchField(c, query, focus, { query = it }, hint = stringResource(R.string.geni_tree_search)) }
+            Box(Modifier.weight(1f)) { SearchField(c, query, focus, { query = it }, hint = stringResource(hint)) }
         }
         if (hits.isEmpty()) Message(c, stringResource(R.string.geni_tree_search_none), null)
         else LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
