@@ -109,12 +109,12 @@ class ProfileMergerTest {
     }
 
     @Test
-    fun localNoteOnTheAbsorbedPersonKeepsItAndItsLink() = runTest {
+    fun localNoteOnTheAbsorbedPersonKeepsItAsALocalPerson() = runTest {
         val treeId = tree()
         host.trees.getValue(treeId).people.first { it.id == "I2" }.addNote(Note().apply { value = "Mine" })
         assertEquals(MergeResult.Merged, merger().merge(treeId, "profile-7", "profile-9", "profile-1"))
         assertEquals(listOf("I1", "I2"), host.trees.getValue(treeId).people.map { it.id })
-        assertNotNull(store.link(treeId, "profile-9"))
+        assertEquals(null, store.link(treeId, "profile-9"))
     }
 
     @Test

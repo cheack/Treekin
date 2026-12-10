@@ -66,7 +66,12 @@ enum class FeedRecordKind {
      * This app added the profile through one family, and the person also belongs to another family here that Geni already has (or whose
      * other members it has): Geni cannot add an existing profile to it, so that relation stays on this device only.
      */
-    LOCAL_ONLY_RELATION
+    LOCAL_ONLY_RELATION,
+    /**
+     * The profile was deleted or merged on Geni, and its person holds data Geni never had (notes, sources, media, other facts):
+     * it stays here as a local person, still tagged with the old Geni ID.
+     */
+    KEPT_ON_DEVICE
 }
 
 /**

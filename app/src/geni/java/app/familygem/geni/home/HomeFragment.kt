@@ -427,6 +427,7 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
             FeedEvent.Kind.PROFILE_ADDED -> getString(GR.string.geni_home_profile_added)
             FeedEvent.Kind.LOCAL_ONLY_RELATION -> getString(GR.string.geni_home_local_only_relation)
             FeedEvent.Kind.PROFILE_UPDATED -> getString(GR.string.geni_home_profile_updated)
+            FeedEvent.Kind.KEPT_ON_DEVICE -> getString(GR.string.geni_home_kept_on_device)
             FeedEvent.Kind.GONE_ON_GENI -> getString(GR.string.geni_home_gone_on_geni)
             FeedEvent.Kind.DELETED_ON_GENI -> getString(GR.string.geni_home_deleted_on_geni)
             FeedEvent.Kind.REMOVED_FROM_DEVICE -> getString(GR.string.geni_home_removed_from_device)

@@ -398,12 +398,25 @@ class GeniLoaderTest {
     }
 
     @Test
-    fun deletedEditedPersonStays() = runTest {
+    fun deletedEditedPersonStaysForItsUploadConflict() = runTest {
+        val treeId = goneTree(ninth.replace("}", ""","deleted":true}"""))
+        host.trees.getValue(treeId).people.single().addNote(org.folg.gedcom.model.Note().apply { value = "Mine" })
+        store.saveJob(UploadJob(treeId = treeId, key = "profile-9", kind = JobKind.UPDATE_PROFILE, geniId = "profile-9", params = emptyList(), label = "Gone", localHash = 0))
+        assertEquals(LoadResult.Gone(removed = false), loader().load(treeId, "profile-9"))
+        assertEquals(1, host.trees.getValue(treeId).people.size)
+        assertEquals("I1", store.link(treeId, "profile-9")?.gedcomId) // The conflict of the job asks the user
+        assertTrue(store.feedMap.isEmpty())
+    }
+
+    @Test
+    fun deletedPersonWithOnlyLocalDataStaysAsALocalPerson() = runTest {
         val treeId = goneTree(ninth.replace("}", ""","deleted":true}"""))
         host.trees.getValue(treeId).people.single().addNote(org.folg.gedcom.model.Note().apply { value = "Mine" })
         assertEquals(LoadResult.Gone(removed = false), loader().load(treeId, "profile-9"))
-        assertEquals(1, host.trees.getValue(treeId).people.size)
-        assertTrue(store.feedMap.isEmpty())
+        val person = host.trees.getValue(treeId).people.single()
+        assertEquals("profile-9", app.familygem.geni.map.GeniMapper.getGeniId(person)) // Never uploaded again, as a new person neither
+        assertEquals(null, store.link(treeId, "profile-9"))
+        assertEquals(listOf(FeedRecordKind.KEPT_ON_DEVICE to "I1"), store.feedMap.values.map { it.kind to it.gedcomId })
     }
 
     @Test

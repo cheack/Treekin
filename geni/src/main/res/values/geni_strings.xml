@@ -285,6 +285,8 @@
     <string name="geni_home_deleted_on_geni">Deleted on Geni</string>
     <string name="geni_home_removed_from_device">Removed from this device</string>
     <!-- The person was added to Geni through one family; another family of theirs here cannot be linked on Geni -->
+    <!-- The profile was deleted or merged on Geni; the person stays in the tree because it has notes, sources or media of the user -->
+    <string name="geni_home_kept_on_device">Gone from Geni; kept on this device with your data</string>
     <string name="geni_home_local_only_relation">Added to Geni; another family stays on this device only</string>
     <string name="geni_delete_tree">Delete tree</string>
     <string name="geni_baptism">Baptism</string>

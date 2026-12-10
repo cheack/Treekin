@@ -32,6 +32,10 @@ object FeedRecords {
     suspend fun localOnlyRelation(store: SyncStore, treeId: Int, geniId: String, gedcomId: String, nowMillis: Long) =
         save(store, listOf(FeedRecord(treeId, FeedRecordKind.LOCAL_ONLY_RELATION, geniId, gedcomId, null, nowMillis)), nowMillis)
 
+    /** Records that the profile [geniId] went from Geni and its person stays here as a local one (see [FeedRecordKind.KEPT_ON_DEVICE]). */
+    suspend fun keptOnDevice(store: SyncStore, treeId: Int, geniId: String, gedcomId: String, nowMillis: Long) =
+        save(store, listOf(FeedRecord(treeId, FeedRecordKind.KEPT_ON_DEVICE, geniId, gedcomId, null, nowMillis)), nowMillis)
+
     /** Records that the person of [geniId], named [name], left the tree. */
     suspend fun removed(store: SyncStore, treeId: Int, kind: FeedRecordKind, geniId: String, name: String?, nowMillis: Long) =
         save(store, listOf(FeedRecord(treeId, kind, geniId, null, name, nowMillis)), nowMillis)

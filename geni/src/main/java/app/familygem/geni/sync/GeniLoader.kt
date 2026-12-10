@@ -113,13 +113,16 @@ class GeniLoader(
 
     private enum class GoneAction {
         MISSING, KEPT, MOVED, REMOVED,
+        /** Holds only data Geni never had, so no upload job asks the user: kept as a local person. */
+        KEPT_ON_DEVICE,
         /** Moved to the survivor's ID by an earlier pass that stopped before its link writes. */
         MOVED_BEFORE
     }
 
     /**
      * A profile deleted on Geni: its person leaves the tree, unless it holds local work (the user decides through the
-     * conflict of its upload). A profile merged into one not cached yet moves to it: tag and link, then a load.
+     * conflict of its upload; without one the person stays as a local one). A profile merged into one not cached yet moves
+     * to it: tag and link, then a load.
      */
     private suspend fun gone(treeId: Int, profile: GeniProfile): LoadResult {
         val outcome = writing(treeId) { removeOrMove(treeId, profile) }
@@ -139,6 +142,8 @@ class GeniLoader(
         val survivor = mergedInto?.takeIf { cachedSurvivor == null }
         var emptied = emptyList<String>()
         var name: String? = null
+        // Edits of Geni fields have an update job, whose conflict lets the user keep or remove the person
+        val hasJob = store.jobs(treeId).any { it.geniId == profile.id }
         val action = host.edit(treeId) { gedcom ->
             val person = gedcom.people.orEmpty().firstOrNull { it.id == link.gedcomId && GeniMapper.getGeniId(it) == profile.id }
             when {
@@ -146,7 +151,7 @@ class GeniLoader(
                 person == null && mergedInto != null &&
                         gedcom.people.orEmpty().any { it.id == link.gedcomId && GeniMapper.getGeniId(it) == mergedInto } -> GoneAction.MOVED_BEFORE
                 person == null -> GoneAction.MISSING
-                GoneProfiles.hasLocalWork(person, link) -> GoneAction.KEPT
+                GoneProfiles.hasLocalWork(person, link) -> if (hasJob) GoneAction.KEPT else GoneAction.KEPT_ON_DEVICE
                 survivor != null -> GoneAction.MOVED.also { GeniMapper.setGeniId(person, survivor) }
                 else -> GoneAction.REMOVED.also {
                     name = FeedRecords.displayName(person)
@@ -156,6 +161,12 @@ class GeniLoader(
         }
         if (action == GoneAction.KEPT) return GoneOutcome(removed = false)
         store.deleteLink(treeId, profile.id)
+        // Only data Geni never had: the person stays as a local one (the tag stays, the link goes, as when the user keeps it
+        // in the conflict), and Home says so; the user may still delete it
+        if (action == GoneAction.KEPT_ON_DEVICE) {
+            FeedRecords.keptOnDevice(store, treeId, profile.id, link.gedcomId, now())
+            return GoneOutcome(removed = false)
+        }
         if (action == GoneAction.MOVED_BEFORE) {
             store.updateRoot(treeId, profile.id, mergedInto!!)
             if (cachedSurvivor != null) return GoneOutcome(removed = false)

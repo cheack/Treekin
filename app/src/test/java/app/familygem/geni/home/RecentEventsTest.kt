@@ -232,6 +232,19 @@ class RecentEventsTest {
     }
 
     @Test
+    fun `person kept on the device after its profile went is shown while it is in the tree`() {
+        val feed = build(
+            geniPerson("I3", "profile-50"),
+            records = listOf(
+                record(FeedRecordKind.KEPT_ON_DEVICE, "profile-50", at("2026-11-24", "09:00"), gedcomId = "I3"),
+                record(FeedRecordKind.KEPT_ON_DEVICE, "profile-60", at("2026-11-24"), gedcomId = "I6") // Deleted since
+            )
+        )
+        assertEquals(listOf(FeedEvent(FeedEvent.Kind.KEPT_ON_DEVICE, "I3", LocalDate.of(2026, 11, 24), changedAt = at("2026-11-24", "09:00"))),
+            feed.recent.flatMap { it.second })
+    }
+
+    @Test
     fun `profile added only while the person is in the tree under that profile`() {
         val feed = build(
             geniPerson("I1", "profile-1"), geniPerson("I2", "profile-other"), geniPerson("I9", "profile-4"),
