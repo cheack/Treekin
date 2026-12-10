@@ -22,6 +22,7 @@ class PersonRemoval(private val store: SyncStore, private val host: TreeHost, pr
         var emptied: List<String>? = null
         var name: String? = null
         val unionLinks = store.unionLinks(treeId).associateBy { it.gedcomId }
+        val saves = host.savesEdits(treeId)
         host.edit(treeId) { gedcom ->
             val person = find(gedcom, link.gedcomId, geniId)
             if (person != null) {
@@ -30,6 +31,14 @@ class PersonRemoval(private val store: SyncStore, private val host: TreeHost, pr
             }
         }
         val families = emptied ?: return false
+        if (!saves) {
+            // Only in memory until the user saves (Auto Save off): the links stay, so a discard brings the person back linked,
+            // and the removal is finished once the saved tree lacks the person (or done again after a discard)
+            store.jobs(treeId).filter { it.key == "delete:$geniId" }.forEach { store.deleteJob(it.id) }
+            host.refreshScreens()
+            FeedRecords.removed(store, treeId, why, geniId, name, now())
+            return true
+        }
         store.deleteLink(treeId, geniId)
         families.forEach { family -> store.linkByGedcomId(treeId, family)?.let { store.deleteLink(treeId, it.geniId) } }
         store.jobs(treeId).filter { it.key == "profile:$geniId" || it.key == "delete:$geniId" }.forEach { store.deleteJob(it.id) }
@@ -43,8 +52,15 @@ class PersonRemoval(private val store: SyncStore, private val host: TreeHost, pr
      * a dropped profile that still has a link. Best effort; a failure is tried again next time.
      */
     suspend fun finishDropped(treeId: Int) {
-        for ((geniId, why) in store.droppedProfiles(treeId)) {
-            if (store.link(treeId, geniId) != null) removeFromTree(treeId, geniId, why)
+        val pending = store.droppedProfiles(treeId).filterKeys { store.link(treeId, it) != null }
+        if (pending.isEmpty()) return
+        val saves = host.savesEdits(treeId)
+        val saved = host.savedTree(treeId).people.mapNotNull { it.geniId }.toSet()
+        for ((geniId, why) in pending) when {
+            // Saved without the person (removed while Auto Save was off, then saved): only its link is left
+            geniId !in saved -> store.deleteLink(treeId, geniId)
+            saves -> removeFromTree(treeId, geniId, why)
+            else -> Unit // An unsaved removal, or one the user discarded: done once edits are saved
         }
     }
 

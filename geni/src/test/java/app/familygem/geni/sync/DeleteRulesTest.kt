@@ -88,6 +88,40 @@ class DeleteRulesTest {
     }
 
     @Test
+    fun removalWithAutoSaveOffKeepsTheLinkUntilTheTreeIsSaved() = runTest {
+        val host = FakeTreeHost().apply { savesEdits = false }
+        val ann = person("I2", "profile-2")
+        host.trees[1] = Gedcom().apply { addPerson(person("I1", "profile-1")); addPerson(ann) }
+        val store = InMemorySyncStore()
+        store.saveLinks(listOf(GeniLink(1, "profile-1", "I1", true, null, "{}", 0), GeniLink(1, "profile-2", "I2", true, null, "{}", 0)))
+        val removal = PersonRemoval(store, host)
+        assertTrue(removal.removeFromTree(1, "profile-2"))
+        assertEquals("I2", store.link(1, "profile-2")?.gedcomId) // A discard would bring the person back linked
+        // The user discards: the person is back, and the removal waits
+        host.trees.getValue(1).addPerson(ann)
+        removal.finishDropped(1)
+        assertEquals(listOf("I1", "I2"), host.trees.getValue(1).people.map { it.id })
+        // Done once edits are saved again
+        host.savesEdits = true
+        removal.finishDropped(1)
+        assertEquals(listOf("I1"), host.trees.getValue(1).people.map { it.id })
+        assertNull(store.link(1, "profile-2"))
+    }
+
+    @Test
+    fun removalWithAutoSaveOffThenSavedDropsTheLink() = runTest {
+        val host = FakeTreeHost().apply { savesEdits = false }
+        host.trees[1] = Gedcom().apply { addPerson(person("I1", "profile-1")); addPerson(person("I2", "profile-2")) }
+        val store = InMemorySyncStore()
+        store.saveLinks(listOf(GeniLink(1, "profile-1", "I1", true, null, "{}", 0), GeniLink(1, "profile-2", "I2", true, null, "{}", 0)))
+        val removal = PersonRemoval(store, host)
+        assertTrue(removal.removeFromTree(1, "profile-2"))
+        removal.finishDropped(1) // The save hook: the saved tree lacks the person
+        assertNull(store.link(1, "profile-2"))
+        assertEquals("I1", store.link(1, "profile-1")?.gedcomId)
+    }
+
+    @Test
     fun removeFromTreeOfAnUnknownPersonChangesNothing() = runTest {
         val host = FakeTreeHost().apply { trees[1] = Gedcom().apply { addPerson(person("I1", "profile-1")) } }
         assertFalse(PersonRemoval(InMemorySyncStore(), host).removeFromTree(1, "profile-9"))

@@ -111,6 +111,7 @@ object GeniGlue {
                 return
             }
             GeniSync.onSaved(Global.context, treeId, LocalTree.capture(committed))
+            PersonRemoval(Geni.store(Global.context), AppTreeHost).finishDropped(treeId) // A removal made while Auto Save was off
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
