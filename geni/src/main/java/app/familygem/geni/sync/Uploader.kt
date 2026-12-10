@@ -413,8 +413,21 @@ open class Uploader(
             if (!hasNames) refreshSnapshot(treeId, profileId)
             (unionId ?: familyLink?.geniId)?.let { refreshSnapshot(treeId, it) }
         }
+        bestEffort { if (hasLocalOnlyFamily(treeId, personId, job.familyGedcomId)) FeedRecords.localOnlyRelation(store, treeId, profileId, personId, now()) }
         return Outcome.Done
     }
+
+    /**
+     * True if the person just added through [addedThrough] also belongs to another family that no later add can bring to Geni: one Geni
+     * already has, or one whose other members are all on Geni (Geni has no call to add an existing profile to a family).
+     */
+    private suspend fun hasLocalOnlyFamily(treeId: Int, personId: String, addedThrough: String?): Boolean =
+        host.savedTree(treeId).families.any { family ->
+            if (family.gedcomId == addedThrough || personId !in family.partners + family.children) return@any false
+            val others = (family.partners + family.children).filter { it != personId }
+            store.linkByGedcomId(treeId, family.gedcomId)?.geniId?.startsWith("union-") == true ||
+                    (others.isNotEmpty() && others.all { store.linkByGedcomId(treeId, it)?.geniId?.startsWith("profile-") == true })
+        }
 
     /** Finishes a linked add. If interrupted, the saved link lets the queue resume from here. */
     private suspend fun finishAdd(job: UploadJob, personId: String, profileId: String, unionId: String?, checkNames: Boolean): Outcome {

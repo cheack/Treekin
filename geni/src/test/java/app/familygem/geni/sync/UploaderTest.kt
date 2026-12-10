@@ -212,6 +212,40 @@ class UploaderTest {
     }
 
     @Test
+    fun aNewChildAlsoInAFamilyOnGeniIsReportedAsLocalOnlyThere() = runTest {
+        val gedcom = tree()
+        // I3 is also the child of F3, a couple already on Geni: Geni cannot add an existing profile to it
+        gedcom.addPerson(Person().apply { id = "I9"; GeniMapper.setGeniId(this, "profile-90") })
+        gedcom.addFamily(Family().apply {
+            id = "F3"; GeniMapper.setGeniId(this, "union-30")
+            addWife(SpouseRef().apply { ref = "I9" }); addChild(ChildRef().apply { ref = "I3" })
+        })
+        store.saveLinks(listOf(link("profile-36430", "I1"), link("union-10106", "F1"), link("profile-90", "I9"), link("union-30", "F3")))
+        server.enqueue(ok("""{"id":"profile-50","unions":["https://api.sandbox.geni.com/union-10106"]}"""))
+        server.enqueue(ok("""{"id":"profile-50","first_name":"New"}"""))
+        server.enqueue(ok("""{"id":"union-10106","children":["profile-50"]}"""))
+        val add = job(JobKind.ADD_CHILD, "add:I3", person = "I3", family = "F1", anchors = listOf("partner:I1", "partner:I2"))
+        assertEquals(Outcome.Done, uploader().run(add))
+        assertEquals(setOf(Triple(FeedRecordKind.ADDED, "profile-50", "I3"), Triple(FeedRecordKind.LOCAL_ONLY_RELATION, "profile-50", "I3")),
+            store.feedMap.values.map { Triple(it.kind, it.geniId, it.gedcomId) }.toSet())
+    }
+
+    @Test
+    fun aNewChildWhoseOtherFamilyIsStillToBeAddedIsNotReported() = runTest {
+        val gedcom = tree()
+        // F3's mother is new too: adding her through I3 brings F3 to Geni with I3 in it
+        gedcom.addPerson(Person().apply { id = "I9" })
+        gedcom.addFamily(Family().apply { id = "F3"; addWife(SpouseRef().apply { ref = "I9" }); addChild(ChildRef().apply { ref = "I3" }) })
+        store.saveLinks(listOf(link("profile-36430", "I1"), link("union-10106", "F1")))
+        server.enqueue(ok("""{"id":"profile-50","unions":["https://api.sandbox.geni.com/union-10106"]}"""))
+        server.enqueue(ok("""{"id":"profile-50","first_name":"New"}"""))
+        server.enqueue(ok("""{"id":"union-10106","children":["profile-50"]}"""))
+        val add = job(JobKind.ADD_CHILD, "add:I3", person = "I3", family = "F1", anchors = listOf("partner:I1", "partner:I2"))
+        assertEquals(Outcome.Done, uploader().run(add))
+        assertEquals(listOf(FeedRecordKind.ADDED), store.feedMap.values.map { it.kind })
+    }
+
+    @Test
     fun addAdoptedChildSendsOneModifierAndKeepsItOutOfTheSnapshot() = runTest {
         tree()
         store.saveLinks(listOf(link("profile-36430", "I1"), link("union-10106", "F1")))

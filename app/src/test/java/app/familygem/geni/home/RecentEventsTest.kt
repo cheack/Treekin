@@ -216,6 +216,22 @@ class RecentEventsTest {
     private fun geniPerson(id: String, geniId: String) = person(id).also { GeniMapper.setGeniId(it, geniId) }
 
     @Test
+    fun `a relation kept on this device only shows on the person after the addition`() {
+        val feed = build(
+            geniPerson("I3", "profile-50"),
+            records = listOf(
+                record(FeedRecordKind.ADDED, "profile-50", at("2026-11-24", "09:00"), gedcomId = "I3"),
+                record(FeedRecordKind.LOCAL_ONLY_RELATION, "profile-50", at("2026-11-24", "09:00"), gedcomId = "I3"),
+                record(FeedRecordKind.LOCAL_ONLY_RELATION, "profile-60", at("2026-11-24"), gedcomId = "I6") // No longer in the tree
+            )
+        )
+        assertEquals(listOf(
+            FeedEvent(FeedEvent.Kind.PROFILE_ADDED, "I3", LocalDate.of(2026, 11, 24), changedAt = at("2026-11-24", "09:00")),
+            FeedEvent(FeedEvent.Kind.LOCAL_ONLY_RELATION, "I3", LocalDate.of(2026, 11, 24), changedAt = at("2026-11-24", "09:00"))
+        ), feed.recent.flatMap { it.second })
+    }
+
+    @Test
     fun `profile added only while the person is in the tree under that profile`() {
         val feed = build(
             geniPerson("I1", "profile-1"), geniPerson("I2", "profile-other"), geniPerson("I9", "profile-4"),

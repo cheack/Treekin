@@ -425,6 +425,7 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
             FeedEvent.Kind.WEDDING_ANNIVERSARY -> resources.getQuantityString(GR.plurals.geni_home_wedding_years, years, years)
             FeedEvent.Kind.MEMORIAL -> resources.getQuantityString(GR.plurals.geni_home_memorial_years, years, years)
             FeedEvent.Kind.PROFILE_ADDED -> getString(GR.string.geni_home_profile_added)
+            FeedEvent.Kind.LOCAL_ONLY_RELATION -> getString(GR.string.geni_home_local_only_relation)
             FeedEvent.Kind.PROFILE_UPDATED -> getString(GR.string.geni_home_profile_updated)
             FeedEvent.Kind.GONE_ON_GENI -> getString(GR.string.geni_home_gone_on_geni)
             FeedEvent.Kind.DELETED_ON_GENI -> getString(GR.string.geni_home_deleted_on_geni)

@@ -61,7 +61,12 @@ enum class FeedRecordKind {
     /** The user deleted the profile on Geni from this app. */
     DELETED_ON_GENI,
     /** The user removed the person from this device only. */
-    REMOVED_FROM_DEVICE
+    REMOVED_FROM_DEVICE,
+    /**
+     * This app added the profile through one family, and the person also belongs to another family here that Geni already has (or whose
+     * other members it has): Geni cannot add an existing profile to it, so that relation stays on this device only.
+     */
+    LOCAL_ONLY_RELATION
 }
 
 /**
