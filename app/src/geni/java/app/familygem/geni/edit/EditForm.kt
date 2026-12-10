@@ -46,6 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -105,7 +107,9 @@ internal fun EditHeader(
             contentAlignment = Alignment.Center
         ) { Icon(icon, null, tint = c.onBackground, modifier = Modifier.size(22.dp).mirrored()) }
         Column(Modifier.weight(1f).padding(start = 8.dp, end = 8.dp)) {
-            Text(title, style = TreekinTheme.typography.title, color = c.onBackground, maxLines = 2, modifier = Modifier.semantics { heading() })
+            // Hyphenated: at large text a long word ("Редактирование") is wider than the space and would be cut anywhere
+            Text(title, style = TreekinTheme.typography.title.copy(hyphens = Hyphens.Auto), color = c.onBackground, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
             if (subtitle != null) Text(subtitle, style = TreekinTheme.typography.supporting, color = c.onSurfaceVariant, maxLines = 2, modifier = Modifier.testTag("edit:subtitle"))
         }
         if (action != null) Box(

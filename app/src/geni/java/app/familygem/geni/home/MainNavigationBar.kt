@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -112,7 +113,7 @@ private fun WideBar(selected: MainTab, labels: List<String>, weights: List<Float
                     Icon(painterResource(icon), null, tint = tint)
                 }
                 Text(labels[index], color = tint, fontSize = 12.sp, letterSpacing = 0.sp, textAlign = TextAlign.Center,
-                    fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium, style = MaterialTheme.typography.labelMedium)
+                    fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium, style = MaterialTheme.typography.labelMedium.copy(hyphens = Hyphens.Auto)) // A wrapped label breaks at a syllable, with a hyphen
             }
         }
     }
