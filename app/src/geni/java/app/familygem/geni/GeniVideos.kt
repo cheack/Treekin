@@ -373,7 +373,10 @@ object GeniVideos {
     }
 
     private fun chooseToTag(context: Context, treeId: Int, person: Person, videoId: String, onDone: () -> Unit) {
-        val others = Global.gc.people.orEmpty().filter { it.id != person.id && GeniMapper.getGeniId(it)?.startsWith("profile-") == true }
+        // Those already tagged hold their own copy of it
+        val others = Global.gc.people.orEmpty().filter {
+            it.id != person.id && GeniMapper.getGeniId(it)?.startsWith("profile-") == true && it.media.orEmpty().none { m -> GeniMapper.getTag(m, VideoSync.VIDEO_TAG) == videoId }
+        }
         if (others.isEmpty()) {
             Toast.makeText(context, R.string.geni_photo_tag_none, Toast.LENGTH_LONG).show()
             return

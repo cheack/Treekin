@@ -20,7 +20,10 @@ class MediaUser(val record: Any, val name: String, val details: String?, val kin
 /** A label and value of the media's facts. */
 class MediaFact(val label: String, val value: String)
 
-/** Everything the Media card shows. [users] are the records using a shared media, or the record a simple media is inside of. */
+/**
+ * Everything the Media card shows. [users] are the records using a shared media, or the record a simple media is inside of;
+ * for a Geni photo, document or video ([tagged] true) they are followed by everyone else of the tree tagged in it on Geni.
+ */
 class MediaCard(
     val media: Media,
     val shared: Boolean,
@@ -32,6 +35,7 @@ class MediaCard(
     val notes: List<Note>,
     val usersTitle: Int,
     val users: List<MediaUser>,
+    val tagged: Boolean,
     /** The image options of the old screen: a media inside a source shows the source placeholder. */
     val options: Int
 )
@@ -48,6 +52,7 @@ object MediaCardModel {
         fact(R.string.file, media.file?.replace('\\', '/')?.trimEnd('/')?.substringAfterLast('/'))
         val notes = media.noteRefs.mapNotNull { it.getNote(gedcom) } + media.notes
         val leaders: List<Any> = if (media.id != null) MediaReferences(gedcom, media, false).leaders.toList() else listOfNotNull(inside)
+        val others = taggedOthers(gedcom, media, leaders)
         return MediaCard(
             media = media,
             shared = media.id != null,
@@ -56,10 +61,26 @@ object MediaCardModel {
             title = media.title?.trim()?.ifEmpty { null },
             facts = facts,
             notes = notes,
-            usersTitle = if (media.id != null) R.string.used_by else GR.string.geni_media_belongs_to,
-            users = leaders.map { user(context, gedcom, it) },
+            usersTitle = if (others != null) GR.string.geni_media_tagged else if (media.id != null) R.string.used_by else GR.string.geni_media_belongs_to,
+            users = (leaders + others.orEmpty()).map { user(context, gedcom, it) },
+            tagged = others != null,
             options = options
         )
+    }
+
+    private val GENI_IDS = listOf(
+        app.familygem.geni.sync.PhotoSync.PHOTO_TAG, app.familygem.geni.sync.DocumentSync.DOCUMENT_TAG, app.familygem.geni.sync.VideoSync.VIDEO_TAG
+    )
+
+    /**
+     * For a media synced from Geni: the other people of [gedcom], besides [leaders], who hold the same Geni photo, document or video,
+     * that is who are tagged in it, by name. Null for any other media. Sync gives each tagged profile of the tree its own copy of the media.
+     */
+    fun taggedOthers(gedcom: Gedcom, media: Media, leaders: List<Any>): List<Person>? {
+        val (tag, id) = GENI_IDS.firstNotNullOfOrNull { tag -> app.familygem.geni.map.GeniMapper.getTag(media, tag)?.let { tag to it } } ?: return null
+        return gedcom.people.orEmpty().filter { person ->
+            leaders.none { it === person } && person.media.orEmpty().any { app.familygem.geni.map.GeniMapper.getTag(it, tag) == id }
+        }.sortedBy { U.properName(it).lowercase() }
     }
 
     fun fileType(media: Media): String? {

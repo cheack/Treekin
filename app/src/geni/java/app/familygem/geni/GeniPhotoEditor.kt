@@ -99,7 +99,10 @@ object GeniPhotoEditor {
 
     /** Lists the other people of the tree who are on Geni; the chosen one is tagged in the photo on Geni. */
     private fun chooseToTag(context: Context, treeId: Int, person: Person, photoId: String, onDone: () -> Unit) {
-        val others = Global.gc.people.orEmpty().filter { it.id != person.id && GeniMapper.getGeniId(it)?.startsWith("profile-") == true }
+        // Those already tagged hold their own copy of it
+        val others = Global.gc.people.orEmpty().filter {
+            it.id != person.id && GeniMapper.getGeniId(it)?.startsWith("profile-") == true && it.media.orEmpty().none { m -> GeniMapper.getTag(m, PhotoSync.PHOTO_TAG) == photoId }
+        }
         if (others.isEmpty()) {
             Toast.makeText(context, R.string.geni_photo_tag_none, Toast.LENGTH_LONG).show()
             return

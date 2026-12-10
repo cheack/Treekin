@@ -365,7 +365,10 @@ object GeniDocuments {
     }
 
     private fun chooseToTag(context: Context, treeId: Int, person: Person, docId: String, onDone: () -> Unit) {
-        val others = Global.gc.people.orEmpty().filter { it.id != person.id && GeniMapper.getGeniId(it)?.startsWith("profile-") == true }
+        // Those already tagged hold their own copy of it
+        val others = Global.gc.people.orEmpty().filter {
+            it.id != person.id && GeniMapper.getGeniId(it)?.startsWith("profile-") == true && it.media.orEmpty().none { m -> GeniMapper.getTag(m, DocumentSync.DOCUMENT_TAG) == docId }
+        }
         if (others.isEmpty()) {
             Toast.makeText(context, R.string.geni_photo_tag_none, Toast.LENGTH_LONG).show()
             return

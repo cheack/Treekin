@@ -587,6 +587,9 @@
     <string name="geni_family_open">Open %1$s</string>
     <string name="geni_media_open">Open</string>
     <string name="geni_media_belongs_to">Belongs to</string>
+    <!-- A Geni photo, document or video: everyone of the tree tagged in it -->
+    <string name="geni_media_tagged">Tagged</string>
+    <string name="geni_media_tagged_note">Only the people of this tree. Tags made here show after the next sync.</string>
     <string name="geni_media_none">No photos or documents yet</string>
     <string name="geni_media_add">Add a photo or document</string>
     <string name="geni_media_on_geni">On Geni</string>

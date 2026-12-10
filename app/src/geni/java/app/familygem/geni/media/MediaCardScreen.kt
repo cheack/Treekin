@@ -140,6 +140,8 @@ internal fun MediaCardScreen(card: MediaCard, menu: List<MediaCardAction>, inset
                     }
                     if (index < card.users.lastIndex) FactDivider(Modifier.padding(horizontal = 10.dp))
                 }
+                if (card.tagged) Text(stringResource(GR.string.geni_media_tagged_note), color = c.onSurfaceVariant, style = t.caption,
+                    modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 4.dp))
             }
             if (menu.isNotEmpty()) Card(Modifier.testTag("media:actions"), PaddingValues(vertical = 4.dp)) {
                 val rows = menu.filterNot { it.danger } + menu.filter { it.danger } // Delete comes last
