@@ -173,13 +173,13 @@
 - Consumes: Timber (planted by `AppLog.install`).
 - Produces: log lines (tags stay as today: `GeniSync`, plus `GeniApi`, `Screen`, `Crash`, `Exit`, `AppLog`, `GeniAuth`, `GeniTree`).
 
-- [ ] **Step 1: Write the failing test** `NoPlainLogTest.geniCodeUsesTimber`: walks `File("src/main/java")` and `File("../app/src/geni/java")` (the test's working dir is the `geni` module) and fails listing every `.kt` file containing `android.util.Log` or a fully-qualified `android.util.Log.` call.
-- [ ] **Step 2:** Run; expected FAIL with the 22 files.
-- [ ] **Step 3:** Replace `Log.x(TAG, msg, e)` with `Timber.tag(TAG).x(e, msg)` (Timber puts the throwable first) and drop the imports. Check every message: no names, places, titles or file names chosen by the user; IDs only.
-- [ ] **Step 4:** Add INFO lines: upload job start/finish/failure with job ID, `JobKind` and Geni ID (in the uploader); refresh start and end with counts; conflict found (job ID); sign in and sign out (no account name or ID); Geni tree created or opened (tree ID); profile delete and merge (GEDCOM and Geni IDs); `GeniGlue.onTreeSaved` (tree ID, planned job count).
-- [ ] **Step 5:** Run `:geni:testDebugUnitTest :app:assembleDebug`; expected PASS.
+- [x] **Step 1: Write the failing test** `NoPlainLogTest.geniCodeUsesTimber`: walks `File("src/main/java")` and `File("../app/src/geni/java")` (the test's working dir is the `geni` module) and fails listing every `.kt` file containing `android.util.Log` or a fully-qualified `android.util.Log.` call.
+- [x] **Step 2:** Run; expected FAIL with the 22 files.
+- [x] **Step 3:** Replace `Log.x(TAG, msg, e)` with `Timber.tag(TAG).x(e, msg)` (Timber puts the throwable first) and drop the imports. Check every message: no names, places, titles or file names chosen by the user; IDs only.
+- [x] **Step 4:** Add INFO lines: upload job start/finish/failure with job ID, `JobKind` and Geni ID (in the uploader); refresh start and end with counts; conflict found (job ID); sign in and sign out (no account name or ID); Geni tree created or opened (tree ID); profile delete and merge (GEDCOM and Geni IDs); `GeniGlue.onTreeSaved` (tree ID, planned job count).
+- [x] **Step 5:** Run `:geni:testDebugUnitTest :app:assembleDebug`; expected PASS.
 - [ ] **Step 6:** Emulator: sign-in screen, open a person (immediate-family call), edit and save → `app.log` shows `GeniApi` and `GeniSync` lines with IDs only. Grep the file for the person's first name: no hit.
-- [ ] **Step 7:** Commit `refactor(log): send Geni log lines through Timber` (the migration), then `feat(log): log sync jobs and account actions` (the new lines) as two commits.
+- [x] **Step 7:** Commit `refactor(log): send Geni log lines through Timber` (the migration), then `feat(log): log sync jobs and account actions` (the new lines) as two commits.
 
 ### Task 7: PR 1 wrap-up
 

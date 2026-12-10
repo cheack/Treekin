@@ -82,7 +82,7 @@ object GeniPrefetch {
             mayLoad = { !unmeteredOnly || (!metered(context) && GeniSettings.dailyRefresh(context)) } // The background pass also stops when switched off
         )
         val loads = prefetcher.run(start, depth)
-        Timber.tag(TAG).d("Tree $treeId: $loads loads from $start, depth $depth, in ${System.currentTimeMillis() - began} ms" +
+        Timber.tag(TAG).i("Tree $treeId: $loads loads from $start, depth $depth, in ${System.currentTimeMillis() - began} ms" +
                 if (prefetcher.completed) "" else ", stopped")
         return prefetcher.completed
     }
@@ -129,7 +129,7 @@ object GeniPrefetch {
                                 dailyRunning.add(tree.treeId)
                     }
                     if (!admitted) continue
-                    Timber.tag(TAG).d("Daily refresh of tree ${tree.treeId}")
+                    Timber.tag(TAG).i("Daily refresh of tree ${tree.treeId}")
                     queue(app, tree.treeId, DownloadKind.DAILY_REFRESH, tree.rootGeniId) { context, progress ->
                         try {
                             if (!GeniSettings.dailyRefresh(context)) return@queue // Switched off while it waited in the queue

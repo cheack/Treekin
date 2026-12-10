@@ -246,6 +246,7 @@ object GeniGlue {
                         .setPositiveButton(R.string.geni_delete_local) { _, _ ->
                             owner.lifecycleScope.launch {
                                 try {
+                                    Timber.tag("GeniSync").i("Removing $geniId from tree $treeId on this device")
                                     if (withContext(Dispatchers.IO) { PersonRemoval(store, AppTreeHost).removeFromTree(treeId, geniId) }) onDone()
                                     else Toast.makeText(context, R.string.geni_delete_failed, Toast.LENGTH_LONG).show()
                                 } catch (e: CancellationException) {
@@ -359,6 +360,7 @@ object GeniGlue {
                 scope.launch {
                     // Another login while the dialog was open: ownership must be checked again for that account
                     val result = if (!Geni.client(context).isCurrent(authorization)) R.string.geni_delete_login_changed else try {
+                        Timber.tag("GeniSync").i("Deleting $geniId of tree $treeId on Geni")
                         when (Geni.queue(context).enqueueDelete(treeId, geniId, name, authorization.accountId)) {
                             DeleteQueued.QUEUED -> R.string.geni_delete_queued
                             DeleteQueued.OTHER_ACCOUNT -> R.string.geni_delete_other_account

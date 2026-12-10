@@ -44,6 +44,7 @@ object GeniSync {
     /** Plans the uploads of a saved tree, then runs them. */
     fun onSaved(context: Context, treeId: Int, local: LocalTree) {
         val app = context.applicationContext
+        Timber.tag(TAG).i("Tree $treeId saved: planning uploads")
         scope.launch {
             try {
                 Geni.queue(app).onSaved(treeId, local)

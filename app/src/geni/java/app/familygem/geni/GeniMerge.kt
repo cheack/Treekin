@@ -69,6 +69,7 @@ object GeniMerge {
         }
         Toast.makeText(activity, R.string.geni_merge_started, Toast.LENGTH_SHORT).show()
         scope.launch {
+            Timber.tag("GeniSync").i("Merging $absorbedId into $survivorId in tree $treeId")
             val result = try {
                 val store = Geni.store(activity)
                 // The account is the one this tree belongs to: another login sends nothing
@@ -88,6 +89,7 @@ object GeniMerge {
     private fun merger(activity: Activity) = ProfileMerger(Geni.client(activity), Geni.store(activity), Geni.loader(activity))
 
     private fun report(activity: Activity, treeId: Int, survivorId: String, absorbedId: String, result: MergeResult, onDone: () -> Unit) {
+        Timber.tag("GeniSync").i("Merge of $absorbedId into $survivorId: $result")
         val message = when (result) {
             MergeResult.Merged -> R.string.geni_merge_done
             MergeResult.RefreshNeeded -> R.string.geni_merge_refresh_needed

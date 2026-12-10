@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import timber.log.Timber
 
 /** Keeps the Geni login: the access token and, for a login of the code flow, its refresh token. */
 interface TokenStore {
@@ -58,6 +59,7 @@ class EncryptedTokenStore(context: Context) : TokenStore {
             if (token.refreshToken != null) putString(REFRESH_TOKEN, token.refreshToken) else remove(REFRESH_TOKEN)
             if (token.loginId != null) putString(LOGIN_ID, token.loginId) else remove(LOGIN_ID)
         }
+        Timber.tag("GeniAuth").i("Login stored (%s)", if (token.refreshToken != null) "renewable" else "not renewable")
     }
 
     override fun clear() = synchronized(LOCK) {
@@ -67,6 +69,7 @@ class EncryptedTokenStore(context: Context) : TokenStore {
             remove(REFRESH_TOKEN)
             remove(LOGIN_ID)
         }
+        Timber.tag("GeniAuth").i("Login removed")
     }
 
     override fun replace(expected: AuthResult.Success, token: AuthResult.Success): Boolean = synchronized(LOCK) {

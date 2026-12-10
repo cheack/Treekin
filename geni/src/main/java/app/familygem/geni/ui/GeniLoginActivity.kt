@@ -305,6 +305,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
                 false
             }
             if (ok) {
+                Timber.tag("GeniTree").i("Tree %d %s", tree.treeId, if (tree.created) "created and opened" else "opened")
                 val settled = model.opened(tree.treeId) // False after a logout or a newer login: this screen stays
                 if (settled && tree.created) Toast.makeText(applicationContext, R.string.geni_tree_created, Toast.LENGTH_LONG).show()
                 settled
