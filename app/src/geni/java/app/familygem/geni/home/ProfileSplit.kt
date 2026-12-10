@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.Application
 import android.content.ComponentName
 import androidx.window.embedding.ActivityEmbeddingController
+import androidx.window.embedding.ActivityFilter
+import androidx.window.embedding.ActivityRule
 import androidx.window.embedding.EmbeddingAspectRatio
 import androidx.window.embedding.RuleController
 import androidx.window.embedding.SplitAttributes
@@ -13,6 +15,7 @@ import androidx.window.embedding.SplitPairFilter
 import androidx.window.embedding.SplitPairRule
 import androidx.window.embedding.SplitRule
 import androidx.window.layout.FoldingFeature
+import app.familygem.PersonEditorActivity
 import app.familygem.main.MainActivity
 import app.familygem.profile.ProfileActivity
 import kotlinx.coroutines.flow.Flow
@@ -23,7 +26,7 @@ import kotlinx.coroutines.flow.map
  * through Jetpack activity embedding, so the list keeps its search, selection and scroll and its tab stays selected. The main
  * screen keeps the rail and a 380 dp list; the Profile takes the rest. One pane below 840 dp, when the Profile would get less than
  * 320 dp (more at large text), on a window under 480 dp tall (a phone in landscape), or when a fold leaves a pane too narrow. Profiles opened from the Profile stay in its pane; closing the
- * main screen closes it.
+ * main screen closes it. Edit profile takes the whole window over both panes, where it has room for the event beside the form.
  */
 object ProfileSplit {
 
@@ -47,6 +50,8 @@ object ProfileSplit {
             .setClearTop(true)
             .build()
         RuleController.getInstance(app).addRule(rule)
+        val editor = ActivityFilter(ComponentName(app, PersonEditorActivity::class.java), null)
+        RuleController.getInstance(app).addRule(ActivityRule.Builder(setOf(editor)).setAlwaysExpand(true).build())
         controller.setSplitAttributesCalculator(::attributes)
     }
 
