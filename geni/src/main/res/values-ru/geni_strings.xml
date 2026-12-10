@@ -541,6 +541,8 @@
     <string name="geni_profile_not_editable">Закрытый профиль под чужим управлением: изменить его могут только те, кто им управляет.</string>
     <string name="geni_profile_life">Жизнь</string>
     <string name="geni_profile_life_empty">Пока ничего не указано. Добавьте события через «Изменить».</string>
+    <string name="geni_profile_family_empty">Родственников пока нет. Добавьте их кнопкой «Родственник».</string>
+    <string name="geni_profile_media_empty">Фото и документов пока нет. Откройте «Все», чтобы добавить.</string>
     <string name="geni_profile_about">О человеке</string>
     <string name="geni_profile_family">Семья</string>
     <string name="geni_profile_media">Фото и документы</string>

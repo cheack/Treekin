@@ -277,8 +277,7 @@ private fun Life(o: ProfileOverview, c: ProfileColors) {
     Column {
         SectionHeader(stringResource(GR.string.geni_profile_life))
         if (o.life.isNotEmpty()) RowsCard(o.life, c.card, true)
-        else Text(stringResource(GR.string.geni_profile_life_empty), color = c.variant, style = TreekinTheme.typography.body,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.card).padding(16.dp))
+        else EmptySection(stringResource(GR.string.geni_profile_life_empty), c)
     }
 }
 
@@ -311,7 +310,7 @@ private fun Family(o: ProfileOverview, c: ProfileColors, actions: ProfileActions
                     Text(roles[index], color = c.variant, style = roleStyle, textAlign = TextAlign.Center)
                 }
             }
-        }
+        } else EmptySection(stringResource(GR.string.geni_profile_family_empty), c)
     }
 }
 
@@ -334,8 +333,15 @@ private fun Media(o: ProfileOverview, c: ProfileColors, actions: ProfileActions)
                 Text("+$more", color = c.variant, style = TreekinTheme.typography.bodyStrong)
             }
             repeat(ProfileOverviewModel.MEDIA_SLOTS - tiles) { Spacer(Modifier.weight(1f)) }
-        }
+        } else EmptySection(stringResource(GR.string.geni_profile_media_empty), c)
     }
+}
+
+/** What a section with nothing in it says, in the card of the Life section's own empty text. */
+@Composable
+private fun EmptySection(text: String, c: ProfileColors) {
+    Text(text, color = c.variant, style = TreekinTheme.typography.body,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.card).padding(16.dp))
 }
 
 @Composable

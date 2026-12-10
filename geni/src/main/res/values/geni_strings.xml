@@ -505,6 +505,8 @@
     <string name="geni_profile_not_editable">A private profile someone else manages: only its managers can change it.</string>
     <string name="geni_profile_life">Life</string>
     <string name="geni_profile_life_empty">No facts about this life yet. Use Edit to add them.</string>
+    <string name="geni_profile_family_empty">No relatives yet. Use Relative to add one.</string>
+    <string name="geni_profile_media_empty">No photos or documents yet. Open See all to add one.</string>
     <string name="geni_profile_about">About</string>
     <string name="geni_profile_family">Family</string>
     <string name="geni_profile_media">Photos and documents</string>
