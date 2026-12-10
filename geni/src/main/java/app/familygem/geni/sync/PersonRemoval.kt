@@ -19,11 +19,12 @@ class PersonRemoval(private val store: SyncStore, private val host: TreeHost, pr
         val link = store.link(treeId, geniId) ?: return false
         var emptied: List<String>? = null
         var name: String? = null
+        val unionLinks = store.unionLinks(treeId).associateBy { it.gedcomId }
         host.edit(treeId) { gedcom ->
             val person = find(gedcom, link.gedcomId, geniId)
             if (person != null) {
                 name = FeedRecords.displayName(person)
-                emptied = GoneProfiles.remove(gedcom, person.id)
+                emptied = GoneProfiles.remove(gedcom, person.id, unionLinks)
             }
         }
         val families = emptied ?: return false

@@ -2,6 +2,8 @@ package app.familygem.geni.sync
 
 import app.familygem.geni.map.LocaleNames
 import app.familygem.geni.map.ProfileFields
+import app.familygem.geni.map.GeniMapper
+import app.familygem.geni.map.UnionFields
 import org.folg.gedcom.model.EventFact
 import org.folg.gedcom.model.Gedcom
 import org.folg.gedcom.model.Person
@@ -36,9 +38,11 @@ object GoneProfiles {
 
     /**
      * Removes a person from the tree and from its families, and the families this left without anyone, unless they
-     * hold data of their own (notes, sources, media, events Geni does not have); returns the IDs of the removed families.
+     * hold data of their own (notes, sources, media, events Geni does not have, a marriage or divorce not uploaded yet);
+     * returns the IDs of the removed families.
+     * @param unionLinks Links of the tree's unions by GEDCOM ID, to tell a marriage or divorce Geni has from a local edit
      */
-    fun remove(gedcom: Gedcom, personId: String): List<String> {
+    fun remove(gedcom: Gedcom, personId: String, unionLinks: Map<String, GeniLink>): List<String> {
         gedcom.people = gedcom.people.orEmpty().filter { it.id != personId }.toMutableList()
         val emptied = mutableListOf<String>()
         for (family in gedcom.families.orEmpty()) {
@@ -52,12 +56,20 @@ object GoneProfiles {
                     family.sourceCitations.orEmpty().isNotEmpty() || family.media.orEmpty().isNotEmpty() || family.mediaRefs.orEmpty().isNotEmpty() ||
                     // Events Geni does not have (it has one marriage and one divorce), or with notes or sources
                     facts.any { it.tag != "MARR" && it.tag != "DIV" } || facts.groupBy { it.tag }.any { it.value.size > 1 } ||
-                    facts.any(::hasAttachments)
+                    facts.any(::hasAttachments) || hasUnsentUnionEdits(family, unionLinks[family.id])
             if (members.all { it.ref == personId } && !ownData) emptied += family.id
         }
         gedcom.families = gedcom.families.orEmpty().filter { it.id !in emptied }.toMutableList()
         gedcom.createIndexes()
         return emptied
+    }
+
+    /** Marriage or divorce differ from what Geni has (or Geni has no such union: they were never uploaded). */
+    private fun hasUnsentUnionEdits(family: org.folg.gedcom.model.Family, link: GeniLink?): Boolean {
+        val local = UnionFields.of(family)
+        if (local == UnionFields.EMPTY) return false
+        val snapshot = link?.takeIf { GeniMapper.getGeniId(family) == it.geniId }?.snapshot?.let { UnionFields.ofSnapshot(it) } ?: return true
+        return local.resolvedAgainst(snapshot) != snapshot.resolvedAgainst(snapshot)
     }
 
     private fun hasAttachments(fact: EventFact) = fact.notes.orEmpty().isNotEmpty() || fact.noteRefs.orEmpty().isNotEmpty() ||

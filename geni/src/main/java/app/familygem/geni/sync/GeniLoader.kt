@@ -146,6 +146,7 @@ class GeniLoader(
         var name: String? = null
         // Edits of Geni fields have an update job, whose conflict lets the user keep or remove the person
         val hasJob = store.jobs(treeId).any { it.geniId == profile.id }
+        val unionLinks = store.unionLinks(treeId).associateBy { it.gedcomId }
         val action = host.edit(treeId) { gedcom ->
             val person = gedcom.people.orEmpty().firstOrNull { it.id == link.gedcomId && GeniMapper.getGeniId(it) == profile.id }
             when {
@@ -157,7 +158,7 @@ class GeniLoader(
                 survivor != null -> GoneAction.MOVED.also { GeniMapper.setGeniId(person, survivor) }
                 else -> GoneAction.REMOVED.also {
                     name = FeedRecords.displayName(person)
-                    emptied = GoneProfiles.remove(gedcom, person.id)
+                    emptied = GoneProfiles.remove(gedcom, person.id, unionLinks)
                 }
             }
         }

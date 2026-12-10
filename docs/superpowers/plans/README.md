@@ -119,7 +119,7 @@ Plan: [2026-11-17-geni-4-refresh-conflicts.md](2026-11-17-geni-4-refresh-conflic
 - [x] Daily refresh while the app stays open for days on the same Wi-Fi: add a time-based trigger (GeniPrefetch.startTimer checks every hour while the process lives)
 - [x] A Wi-Fi trigger that arrives while the tree's daily pass is still finishing is dropped until the next trigger (such a trigger marks the tree, which is checked again when its pass ends)
 - [x] Daily refresh time kept per tree ID: clear it when a tree is deleted, and do not save it if the root or depth changed during the pass (cleared on tree delete; saved with the root and depth it covered, and only if they still hold; LoadPolicyTest.dailyPassCountsOnlyForTheRootAndDepthItCovered)
-- [ ] A family emptied by a removal keeps marriage or divorce edits not uploaded yet (compare with its union snapshot)
+- [x] A family emptied by a removal keeps marriage or divorce edits not uploaded yet (compare with its union snapshot) (GoneProfiles.remove compares them with the union snapshot; a family never on Geni keeps its events; GoneProfilesTest)
 
 ## 5. Upstream UI rules
 

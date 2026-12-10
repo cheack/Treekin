@@ -135,6 +135,7 @@ class ConflictResolver(
         var emptied = emptyList<String>()
         var name: String? = null
         var removed = false
+        val unionLinks = store.unionLinks(job.treeId).associateBy { it.gedcomId }
         host.edit(job.treeId) { gedcom ->
             val same = gedcom.people.orEmpty().filter { it.id == link.gedcomId }
             val person = same.firstOrNull()
@@ -142,7 +143,7 @@ class ConflictResolver(
             check(same.size <= 1 && (person == null || GeniMapper.getGeniId(person) == link.geniId)) { CHANGED }
             if (!keep && person != null) {
                 name = FeedRecords.displayName(person)
-                emptied = GoneProfiles.remove(gedcom, link.gedcomId)
+                emptied = GoneProfiles.remove(gedcom, link.gedcomId, unionLinks)
                 removed = true
             }
             queue.setLocal(job.treeId, LocalTree.capture(gedcom))
