@@ -4,6 +4,7 @@
   "packages": {
     ".": {
       "release-type": "simple",
+      "initial-version": "0.1.0",
       "package-name": "treekin",
       "component": "treekin",
       "include-component-in-tag": true,
