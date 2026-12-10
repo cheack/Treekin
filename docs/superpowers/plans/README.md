@@ -28,7 +28,7 @@ Plan: [2026-11-16-geni-1-api-login.md](2026-11-16-geni-1-api-login.md)
 - [x] Token store off the main thread; thread-safe `Geni.client` cache; cancellable HTTP calls (2026-12-10: the store file opens once per process, warmed on a background thread at launch; reads cancel their call, writes are seen through)
 - [x] Lower-case the redirect scheme; escape `geni.properties` values in `buildConfigField` (2026-12-10)
 - [x] Tests: 429 waits a window, 429 then 429 fails, `X-API-Rate-Remaining: 0` delays the next call (`GeniClientTest`, 2026-12-10)
-- [ ] Check on the sandbox: token alphabet (`+`), HTTP code for a revoked token
+- [ ] Check on the sandbox: token alphabet (`+`), HTTP code for a revoked token. 2026-12-10 (`GeniSandboxTool -e geniTokenShape 1 -e geniBadToken 1`): access and refresh tokens are 40 letters and digits, no `+` or other punctuation, the access token lasts 24 h; an altered token gets HTTP 401 `{"error":{"type":"OAuthException","message":"Invalid access token"}}`. Left: a token revoked on Geni
 
 ## 2. Read path
 
@@ -317,7 +317,7 @@ Roadmap: [2026-11-26-modern-ui-roadmap.md](2026-11-26-modern-ui-roadmap.md). Kee
 - [x] 7. App shell (bottom bar), login, account, sync backlog, settings (2026-12-03, committed directly, no PR): one bottom bar for Home, Tree, People and Account outside the pages, a start rail from 600 dp, only the page on screen reachable by Tab, D-pad and TalkBack (`MainActivity` keeps its own page stack), Sign in with Geni (#51), Sync backlog, Conflict (#52), Account as a page, and Settings and About in the Treekin style; notes in [settings-parity/README.md](settings-parity/README.md) and the status of [the stage plan](2026-12-03-treekin-stage-7-app-shell.md) (TalkBack, RTL and landscape on a device not checked)
 - [ ] 8. Tree view restyle (deferred) — keep the current Tree and use device verification to identify any targeted improvements. [Design reference](2026-12-03-treekin-stage-8-tree-view.md)
 - [ ] 9. Tablet and foldable layouts (after device verification) — People with a Profile pane, single-pane fallback, and Edit profile event-pane checks with draft retention. [Scope](2026-11-26-modern-ui-roadmap.md#9-tablet-and-foldable-layouts)
-- [ ] 10. Modern UI device verification (next) — TalkBack, RTL, landscape, large text, navigation, offline and conflict flows, and current Tree usability and performance. [Plan](2026-12-03-treekin-device-verification.md). Second pass 2026-12-10: editor, RTL, 200%, backlog and conflict pass after two fixes; Tree controls over trailing cards and the focus ring fixed the same day; left: TalkBack by ear, the Account PDF return on a signed-in device
+- [ ] 10. Modern UI device verification (next) — TalkBack, RTL, landscape, large text, navigation, offline and conflict flows, and current Tree usability and performance. [Plan](2026-12-03-treekin-device-verification.md). Second pass 2026-12-10: editor, RTL, 200%, backlog and conflict pass after two fixes; Tree controls over trailing cards and the focus ring fixed the same day; left: TalkBack by ear (the Account PDF return passed on the signed-in tablet the same day)
 
 ## 13. App log and problem reports
 
