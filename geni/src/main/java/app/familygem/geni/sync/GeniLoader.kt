@@ -57,6 +57,10 @@ class GeniLoader(
             val family = client.immediateFamily(geniProfileId)
             val profiles = client.profiles(family.profileIds)
             profiles[geniProfileId]?.first?.takeIf { it.deleted == true }?.let { return gone(treeId, it) }
+            // A merged profile may be answered only under the survivor's ID (the sandbox answers under the requested one with
+            // merged_into): the requested profile then moves to the focus instead of the focus coming in as a second person
+            if (geniProfileId !in profiles && family.focusId != geniProfileId && family.focusId in profiles)
+                return gone(treeId, GeniProfile(id = geniProfileId, deleted = true, mergedInto = family.focusId))
             val unions = client.unions(family.unionIds)
             // Links are read, merged and saved under the tree's lock, so an overlapping load cannot save an older view of them
             // (a person another load just fully loaded would go back to an edge); once the tree changed, its links are saved even if cancelled

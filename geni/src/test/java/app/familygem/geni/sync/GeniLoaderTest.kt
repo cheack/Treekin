@@ -418,6 +418,29 @@ class GeniLoaderTest {
     }
 
     @Test
+    fun mergedPersonAnsweredOnlyUnderTheSurvivorMovesToIt() = runTest {
+        val treeId = goneTree(ninth)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.url.encodedPath
+                val ids = request.url.queryParameter("ids").orEmpty()
+                return when {
+                    path == "/api/profile-9/immediate-family" || path == "/api/profile-7/immediate-family" ->
+                        json("""{"focus":{"id":"profile-7"},"nodes":{"profile-7":{"id":"profile-7"}}}""", 200)
+                    path == "/api/profile" && ids == "profile-7" -> json("""{"id":"profile-7","first_name":"Kept","is_alive":true}""", 200)
+                    else -> json("""{"results":[]}""", 200)
+                }
+            }
+        }
+        assertTrue(loader().load(treeId, "profile-9") is LoadResult.Loaded)
+        val person = host.trees.getValue(treeId).people.single()
+        assertEquals("profile-7", app.familygem.geni.map.GeniMapper.getGeniId(person))
+        assertEquals("Kept", person.names.single().value)
+        assertEquals(null, store.link(treeId, "profile-9"))
+        assertEquals("I1", store.link(treeId, "profile-7")!!.gedcomId)
+    }
+
+    @Test
     fun mergedRootMovesTheTreeRoot() = runTest {
         val treeId = goneTree(ninth.replace("}", ""","deleted":true,"merged_into":"https://api.sandbox.geni.com/profile-7"}"""), "profile-7")
         store.saveTree(GeniTreeInfo(treeId, "profile-9", prefetchDepth = 2))
