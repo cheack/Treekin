@@ -400,7 +400,15 @@ object GeniGlue {
             }
         }
         owner.lifecycleScope.launch {
-            val link = Geni.store(activity).link(treeId, geniId)
+            // A database error leaves the cached card as it is, like being offline, rather than closing the app
+            val link = try {
+                Geni.store(activity).link(treeId, geniId)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.tag("GeniLoad").w(e, "Link of an opened person not read")
+                return@launch
+            }
             if (!LoadPolicy.shouldLoad(link, System.currentTimeMillis(), LoadPolicy.OPEN_REFRESH_MILLIS)) return@launch
             when (val result = Geni.loader(activity).load(treeId, geniId)) {
                 is LoadResult.Loaded -> refresh()
