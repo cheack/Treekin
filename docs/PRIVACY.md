@@ -1,6 +1,6 @@
 # Treekin privacy policy
 
-Last updated: 2026-12-05.
+Last updated: 2026-12-10.
 
 Treekin is a free, open-source family tree app (GPL-3.0). It is an independent app, not made or endorsed by Geni.com or MyHeritage.
 
@@ -16,6 +16,14 @@ Treekin is a free, open-source family tree app (GPL-3.0). It is an independent a
 - Those copies are stored where you choose. If that storage provider syncs the folder (for example a cloud drive), it may upload the copies under its own terms.
 - Deleting a tree or uninstalling Treekin does not delete exported copies. Remove them yourself from the chosen location.
 
+## App log and problem reports
+
+- Treekin keeps a log of what the app does on your device: screens opened, calls to Geni (without their contents), uploads, sign-ins and sign-outs, errors and crashes. It holds IDs of profiles and trees, not names of people; login tokens and email addresses are removed before anything is written.
+- The log stays in the app's private storage, at most about 2 MB and 14 days. You can clear it in Settings › About › Clear app log.
+- After a crash, or from an error or Settings › About › Report a problem, Treekin offers to send a problem report: the log, the app and Android versions and the device model. You can see what is sent first. Nothing is sent unless you choose how:
+  - by email: your email app sends the report to the developer;
+  - on GitHub: the report is saved to your Downloads folder and an issue form opens in your browser. Issues on GitHub are public, and you decide whether to attach the file.
+
 ## What is sent to Geni
 
 When you log in with your Geni account, Treekin talks to the Geni API (geni.com) on your behalf:
@@ -28,7 +36,7 @@ Geni processes this data under its own terms and privacy policy: https://www.gen
 ## What we do not do
 
 - No analytics, advertising or tracking libraries.
-- No data is sent to the developer or to any server other than Geni.
+- No data is sent to the developer or to any server other than Geni, except a problem report you choose to send.
 - No data is sold or shared with third parties.
 
 ## Your choices
