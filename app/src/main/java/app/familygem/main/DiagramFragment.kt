@@ -769,7 +769,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
         menu.add(0, 3, 0, R.string.new_relative)
         if (U.linkablePersons(person))
             menu.add(0, 4, 0, R.string.link_person)
-        menu.add(0, 5, 0, R.string.modify)
+        menu.add(0, 5, 0, R.string.modify).isEnabled = app.familygem.geni.profile.ProfileOverviewModel.canEditPerson(context(), person) // GENI-HOOK
         if (person.getParentFamilies(Global.gc).isNotEmpty() || person.getSpouseFamilies(Global.gc).isNotEmpty())
             menu.add(0, 6, 0, R.string.unlink)
         menu.add(0, 7, 0, R.string.delete)

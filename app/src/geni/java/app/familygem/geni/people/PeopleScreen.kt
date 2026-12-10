@@ -92,6 +92,8 @@ interface PeopleActions {
     fun showParents(person: Person)
     fun showSpouses(person: Person)
     fun edit(person: Person)
+    /** False when the person may not be edited here (a private profile someone else manages): Edit is then greyed out. */
+    fun canEdit(person: Person): Boolean = true
     fun editId(person: Person)
     fun delete(person: Person)
     /** The labels of the person's families as a child and as a partner (null if none), for the row menu. */
@@ -342,12 +344,14 @@ private fun PersonRow(c: TreekinColors, entry: PersonEntry, order: PeopleOrder?,
             onClick = { actions.open(person) }, onLongClick = if (picking || unavailable != null) null else ({ menu = true }), longClickLabel = if (picking) null else stringResource(R.string.modify))
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surface) {
             val families = remember(menu) { if (menu) actions.familyLabels(person) else arrayOfNulls(2) }
+            val editable = remember(menu) { !menu || actions.canEdit(person) }
             @Composable
-            fun entryItem(text: String, action: () -> Unit) = DropdownMenuItem(text = { Text(text) }, onClick = { menu = false; action() })
+            fun entryItem(text: String, enabled: Boolean = true, action: () -> Unit) =
+                DropdownMenuItem(text = { Text(text) }, enabled = enabled, onClick = { menu = false; action() })
             entryItem(stringResource(R.string.diagram)) { actions.showDiagram(person) }
             families[0]?.let { entryItem(it) { actions.showParents(person) } }
             families[1]?.let { entryItem(it) { actions.showSpouses(person) } }
-            entryItem(stringResource(R.string.modify)) { actions.edit(person) }
+            entryItem(stringResource(R.string.modify), editable) { actions.edit(person) } // Not for a private profile someone else manages
             if (expert) entryItem(stringResource(R.string.edit_id)) { actions.editId(person) }
             entryItem(stringResource(R.string.delete)) { actions.delete(person) }
         }

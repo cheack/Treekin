@@ -243,6 +243,8 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
         startActivity(Intent(context, PersonEditorActivity::class.java).putExtra(Extra.PERSON_ID, person.id))
     }
 
+    override fun canEdit(person: Person) = app.familygem.geni.profile.ProfileOverviewModel.canEditPerson(requireContext(), person)
+
     override fun editId(person: Person) = U.editId(context, person) { showContent() }
 
     override fun delete(person: Person) {

@@ -243,6 +243,12 @@ object ProfileOverviewModel {
         return partners + children + parents + siblings
     }
 
+    /** Whether [person] may be edited here, by [canEdit]: the Profile card, the Tree's and the People list's menus ask the same. */
+    fun canEditPerson(context: Context, person: Person): Boolean {
+        val link = (if (GeniFacts.isGeniTree()) GeniProfileDetails.linkOf(context, person) else null) ?: return true
+        return canEdit(ProfileFields.of(person).isPublic?.not(), managedByYou(context, link))
+    }
+
     /** Whether the card offers Edit: not for a [private] profile the account does not manage ([managed] false); null means unknown. */
     fun canEdit(private: Boolean?, managed: Boolean?): Boolean = !(private == true && managed == false)
 
