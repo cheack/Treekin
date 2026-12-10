@@ -87,7 +87,7 @@ Plan: [2026-11-17-geni-3-write-path.md](2026-11-17-geni-3-write-path.md)
 ### Found in the sandbox check (Task 10)
 
 - [ ] No check with a 4xx from Geni on the phone (the sandbox tree has no profile the user cannot edit); covered by unit tests only
-- [ ] The network watch resumes uploads as soon as Android reports a network; DNS may not be ready yet, so the first try can still back off
+- [x] The network watch resumes uploads as soon as Android reports a network; DNS may not be ready yet, so the first try can still back off (the watch now asks for a validated network, so it fires after Android checked the connection)
 
 ### Deferred from the review of stage 4 PR 1
 

@@ -159,7 +159,10 @@ object GeniSync {
         }
         try {
             val manager = app.getSystemService(ConnectivityManager::class.java) ?: error("no ConnectivityManager")
-            val request = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
+            // VALIDATED: only once Android checked the network really reaches the Internet (DNS included), not as soon as the link is up,
+            // when the first upload would fail and back off
+            val request = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED).build()
             manager.registerNetworkCallback(request, object : ConnectivityManager.NetworkCallback() {
                 /** Networks known to be unmetered: each one that becomes so triggers a check (the active one decides). */
                 private val unmetered = mutableSetOf<Network>()
