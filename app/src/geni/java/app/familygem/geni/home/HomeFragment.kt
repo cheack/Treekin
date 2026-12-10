@@ -246,21 +246,25 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
     private fun HomeScreen() {
         val c = TreekinTheme.colors
         Column(modifier = Modifier.fillMaxSize().background(c.background)) {
-            // No spacing of the list itself: the section headers bring their own space above and below
-            LazyColumn(modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(start = 16.dp, top = 24.dp + app.familygem.geni.ui.LocalStatusBar.current, end = 16.dp,
-                    bottom = 16.dp + app.familygem.geni.ui.LocalBottomBar.current)) {
-                item { HomeHeader(c) }
-                if (attention > 0) item { AttentionBanner(c, Modifier.padding(top = 20.dp)) }
-                if (upcoming.isNotEmpty()) item {
-                    Column {
-                        SectionHeader(getString(GR.string.geni_home_upcoming))
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            itemsIndexed(upcoming) { index, row -> UpcomingCard(c, row, index == 0) }
+            // No spacing of the list itself: the section headers bring their own space above and below.
+            // On a tablet the content keeps a readable centered column; the list still scrolls from its edges
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
+                val side = maxOf(16.dp, (maxWidth - app.familygem.geni.ui.ReadableWidth.MAX_DP.dp) / 2)
+                LazyColumn(modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = side, top = 24.dp + app.familygem.geni.ui.LocalStatusBar.current, end = side,
+                        bottom = 16.dp + app.familygem.geni.ui.LocalBottomBar.current)) {
+                    item { HomeHeader(c) }
+                    if (attention > 0) item { AttentionBanner(c, Modifier.padding(top = 20.dp)) }
+                    if (upcoming.isNotEmpty()) item {
+                        Column {
+                            SectionHeader(getString(GR.string.geni_home_upcoming))
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                itemsIndexed(upcoming) { index, row -> UpcomingCard(c, row, index == 0) }
+                            }
                         }
                     }
+                    item { RecentSection(c) }
                 }
-                item { RecentSection(c) }
             }
         }
     }
