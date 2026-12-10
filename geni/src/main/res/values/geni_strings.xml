@@ -760,4 +760,16 @@
     <string name="geni_report_email_body">What were you doing when it happened?\n\n</string>
     <string name="geni_report_no_email_app">No email app found to send the report</string>
     <string name="geni_report_no_browser">No browser found to open GitHub</string>
+    <string name="geni_report_title">Send a problem report</string>
+    <string name="geni_report_crash_title">Treekin stopped unexpectedly</string>
+    <string name="geni_report_anr_title">Treekin stopped responding</string>
+    <string name="geni_report_text">A report helps fix it. It holds the app log of the last days, the app and Android versions and the device model. Names of people and login data are left out. Nothing is sent until you choose how.</string>
+    <string name="geni_report_see">See what is sent</string>
+    <string name="geni_report_see_log">Last %d lines of the app log:</string>
+    <string name="geni_report_email">Email</string>
+    <string name="geni_report_github">GitHub</string>
+    <string name="geni_report_not_now">Not now</string>
+    <string name="geni_report_continue">Continue</string>
+    <string name="geni_report_github_hint">The report is saved as %s. Attach this file to the issue on GitHub. Issues are public.</string>
+    <string name="geni_report_failed">The report could not be made</string>
 </resources>

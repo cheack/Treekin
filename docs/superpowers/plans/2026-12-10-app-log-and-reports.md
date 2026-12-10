@@ -253,15 +253,15 @@
   - `afterCrash`: on the first `onActivityResumed` of an `AppCompatActivity` in the process, reads `PendingReports.read` off the main thread; if a report is pending, shows `show(activity, pending = it)` with title `geni_report_crash_title` ("Treekin stopped unexpectedly") and calls `settle` when any button is chosen or the dialog is cancelled. Once per process.
 - Strings (en; ru translated): `geni_report_title`, `geni_report_crash_title`, `geni_report_anr_title` ("Treekin stopped responding"), `geni_report_text`, `geni_report_see`, `geni_report_email`, `geni_report_github`, `geni_report_not_now`, `geni_report_github_hint`, `geni_report_email_body` ("What were you doing when it happened?"), `geni_report_no_email_app`, `geni_report_no_browser`, `geni_report_failed`, `geni_report_send`, `geni_about_report`, `geni_about_clear_log`, `geni_about_log_cleared`.
 
-- [ ] **Step 1: Write the failing instrumented tests:**
+- [x] **Step 1: Write the failing instrumented tests:**
   - `ReportOfferTest.pendingCrashOffersOnce`: write a `crash.pending` marker, set `lastExitSeen` to now − 1 min, launch `SettingsActivity` → dialog with `geni_report_crash_title` shown; press Not now; relaunch → no dialog.
   - `ReportSenderTest.emailIntentHasReadableZip` (add `androidTestImplementation 'androidx.test.espresso:espresso-intents'` at the version of the other Espresso artifacts in `app/build.gradle`): with Espresso-Intents stubbing, `email()` sends a chooser whose target has `EXTRA_STREAM` with a `content://net.cheack.treekin.provider/` URI that `contentResolver.openInputStream` reads as a zip.
   - `ReportSenderTest.noEmailAppShowsMessage`: `email()` on an activity whose `startActivity` throws `ActivityNotFoundException` (a test activity overriding it) → no exception escapes; the test checks the returned value: make `email` return `false` when nothing could handle it (`fun email(...): Boolean`).
-- [ ] **Step 2:** `installDebug installDebugAndroidTest`, `am instrument -e class app.familygem.geni.ReportOfferTest,app.familygem.geni.ReportSenderTest`; expected FAIL.
-- [ ] **Step 3:** Implement `ReportOffer` and the strings; register `afterCrash()` in `AppLog.install`.
-- [ ] **Step 4:** Rerun; expected `OK (3 tests)`.
-- [ ] **Step 5:** Emulator: `adb shell am crash net.cheack.treekin` → restart → crash dialog; "See what is sent" shows no tokens; GitHub → file in Downloads, browser on the issue form with fields filled. Freeze check: `adb shell am hang` is not for apps; instead run a debug-only throwaway `Thread.sleep(20_000)` on the main thread from an androidTest helper, accept the ANR dialog, restart → "stopped responding" offer with `anr-trace.txt` in the zip.
-- [ ] **Step 6:** Commit `feat(report): offer a report after a crash or freeze`.
+- [x] **Step 2:** `installDebug installDebugAndroidTest`, `am instrument -e class app.familygem.geni.ReportOfferTest,app.familygem.geni.ReportSenderTest`; expected FAIL.
+- [x] **Step 3:** Implement `ReportOffer` and the strings; register `afterCrash()` in `AppLog.install`.
+- [x] **Step 4:** Rerun; expected `OK (3 tests)`.
+- [ ] **Step 5:** (crash checked on the emulator: offer, preview, GitHub save; freeze/ANR not checked) Emulator: `adb shell am crash net.cheack.treekin` → restart → crash dialog; "See what is sent" shows no tokens; GitHub → file in Downloads, browser on the issue form with fields filled. Freeze check: `adb shell am hang` is not for apps; instead run a debug-only throwaway `Thread.sleep(20_000)` on the main thread from an androidTest helper, accept the ANR dialog, restart → "stopped responding" offer with `anr-trace.txt` in the zip.
+- [x] **Step 6:** Commit `feat(report): offer a report after a crash or freeze`.
 
 ### Task 11: "Send report" where errors are shown, About rows, privacy policy
 

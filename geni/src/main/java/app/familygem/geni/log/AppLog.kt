@@ -6,6 +6,7 @@ import android.os.Build
 import android.util.Log
 import androidx.core.content.pm.PackageInfoCompat
 import app.familygem.geni.BuildConfig
+import app.familygem.geni.report.ReportOffer
 import timber.log.Timber
 import java.io.File
 
@@ -33,6 +34,7 @@ object AppLog {
         Thread.setDefaultUncaughtExceptionHandler(
             CrashRecorder(tree, File(dir(app), CRASH_MARKER), System::currentTimeMillis, Thread.getDefaultUncaughtExceptionHandler()))
         app.registerActivityLifecycleCallbacks(Breadcrumbs())
+        app.registerActivityLifecycleCallbacks(ReportOffer.afterCrash())
         Timber.tag("AppLog").i("Start %s API %d", version(app), Build.VERSION.SDK_INT)
     }
 

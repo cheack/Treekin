@@ -23,26 +23,33 @@ object ReportSender {
     /** The email route exists only in builds that carry the developer's address (credential.properties `reportEmail`). */
     fun canEmail(): Boolean = BuildConfig.REPORT_EMAIL.isNotBlank()
 
-    /** Opens the share sheet for an email with [zip] attached. False when no app can send it (a message is shown). */
-    fun email(activity: Activity, zip: File, info: ReportInfo): Boolean {
-        val uri = FileProvider.getUriForFile(activity, activity.packageName + ".provider", zip)
-        val send = Intent(Intent.ACTION_SEND).apply {
+    /** The email with [zip] attached; the attachment is readable by the app that takes it. */
+    fun emailIntent(context: Context, zip: File, info: ReportInfo): Intent {
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".provider", zip)
+        return Intent(Intent.ACTION_SEND).apply {
             type = "application/zip"
             putExtra(Intent.EXTRA_EMAIL, arrayOf(BuildConfig.REPORT_EMAIL))
             putExtra(Intent.EXTRA_SUBJECT, ReportLinks.emailSubject(info))
-            putExtra(Intent.EXTRA_TEXT, activity.getString(R.string.geni_report_email_body))
+            putExtra(Intent.EXTRA_TEXT, context.getString(R.string.geni_report_email_body))
             putExtra(Intent.EXTRA_STREAM, uri)
             clipData = ClipData.newRawUri(zip.name, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        return try {
-            activity.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-            Timber.tag("Report").i("Report %s handed to email", zip.name)
-            true
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(activity, R.string.geni_report_no_email_app, Toast.LENGTH_LONG).show()
-            false
-        }
+    }
+
+    /**
+     * Opens the share sheet for an email with [zip] attached. False when it cannot be opened (a message is shown);
+     * with no email app Android's own sheet says so.
+     */
+    fun email(context: Context, zip: File, info: ReportInfo): Boolean = try {
+        val chooser = Intent.createChooser(emailIntent(context, zip, info), null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (context !is Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(chooser)
+        Timber.tag("Report").i("Report %s handed to email", zip.name)
+        true
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, R.string.geni_report_no_email_app, Toast.LENGTH_LONG).show()
+        false
     }
 
     /**
