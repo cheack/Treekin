@@ -153,6 +153,49 @@ internal fun PhotoViewer(card: MediaCard, start: ViewerStart, insets: IntArray, 
             .onGloballyPositioned { size = androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat()); origin = it.positionInRoot() }
             .background(Color.Black.copy(alpha = shown * (1f - dismiss)))
             .testTag("media:viewer")
+            // On the screen, not on the zoomed picture: a finger moves the picture as far as it moves itself
+            .pointerInput(Unit) {
+                detectTapGestures(onDoubleTap = { point ->
+                    val focus = point - Offset(size.width / 2, size.height / 2)
+                    if (zoom > 1.05f) zoomTo(1f, Offset.Zero) else zoomTo(DOUBLE_TAP_ZOOM, focus)
+                })
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    var zooming = false
+                    do {
+                        val event = awaitPointerEvent()
+                        if (closing) break
+                        val change = event.calculateZoom()
+                        val move = event.calculatePan()
+                        val pressed = event.changes.count { it.pressed }
+                        val multi = pressed > 1
+                        // The last finger lifting has no centroid (NaN): nothing moves then
+                        if (pressed == 0 || (change == 1f && move == Offset.Zero)) Unit
+                        else if (!zooming && !multi && zoom <= 1.01f && change == 1f) {
+                            // At normal size one finger drags the picture down (or up) to close it
+                            drag += move.y
+                        } else {
+                            zooming = true
+                            val centroid = event.calculateCentroid(useCurrent = true)
+                            if (centroid.isValid()) {
+                                val focus = centroid - Offset(size.width / 2, size.height / 2)
+                                val target = (zoom * change).coerceIn(1f, MAX_ZOOM)
+                                pan = clamp((pan - focus) * (target / zoom) + focus + move, target)
+                                zoom = target
+                            }
+                        }
+                        event.changes.forEach { if (it.positionChanged()) it.consume() }
+                    } while (event.changes.any { it.pressed })
+                    if (closing) return@awaitEachGesture
+                    if (abs(drag) > size.height / 6) close()
+                    else if (drag != 0f) {
+                        val from = drag
+                        scope.launch { animate(from, 0f, animationSpec = tween(180)) { value, _ -> drag = value } }
+                    }
+                }
+            }
     ) {
         AndroidView(
             factory = { viewContext ->
@@ -179,48 +222,6 @@ internal fun PhotoViewer(card: MediaCard, start: ViewerStart, insets: IntArray, 
                     scaleX = scale; scaleY = scale
                     translationX = previewCenter.x + (endOffset.x - previewCenter.x) * shown
                     translationY = previewCenter.y + (endOffset.y - previewCenter.y) * shown
-                }
-                .pointerInput(Unit) {
-                    detectTapGestures(onDoubleTap = { point ->
-                        val focus = point - Offset(size.width / 2, size.height / 2)
-                        if (zoom > 1.05f) zoomTo(1f, Offset.Zero) else zoomTo(DOUBLE_TAP_ZOOM, focus)
-                    })
-                }
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
-                        var zooming = false
-                        do {
-                            val event = awaitPointerEvent()
-                            if (closing) break
-                            val change = event.calculateZoom()
-                            val move = event.calculatePan()
-                            val pressed = event.changes.count { it.pressed }
-                            val multi = pressed > 1
-                            // The last finger lifting has no centroid (NaN): nothing moves then
-                            if (pressed == 0 || (change == 1f && move == Offset.Zero)) Unit
-                            else if (!zooming && !multi && zoom <= 1.01f && change == 1f) {
-                                // At normal size one finger drags the picture down (or up) to close it
-                                drag += move.y
-                            } else {
-                                zooming = true
-                                val centroid = event.calculateCentroid(useCurrent = true)
-                                if (centroid.isValid()) {
-                                    val focus = centroid - Offset(size.width / 2, size.height / 2)
-                                    val target = (zoom * change).coerceIn(1f, MAX_ZOOM)
-                                    pan = clamp((pan - focus) * (target / zoom) + focus + move, target)
-                                    zoom = target
-                                }
-                            }
-                            event.changes.forEach { if (it.positionChanged()) it.consume() }
-                        } while (event.changes.any { it.pressed })
-                        if (closing) return@awaitEachGesture
-                        if (abs(drag) > size.height / 6) close()
-                        else if (drag != 0f) {
-                            val from = drag
-                            scope.launch { animate(from, 0f, animationSpec = tween(180)) { value, _ -> drag = value } }
-                        }
-                    }
                 }
         )
         Box(
