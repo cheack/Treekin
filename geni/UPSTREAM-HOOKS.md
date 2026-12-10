@@ -8,6 +8,7 @@ Resource files carry no comment marker for the mechanical palette change (`@colo
 |---|---|---|
 | `settings.gradle` | `include ':geni'` | Adds the Geni module. |
 | `app/build.gradle` | `apply from: 'geni.gradle'` | Fork build changes live in `app/geni.gradle`. |
+| `app/src/main/java/app/familygem/Global.java` | `AppLog.INSTANCE.install(this)` in `onCreate`, right after the upstream exception handler is set | Local app log, screen lines and crash recording for problem reports; it wraps upstream's handler. |
 | `.gitignore` | `geni.properties` | Keeps Geni app credentials out of git. |
 | `app/src/main/java/app/familygem/TreesActivity.kt` | `GeniGlue.addTreesMenu(this, bar.menu)` after `bar.inflateMenu(R.menu.trees_menu)` | "Geni account" item in the trees list menu. |
 | `app/src/main/java/app/familygem/TreesActivity.kt` | `if (trees.isEmpty() && GeniGlue.startOnboarding(this)) Unit` as the first branch of the startup `if/else` chain in `onCreate` | Empty trees list opens the Geni login (once per process) instead of the "add a tree" prompt. |

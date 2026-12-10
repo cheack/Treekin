@@ -102,18 +102,18 @@
   - `class CrashRecorder(tree: FileLogTree, markerFile: File, now: () -> Long, next: Thread.UncaughtExceptionHandler?) : Thread.UncaughtExceptionHandler`. On a crash: `tree.writeNow(Log.ASSERT, "Crash", "Uncaught in <thread name>", e)`, writes `markerFile` (`crash.pending` in `AppLog.dir`) with the crash time in millis and the first line of `Redactor.redact(e)`, then calls `next`. Each step is in its own try so a failure there still reaches `next`.
   - `class Breadcrumbs : Application.ActivityLifecycleCallbacks`: on create and resume logs `I Screen: <Activity simple name> <created|resumed>`; for `FragmentActivity` registers `FragmentManager.FragmentLifecycleCallbacks` (recursive) logging `I Screen: <Fragment simple name> resumed`. Class names only, never intent extras or titles.
 
-- [ ] **Step 1: Write the failing tests** (`CrashRecorderTest`, temp dir, direct executor):
+- [x] **Step 1: Write the failing tests** (`CrashRecorderTest`, temp dir, direct executor):
   - `writesBeforeChaining`: `next` checks in its body that the log file already contains `A Crash: Uncaught in main` and that the marker exists; the test asserts `next` ran.
   - `chainsEvenIfWritingFails`: log dir is a regular file → `next` still called with the same throwable.
   - `markerHoldsTimeAndRedactedSummary`: exception message with `access_token=s` → marker text starts with the clock millis and has no `s` token value.
-- [ ] **Step 2:** Run; expected FAIL.
-- [ ] **Step 3:** Implement `CrashRecorder`, `AppLog`, `Breadcrumbs`. `install` takes `Thread.getDefaultUncaughtExceptionHandler()` as `next`, so it wraps upstream's handler (which still skips the next tree load).
-- [ ] **Step 4:** Add the hook line in `Global.onCreate`, right after `Thread.setDefaultUncaughtExceptionHandler(exceptionHandler);`:
+- [x] **Step 2:** Run; expected FAIL.
+- [x] **Step 3:** Implement `CrashRecorder`, `AppLog`, `Breadcrumbs`. `install` takes `Thread.getDefaultUncaughtExceptionHandler()` as `next`, so it wraps upstream's handler (which still skips the next tree load).
+- [x] **Step 4:** Add the hook line in `Global.onCreate`, right after `Thread.setDefaultUncaughtExceptionHandler(exceptionHandler);`:
   `app.familygem.geni.log.AppLog.INSTANCE.install(this); // GENI-HOOK app log and crash reports`
   and the row in `geni/UPSTREAM-HOOKS.md`: `app/src/main/java/app/familygem/Global.java` | `AppLog.INSTANCE.install(this)` after the upstream exception handler is set | Local app log, screen breadcrumbs and crash recording for problem reports.
-- [ ] **Step 5:** Run `:geni:testDebugUnitTest :app:assembleDebug`; expected PASS / build OK.
-- [ ] **Step 6:** On the emulator: install, open a few screens, then `adb shell run-as net.cheack.treekin cat files/logs/app.log` shows `Start`, `Screen:` lines.
-- [ ] **Step 7:** Commit `feat(log): record screens and crashes in the app log` (hook in the same commit).
+- [x] **Step 5:** Run `:geni:testDebugUnitTest :app:assembleDebug`; expected PASS / build OK.
+- [x] **Step 6:** On the emulator: install, open a few screens, then `adb shell run-as net.cheack.treekin cat files/logs/app.log` shows `Start`, `Screen:` lines.
+- [x] **Step 7:** Commit `feat(log): record screens and crashes in the app log` (hook in the same commit).
 
 ### Task 4: Geni API calls in the log
 

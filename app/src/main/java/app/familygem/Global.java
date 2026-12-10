@@ -68,6 +68,7 @@ public class Global extends Application {
         // Exception handler
         defaultExceptionHandler = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(exceptionHandler);
+        app.familygem.geni.log.AppLog.INSTANCE.install(this); // GENI-HOOK app log and crash reports
         // App context
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) context = getApplicationContext();
         else context = ContextCompat.getContextForLanguage(getApplicationContext()); // Context with app locale
