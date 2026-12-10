@@ -82,10 +82,12 @@ object GeniDiagram {
         val p = if (printing) TreekinPalette.LIGHT else palette(context)
         val fill = if (selected) p.primaryContainer else if (acquired) p.container else p.surface
         val stroke = if (selected) p.primary else p.outline
-        val frame = rounded(context, fill, if (selected) 22f else 18f, if (selected) 3f else 1f, stroke)
+        val radius = if (selected) 22f else 18f
+        val frame = rounded(context, fill, radius, if (selected) 3f else 1f, stroke)
         card.findViewById<View>(app.familygem.R.id.card_background).background = frame
         card.findViewById<View>(app.familygem.R.id.card_border).background = null
-        card.findViewById<android.widget.ImageView>(app.familygem.R.id.card_mourn)?.setColorFilter(p.onBackground) // Black band, light on dark
+        card.findViewById<android.widget.ImageView>(app.familygem.R.id.card_mourn)
+            ?.setImageDrawable(MournBand(p.onBackground, radius * context.resources.displayMetrics.density)) // Black band, light on dark
         val main = if (selected) p.onPrimaryContainer else p.onBackground
         val faint = if (selected) p.onPrimaryContainer else p.onSurfaceVariant
         card.findViewById<TextView>(app.familygem.R.id.card_name).apply {
@@ -157,4 +159,45 @@ object GeniDiagram {
     fun connect(path: Path, x1: Float, y1: Float, x2: Float, y2: Float, barOffset: Float) {
         if (geni) GeniGlue.connect(path, x1, y1, x2, y2, barOffset) else path.cubicTo(x1, y2, x2, y1, x2, y2)
     }
+}
+
+/**
+ * Mourning band of a deceased person: a diagonal band across the top start corner of the card, its outer edge 12/30 and its
+ * inner edge the whole of the 30 x 30 bounds, cut to the card's rounded corner of [radius] px so that it meets both card edges.
+ * Drawn as a path, not clipped by the view outline, so that PNG and PDF exports show the same shape.
+ */
+private class MournBand(color: Int, private val radius: Float) : android.graphics.drawable.Drawable() {
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+    private val path = Path()
+
+    init { isAutoMirrored = true }
+
+    override fun onBoundsChange(bounds: android.graphics.Rect) {
+        val w = bounds.width().toFloat()
+        val inner = w * 12f / 30f
+        val band = Path().apply {
+            moveTo(0f, inner); lineTo(inner, 0f); lineTo(w, 0f); lineTo(0f, w); close()
+        }
+        // The card's corner, as large as the band needs: rounded only at the top start
+        val corner = Path().apply {
+            addRoundRect(android.graphics.RectF(0f, 0f, w + radius, w + radius), radius, radius, Path.Direction.CW)
+        }
+        path.reset()
+        path.op(band, corner, Path.Op.INTERSECT)
+        path.offset(bounds.left.toFloat(), bounds.top.toFloat())
+    }
+
+    override fun draw(canvas: android.graphics.Canvas) {
+        val mirrored = layoutDirection == View.LAYOUT_DIRECTION_RTL
+        if (mirrored) { canvas.save(); canvas.scale(-1f, 1f, bounds.exactCenterX(), bounds.exactCenterY()) }
+        canvas.drawPath(path, paint)
+        if (mirrored) canvas.restore()
+    }
+
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter }
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+    override fun getIntrinsicWidth() = -1
+    override fun getIntrinsicHeight() = -1
 }

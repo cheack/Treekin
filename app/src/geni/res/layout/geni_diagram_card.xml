@@ -102,14 +102,11 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Corner of the picture: 10dp card padding -->
+    <!-- Mourning band in the top start corner of the card, flush with its edges: GeniDiagram.styleCard gives it a MournBand -->
     <ImageView
         android:id="@+id/card_mourn"
-        android:layout_width="22dp"
-        android:layout_height="22dp"
-        android:layout_marginStart="10dp"
-        android:layout_marginTop="10dp"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:srcCompat="@drawable/geni_mourn" />
+        app:layout_constraintTop_toTopOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>
