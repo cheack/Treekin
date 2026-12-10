@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.familygem.geni.ui.theme.SyncStatus
@@ -26,6 +28,7 @@ import app.familygem.geni.ui.theme.TreekinTheme
  * The whole row is the tap target (at least 48 dp, the design makes it 72 dp). With large text the marks move under the name
  * and the name and details take as many lines as they need; at normal size they take up to [lines] each (2 keeps a list even; a list
  * whose rows have nowhere else to show the whole text passes `Int.MAX_VALUE`).
+ * [selected] fills the row with the primary container: the person shown beside the list.
  * [badge] is a mark of its own (a lineage chip) shown with them. [onClick] null makes the row read-only: no tap, no click semantics. Loading the portrait photo is the job of [photo].
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -43,7 +46,8 @@ fun PersonRow(
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
     lines: Int = 2,
-    badge: (@Composable () -> Unit)? = null
+    badge: (@Composable () -> Unit)? = null,
+    selected: Boolean = false
 ) {
     val c = TreekinTheme.colors
     val t = TreekinTheme.typography
@@ -60,14 +64,15 @@ fun PersonRow(
     ) else Modifier
     Row(
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 72.dp).clip(TreekinTheme.shapes.row).then(click).padding(10.dp)
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 72.dp).clip(TreekinTheme.shapes.row)
+            .then(if (selected) Modifier.background(c.primaryContainer).semantics { this.selected = true } else Modifier).then(click).padding(10.dp)
     ) {
         Portrait(name, seed, 48.dp, photo = photo)
         Column(modifier = Modifier.weight(1f)) {
             // Large text needs every line it takes, or most names end in "…"
             val shownLines = if (stacked) Int.MAX_VALUE else lines
-            Text(name, color = if (enabled) c.onBackground else c.onSurfaceVariant, style = t.bodyStrong, maxLines = shownLines, overflow = TextOverflow.Ellipsis)
-            if (!details.isNullOrEmpty()) Text(details, color = c.onSurfaceVariant, style = t.supporting, maxLines = shownLines, overflow = TextOverflow.Ellipsis)
+            Text(name, color = if (selected) c.onPrimaryContainer else if (enabled) c.onBackground else c.onSurfaceVariant, style = t.bodyStrong, maxLines = shownLines, overflow = TextOverflow.Ellipsis)
+            if (!details.isNullOrEmpty()) Text(details, color = if (selected) c.onPrimaryContainer else c.onSurfaceVariant, style = t.supporting, maxLines = shownLines, overflow = TextOverflow.Ellipsis)
             if (stacked && (trailing != null || sync != null || badge != null)) Column(modifier = Modifier.padding(top = 4.dp)) { marks() }
         }
         if (!stacked) marks()

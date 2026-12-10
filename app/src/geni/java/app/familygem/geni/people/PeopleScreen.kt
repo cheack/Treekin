@@ -120,7 +120,7 @@ private val OrderSaver = listSaver<PeopleOrder?, Any?>(
 internal fun PeopleScreen(
     entries: List<PersonEntry>?, syncStates: Map<String, PersonSync>, idsNumeric: Boolean, expert: Boolean,
     focusSearch: Boolean, onFocusSearchDone: () -> Unit, actions: PeopleActions, openMenu: (() -> Unit)? = null,
-    picking: Boolean = false, unavailable: Map<String, Unavailable> = emptyMap(), onBack: (() -> Unit)? = null
+    picking: Boolean = false, unavailable: Map<String, Unavailable> = emptyMap(), onBack: (() -> Unit)? = null, selectedId: String? = null
 ) {
     val c = TreekinTheme.colors
     var filter by rememberSaveable(stateSaver = FilterSaver) { mutableStateOf(PeopleFilter()) }
@@ -225,7 +225,7 @@ internal fun PeopleScreen(
                         PersonRow(c, entry, order, syncStates[entry.person.id], actions, expert, picking, unavailable[entry.person.id],
                             shape = RoundedCornerShape(topStart = if (index == 0) 28.dp else 0.dp, topEnd = if (index == 0) 28.dp else 0.dp,
                                 bottomStart = if (index == shown.lastIndex) 28.dp else 0.dp, bottomEnd = if (index == shown.lastIndex) 28.dp else 0.dp),
-                            first = index == 0, last = index == shown.lastIndex)
+                            first = index == 0, last = index == shown.lastIndex, selected = entry.person.id == selectedId)
                     }
                 }
             }
@@ -312,7 +312,7 @@ internal fun Message(c: TreekinColors, title: String, hint: String?, loading: Bo
 /** A person of the list: the shared [app.familygem.geni.ui.components.PersonRow] on its slice of the list card, with the long-press menu. */
 @Composable
 private fun PersonRow(c: TreekinColors, entry: PersonEntry, order: PeopleOrder?, sync: PersonSync?, actions: PeopleActions, expert: Boolean, picking: Boolean, unavailable: Unavailable?,
-                      shape: Shape, first: Boolean, last: Boolean) {
+                      shape: Shape, first: Boolean, last: Boolean, selected: Boolean = false) {
     val person = entry.person
     val resources = LocalResources.current
     var menu by remember { mutableStateOf(false) }
@@ -341,7 +341,7 @@ private fun PersonRow(c: TreekinColors, entry: PersonEntry, order: PeopleOrder?,
                 PersonSync.FAILED -> SyncStatus.FAILED
                 null -> null
             },
-            onClick = { actions.open(person) }, onLongClick = if (picking || unavailable != null) null else ({ menu = true }), longClickLabel = if (picking) null else stringResource(R.string.modify))
+            selected = selected, onClick = { actions.open(person) }, onLongClick = if (picking || unavailable != null) null else ({ menu = true }), longClickLabel = if (picking) null else stringResource(R.string.modify))
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surface) {
             val families = remember(menu) { if (menu) actions.familyLabels(person) else arrayOfNulls(2) }
             val editable = remember(menu) { !menu || actions.canEdit(person) }

@@ -37,7 +37,7 @@ import app.familygem.main.MainActivity
 class MainShell(private val main: MainActivity, private val bar: ComposeView, private val rail: ComposeView, private val toolbar: View) {
 
     private var tab by mutableStateOf<MainTab?>(null)
-    private var wide = main.resources.configuration.screenWidthDp >= WIDE_DP
+    private var wide = isWide(main.resources.configuration.screenWidthDp.toFloat())
     private var keyboard = false
     /** The Tree in full screen: no bar, rail or status strip, and the system bars hidden until swiped in. */
     private var fullScreen = false
@@ -126,12 +126,15 @@ class MainShell(private val main: MainActivity, private val bar: ComposeView, pr
 
     /** The window got narrower or wider (split screen, a foldable). True if the layout changed and the insets must be dispatched again. */
     fun resized(widthPx: Int): Boolean {
-        val isWide = widthPx / main.resources.displayMetrics.density >= WIDE_DP
+        val isWide = isWide(widthPx / main.resources.displayMetrics.density)
         if (isWide == wide) return false
         wide = isWide
         apply()
         return true
     }
+
+    /** The rail from 600 dp, and beside a Profile in a split ([ProfileSplit]), where the window is narrower but the screen is wide. */
+    private fun isWide(widthDp: Float) = widthDp >= WIDE_DP || ProfileSplit.isEmbedded(main)
 
     private fun apply() {
         box.visibility = if (barShown) View.VISIBLE else View.GONE

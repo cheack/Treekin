@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -44,6 +45,11 @@ class ComponentSemanticsTest {
         assertEquals(1, opened)
         // The tap target is the whole row (merged with its text), at least 48 dp tall
         rule.onNodeWithText("Ivan Petrov").assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test fun selectedRowSaysSo() {
+        rule.setContent { TreekinTheme(dark = false, reducedMotion = true) { PersonRow("Ivan Petrov", "I1", selected = true, onClick = {}) } }
+        rule.onNodeWithText("Ivan Petrov").assertIsSelected()
     }
 
     @Test fun disabledRowDoesNothing() {

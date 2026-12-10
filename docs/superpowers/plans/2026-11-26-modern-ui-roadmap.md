@@ -112,6 +112,7 @@ Replaces the persons list.
 
 - Schedule after device verification.
 - Add People list-detail using the existing People and Profile surfaces. Keep People selected while viewing a profile. Restore the list's search, selection and scroll on Back or when resizing into a single pane.
+- Done 2026-12-10: People list-detail through activity embedding (`ProfileSplit`): from 840 dp wide and 480 dp tall the Profile opens beside the main screen, which keeps its rail, a 380 dp list and the selected row (primary container, selected for TalkBack); one pane below that, at large text when a pane would drop under 320 dp × font scale, or across a horizontal fold; a vertical fold sets where the panes meet. Search, filters and scroll stay since the list never leaves the screen; the selection survives the activity being made again. A Profile opened from the Tree or Home opens beside it too. Checked on the Pixel Tablet emulator (landscape split, portrait one pane, Back) and the phone (unchanged). Left: the Edit profile event pane against the tablet artboard, drafts across window changes, a foldable emulator.
 - Use the reviewed 840 dp threshold and minimum 320 dp per usable pane. Check the existing Edit profile event pane against the tablet artboard and preserve unsaved drafts when the window changes. [Stage 0 adaptive layout and artboards](2026-11-29-treekin-stage-0-review.md)
 
 ### 10. Modern UI device verification (next)

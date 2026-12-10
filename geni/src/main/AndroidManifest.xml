@@ -7,6 +7,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application>
+        <!-- Activity embedding: a Profile beside the main screen on wide windows (ProfileSplit in the app) -->
+        <property
+            android:name="android.window.PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED"
+            android:value="true" />
         <activity
             android:name=".ui.GeniLoginActivity"
             android:exported="true"

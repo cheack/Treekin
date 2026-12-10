@@ -60,6 +60,7 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
 
     companion object {
         private const val FOCUS_SEARCH = "focusSearch"
+        private const val SHOWN_ID = "shownId"
 
         /** People with the search field focused and the keyboard open: Home's search button. */
         @JvmStatic
@@ -70,6 +71,9 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
     private var idsNumeric by mutableStateOf(true)
     private var syncStates by mutableStateOf<Map<String, PersonSync>>(emptyMap())
     private var focusSearch by mutableStateOf(false)
+    /** The person last opened, and whether their Profile shows beside the list on a wide window ([app.familygem.geni.home.ProfileSplit]). */
+    private var shownId by mutableStateOf<String?>(null)
+    private var beside by mutableStateOf(false)
     private var building: Job? = null
 
     /** In a picker: who cannot be chosen (the person itself, close relatives, ancestors, descendants) and why. */
@@ -82,6 +86,13 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
         super.onCreate(savedInstanceState)
         // Only the first showing focuses the search: not a rotation, not a return
         focusSearch = savedInstanceState == null && arguments?.getBoolean(FOCUS_SEARCH) == true
+        // Opening a Profile beside the list narrows the window: the activity is made again and the selection must come along
+        shownId = savedInstanceState?.getString(SHOWN_ID)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(SHOWN_ID, shownId)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -91,12 +102,15 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
         ScreenHost.setContent(composeView) {
             PeopleScreen(entries, syncStates, idsNumeric, Global.settings.expert, focusSearch, { focusSearch = false }, this,
                 if (picking) null else app.familygem.geni.home.MainShell.drawerAction(requireActivity() as app.familygem.main.MainActivity, this),
-                picking, unavailable, if (picking) ({ requireActivity().onBackPressedDispatcher.onBackPressed() }) else null)
+                picking, unavailable, if (picking) ({ requireActivity().onBackPressedDispatcher.onBackPressed() }) else null, shownId.takeIf { beside })
         }
         // Side margins live in the list; the shared bar is outside the page and the keyboard hides it; no toolbar above, so the page pads the status bar
         interfacer = ScreenHost.insets(composeView, top = { app.familygem.geni.home.MainShell.ownsTop(requireActivity() as app.familygem.main.MainActivity, this) }) {}
         ViewCompat.requestApplyInsets(view)
         observeSync()
+        if (!picking) viewLifecycleOwner.lifecycleScope.launch {
+            app.familygem.geni.home.ProfileSplit.beside(requireActivity()).collect { beside = it }
+        }
     }
 
     /** Waiting, failed and conflicting people of this tree, from the stored upload jobs. */
@@ -176,6 +190,7 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
     override fun open(person: Person) {
         if (picking) return pick(person)
         Memory.setLeader(person)
+        shownId = person.id
         startActivity(Intent(context, ProfileActivity::class.java))
     }
 

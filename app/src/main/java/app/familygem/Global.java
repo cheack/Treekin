@@ -74,6 +74,7 @@ public class Global extends Application {
         else context = ContextCompat.getContextForLanguage(getApplicationContext()); // Context with app locale
         application = this;
         app.familygem.geni.GeniAppearance.INSTANCE.install(this); // GENI-HOOK night mode and palette of the chosen appearance
+        app.familygem.geni.home.ProfileSplit.INSTANCE.install(this); // GENI-HOOK Profile beside the main screen on wide windows
         // App settings
         File settingsFile = new File(context.getFilesDir(), "settings.json");
         // Renames "preferenze.json" to "settings.json" (introduced in version 0.8)
