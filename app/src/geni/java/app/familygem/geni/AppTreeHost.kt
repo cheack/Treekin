@@ -106,9 +106,16 @@ object AppTreeHost : TreeHost {
 
     override fun treeTitle(treeId: Int): String? = Global.settings.getTree(treeId)?.title
 
-    override fun treeExists(treeId: Int) = Global.settings.getTree(treeId) != null
+    override fun treeExists(treeId: Int) = treeOf(treeId) != null
 
-    override fun rootOf(treeId: Int): String? = Global.settings.getTree(treeId)?.root
+    override fun rootOf(treeId: Int): String? = treeOf(treeId)?.root
+
+    /**
+     * The tree's settings, read from any thread: the list is copied as an array, not iterated, so a tree the main thread adds or removes
+     * meanwhile cannot throw a ConcurrentModificationException here.
+     */
+    private fun treeOf(treeId: Int): app.familygem.Settings.Tree? =
+        Global.settings.trees?.toTypedArray()?.firstOrNull { it?.id == treeId }
 
     override suspend fun setRoot(treeId: Int, personId: String) = withContext(Dispatchers.Main) {
         Global.settings.getTree(treeId)?.let {
