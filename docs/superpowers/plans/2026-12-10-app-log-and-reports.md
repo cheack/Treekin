@@ -126,15 +126,15 @@
 - Produces: `class ApiLogInterceptor(private val sink: (priority: Int, line: String) -> Unit = { p, l -> Timber.tag("GeniApi").log(p, l) }, private val clock: () -> Long = System::nanoTime) : Interceptor`. Line: `"<METHOD> <encodedPath without /api/ prefix> <code> <ms> ms rate <remaining>/<limit>"` (rate part only when both headers exist). INFO for 2xx/3xx, WARN for 4xx/5xx plus `" error <Geni error type>: <message>"` read with `response.peekBody(4096)` and Gson (`error.type`, `error.message`), redacted; on `IOException`: WARN `"<METHOD> <path> failed: <exception class>"` and rethrow.
 - Keep the default `GeniClient` constructor value (tests rely on it): move the builder chain into `companion object { fun defaultHttp(): OkHttpClient.Builder }` and use `defaultHttp().build()` as the default; `Geni.client` uses `defaultHttp().addInterceptor(ApiLogInterceptor()).build()`.
 
-- [ ] **Step 1: Write the failing tests** with MockWebServer and a list sink:
+- [x] **Step 1: Write the failing tests** with MockWebServer and a list sink:
   - `logsMethodPathStatusRate`: response 200 with `X-API-Rate-Remaining: 38`, `X-API-Rate-Limit: 40` for `GET /api/profile-1/immediate-family?access_token=x&fields=id` → one INFO line starting `GET profile-1/immediate-family 200 ` and ending `rate 38/40`; no `?`, no `access_token`.
   - `logsGeniErrorOnFailure`: 401 with body `{"error":{"type":"OAuthException","message":"Invalid token"}}` → WARN line contains `401` and `OAuthException: Invalid token`; the caller still reads the full body.
   - `logsIoFailureAndRethrows`: server shut down → `IOException` thrown, WARN line contains `failed:`.
   - `neverLogsBodies`: POST with form `names[en-US][first_name]=Anna` → no `Anna` in any line.
-- [ ] **Step 2:** Run; expected FAIL.
-- [ ] **Step 3:** Implement the interceptor and wire it in `Geni.client`.
-- [ ] **Step 4:** Run `:geni:testDebugUnitTest`; expected PASS (all existing client tests too).
-- [ ] **Step 5:** Commit `feat(log): log Geni API calls without their contents`.
+- [x] **Step 2:** Run; expected FAIL.
+- [x] **Step 3:** Implement the interceptor and wire it in `Geni.client`.
+- [x] **Step 4:** Run `:geni:testDebugUnitTest`; expected PASS (all existing client tests too).
+- [x] **Step 5:** Commit `feat(log): log Geni API calls without their contents`.
 
 ### Task 5: Crashes and freezes from Android's exit reasons
 

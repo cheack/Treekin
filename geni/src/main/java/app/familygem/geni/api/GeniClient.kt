@@ -68,9 +68,7 @@ class GeniClient(
     private val tokens: TokenStore,
     private val limiter: RateLimiter,
     // No silent retries: OkHttp could repeat a POST that already created a profile on Geni
-    private val http: OkHttpClient = OkHttpClient.Builder().retryOnConnectionFailure(false)
-        // A redirect could carry the token or a form body to another origin: Geni's API does not redirect, so none is followed
-        .followRedirects(false).followSslRedirects(false).build(),
+    private val http: OkHttpClient = defaultHttp().build(),
     private val now: () -> Long = System::currentTimeMillis,
     /** Renews a login that has a refresh token; null (tests, the old implicit logins) for none. */
     private val refresher: TokenEndpoint? = null
@@ -487,11 +485,17 @@ class GeniClient(
         windowSeconds = response.header("X-API-Rate-Window")?.toIntOrNull()
     )
 
-    private companion object {
+    companion object {
         /** A login this close to its end is renewed before a request, so it does not end while the request waits. */
-        const val RENEW_MARGIN_MILLIS = 5 * 60_000L
+        private const val RENEW_MARGIN_MILLIS = 5 * 60_000L
 
         /** One renewal at a time in the process, over every client: they share the stored login. */
-        val renewLock = Mutex()
+        private val renewLock = Mutex()
+
+        /**
+         * The HTTP settings of Geni calls; the app adds its log interceptor to them. No silent retries: OkHttp could repeat a POST
+         * that already created a profile on Geni. No redirects: one could carry the token or a form body to another origin.
+         */
+        fun defaultHttp(): OkHttpClient.Builder = OkHttpClient.Builder().retryOnConnectionFailure(false).followRedirects(false).followSslRedirects(false)
     }
 }
