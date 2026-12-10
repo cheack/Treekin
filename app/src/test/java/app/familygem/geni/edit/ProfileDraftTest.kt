@@ -322,4 +322,14 @@ class ProfileDraftTest {
         assertEquals("St Peter, Leeds", fact.place)
         assertNull(GeniMapper.getLocation(fact))
     }
+
+    @Test
+    fun aNewBirthSurnameIsAnExportableBirthName() {
+        val person = anna()
+        params(person) { it.with(ProfileKey.BIRTH_SURNAME, "Ivanova") }
+        val birth = LocaleNames.birth(person)!!
+        assertEquals("Anna Petrovna /Ivanova/", birth.value)
+        assertEquals("birth", birth.type)
+        assertEquals("TYPE", birth.typeTag)
+    }
 }

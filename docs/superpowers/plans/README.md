@@ -260,7 +260,7 @@ A **Home** screen opens with the tree: upcoming birthdays (next 14 days) and rec
 - [x] The drawer's **Trees** shortcut is gone
 - [x] Checked on the emulator, offline: legacy `loadTree` false and true, a sole tree with an invalid last-opened ID, empty install (onboarding), unreadable tree file (list usable), crash recovery (`am crash`), drawer in normal and expert mode, English and Russian names, saved display settings kept, PNG export, Tree from a profile and from a simulated notification tap, Link existing person picker, rotation in Tree then Back to Home, Back from Home to the list
 
-- [ ] Export GEDCOM writes an empty file and shows a NullPointerException (`String.length()` in `GedcomWriter`) for the emulator's Geni tree, from the old trees list as well as from Tree settings: find the null value the Geni mapper leaves (found 2026-11-25)
+- [x] Export GEDCOM writes an empty file and shows a NullPointerException (`String.length()` in `GedcomWriter`) for the emulator's Geni tree, from the old trees list as well as from Tree settings: find the null value the Geni mapper leaves (found 2026-11-25). Fixed 2026-12-10: birth names (maiden name, birth surname) had a type without its `TYPE` tag; both now set it, and the export repairs trees saved before (`NameTags`)
 
 ### Not checked by hand for Home
 

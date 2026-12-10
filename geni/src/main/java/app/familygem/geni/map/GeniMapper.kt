@@ -269,7 +269,7 @@ object GeniMapper {
             nickname = profile.nicknames?.filter { it.isNotBlank() }?.joinToString(", ")?.takeIf { it.isNotEmpty() }
         }
         val maiden = profile.maidenName?.takeIf { it.isNotBlank() && it != profile.lastName }
-            ?.let { Name().apply { value = nameValue(given, it); type = "birth" } }
+            ?.let { Name().apply { value = nameValue(given, it); type = "birth"; typeTag = NameTags.TYPE } }
         return listOfNotNull(main, maiden)
     }
 

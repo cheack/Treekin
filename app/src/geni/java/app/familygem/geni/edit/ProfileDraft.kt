@@ -6,6 +6,7 @@ import app.familygem.geni.map.GeniMapper
 import app.familygem.geni.map.GivenNameParts
 import app.familygem.geni.map.LocaleName
 import app.familygem.geni.map.LocaleNames
+import app.familygem.geni.map.NameTags
 import app.familygem.geni.map.ProfileFields
 import app.familygem.util.FamilyUtil
 import app.familygem.util.cleanUpFields
@@ -269,7 +270,7 @@ data class ProfileDraft(
         when {
             surname.isNotEmpty() -> {
                 val value = "$given /$surname/".trim()
-                if (birth != null) birth.value = value else person.addName(Name().apply { this.value = value; type = "birth" })
+                if (birth != null) birth.value = value else person.addName(Name().apply { this.value = value; type = "birth"; typeTag = NameTags.TYPE })
             }
             birth == null -> Unit
             hasLocalData(birth) -> birth.value = given // Kept for its notes, sources or media, without a surname

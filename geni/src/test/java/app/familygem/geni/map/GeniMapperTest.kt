@@ -90,6 +90,7 @@ class GeniMapperTest {
         val mother = Person().mapped("profile-36432")
         assertEquals(listOf("Maria /User/", "Maria /Smirnova/"), mother.names.map { it.value })
         assertEquals("birth", mother.names[1].type)
+        assertEquals("TYPE", mother.names[1].typeTag) // GedcomWriter writes the type under this tag and fails without it
         assertEquals("Masha", mother.names[0].nickname)
     }
 

@@ -170,6 +170,7 @@ class Exporter(private val context: Context, private val progressView: ProgressV
 
     /** Enhances GEDCOM for export. */
     private fun optimizeGedcom() {
+        app.familygem.geni.map.NameTags.repair(gedcom!!) // GENI-HOOK birth names of trees saved without their type tag
         // Value of names from given and surname
         for (person in gedcom!!.people) {
             for (n in person.names) {
