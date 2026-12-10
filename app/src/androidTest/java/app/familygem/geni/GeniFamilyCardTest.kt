@@ -107,8 +107,12 @@ class GeniFamilyCardTest {
             card.waitFor("family:card")
             assertEquals(2, compose.onAllNodesWithTag("family:partner", useUnmergedTree = true).fetchSemanticsNodes().size)
             assertEquals(1, compose.onAllNodesWithTag("family:child", useUnmergedTree = true).fetchSemanticsNodes().size)
-            assertTrue(card.texts("family:event").joinToString().contains("after 1958"))
-            assertTrue(card.texts("family:child").joinToString().contains("Adopted"))
+            // Texts from the app, not English literals: the device may be in any language
+            val after1958 = app.familygem.geni.profile.ProfileOverviewModel.dateText("AFT 1958")!!
+            val event = card.texts("family:event").joinToString()
+            assertTrue("\"$event\" has \"$after1958\"", event.contains(after1958, ignoreCase = true))
+            // Mary Ann has no sex: the form that agrees with "child"
+            assertTrue(card.texts("family:child").joinToString().contains(context.getString(R.string.geni_badge_adopted)))
             assertFalse("the marriage exists already", card.exists("family:addMarriage"))
             assertTrue(card.exists("family:addDivorce"))
             assertFalse("two partners leave no room", card.exists("family:addPartner"))
@@ -120,7 +124,7 @@ class GeniFamilyCardTest {
         open().use {
             card.tap("family:addChild")
             card.waitFor("edit:subtitle")
-            assertTrue(card.texts("edit:subtitle").joinToString().contains("Nikolai and Anna"))
+            assertTrue(card.texts("edit:subtitle").joinToString().contains(context.getString(R.string.geni_family_and, "Nikolai", "Anna")))
             assertTrue(card.exists("lineage:adopted"))
             card.type("field:first", "Kid")
             card.action()
