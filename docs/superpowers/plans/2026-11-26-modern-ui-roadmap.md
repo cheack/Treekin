@@ -120,7 +120,7 @@ Replaces the persons list.
 - Close the pending TalkBack, RTL, landscape and 200% text checks recorded in the parity notes. Cover Tree, the shared shell, the new editors and the remaining fallback paths. Check light, dark and wallpaper contrast where those screens expose wallpaper colors.
 - Check Back and keyboard traversal across the drawer, pickers and detail screens. Exercise offline, sync backlog and conflict recovery on disposable fixtures. Record startup and large-Tree responsiveness on the current shipping UI as a baseline for future changes. [Device verification plan](2026-12-03-treekin-device-verification.md)
 - First pass recorded 2026-12-03 (results in the plan). Still open there: Edit profile / Relative / Family on a Geni tree, signed-out Account, backlog and conflict fixtures, TalkBack, switching tabs while Account's PDF waits.
-- Third pass 2026-12-10 (results in the plan): 200% text, RTL and the keyboard on the shell, Profile, Edit profile and drawer; four fixes (Tree badge in RTL, Escape closes the menu, keyboard reach on the Profile card and the event editor). Timings match the baseline. Left: TalkBack by ear, Account's PDF while switching tabs on a large Geni tree.
+- Third pass 2026-12-10 (results in the plan): 200% text, RTL and the keyboard on the shell, Profile, Edit profile and drawer; four fixes (Tree badge in RTL, Escape closes the menu, keyboard reach on the Profile card and the event editor). Timings match the baseline. Account's PDF on a 6,826-person tree: switching tabs while it draws passes, a crash on returning from the save dialog fixed. Left: TalkBack by ear.
 
 #### Device pass follow-ups (2026-12-03)
 

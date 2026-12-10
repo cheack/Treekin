@@ -133,5 +133,20 @@ Keyboard checks: `adb shell input keyevent KEYCODE_TAB` (and Shift+Tab, Enter, E
 | TalkBack | **Not run** (needs listening). |
 
 Instrumented gates after the fixes: `GeniProfileDetailsTest`, `GeniProfileEditorTest`, `GeniFamilyCardTest`, `MainShellTest`: pass (57 + 22).
+
 `GeniFamilyCardTest.backFromANewDivorceWithNothingEnteredAddsNothing` failed once in a long run and passed 3 of 3 alone: it reads the one resumed
 activity right after a tap, before the new screen has resumed (a flaky test, not the app).
+
+Account's PDF on a large tree (2026-12-10, late evening): same emulator, signed in to the sandbox, app language Russian, Dark. Tree: the large fixture
+made bigger (`TreeFixtureTool#keep -e treeKeep large -e treeGenerations 6 -e treeChildren 4`: 6,826 people, 1,365 families), opened with
+`TreeFixtureTool#hold -e treeHold 900 -e treeOpen 1` after setting `openTree` to it in `settings.json` (the launcher opens only Geni trees).
+
+| Check | Result |
+|---|---|
+| PDF from Account, save dialog cancelled | **Pass** after a fix: the Tree shows its spinner for about 1.5 s, then the save dialog; cancelling it returns to Account (2 runs on the fixed build, 8 on the old one). Once, coming back from the dialog, the app crashed with a `ConcurrentModificationException` in `DiagramFragment.drawDiagram`: a cancelled drawing pass read the node list while a new pass rebuilt it. Each pass now waits for the previous one (`b8b9b25b`). The crash did not come back in those 8 runs on the old build (a timing of milliseconds). |
+| Switching to People while Account's PDF draws | **Pass**: People opens at once, no save dialog appears later, and the Tree does not come back to the front. |
+| A tab tapped before Account's Export chooser appears | **Minor**: the chooser opens over the new page (People); choosing PDF from there was not tried. Needs two taps within about 0.2 s. |
+| People on 6,826 people | **Slow**: "Загрузка людей…" for 5–9 s before the list shows (the Tree draws in about 1.5 s). |
+
+`TreeScreenTest.searchAsksForTheParentFamilyAndTheBadgeFollowsIt` failed in the run after the fix and passes 1 of 3 alone, 2 of 3 on the old
+build (Espresso: the window never gets focus): a flaky test on this emulator, not the fix. `MainShellTest` passes (22).
