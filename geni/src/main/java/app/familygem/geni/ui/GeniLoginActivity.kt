@@ -98,6 +98,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         }
         c = colorsOf(TreekinPalette.current(this, night), night) // The brand palette, or the wallpaper's when the user chose so
         setContentView(R.layout.geni_activity_login)
+        ReadableWidth.apply(findViewById(R.id.geni_login_column), ReadableWidth.NARROW_DP) // Centered and narrow on a tablet
         app.familygem.geni.TreekinTypeface.applyTo(findViewById(android.R.id.content))
         root = findViewById(R.id.geni_login_root)
         signedOutScroll = findViewById(R.id.geni_login_scroll)

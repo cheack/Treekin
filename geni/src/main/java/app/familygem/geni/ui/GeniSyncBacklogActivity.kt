@@ -110,6 +110,7 @@ class GeniSyncBacklogActivity : AppCompatActivity(), WallpaperPainted {
         }
         c = TreekinPalette.current(this, night).let { p -> if (p.isBrand) (if (night) dark else light) else colorsOf(p, night) }
         setContentView(R.layout.geni_activity_sync_backlog)
+        ReadableWidth.apply(findViewById(R.id.geni_backlog_list)) // A readable column on a tablet
         app.familygem.geni.TreekinTypeface.applyTo(findViewById(android.R.id.content))
         findViewById<View>(R.id.geni_backlog_root).setBackgroundColor(c.background)
         findViewById<TextView>(R.id.geni_backlog_title).apply {

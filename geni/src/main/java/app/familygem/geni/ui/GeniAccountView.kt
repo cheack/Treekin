@@ -114,6 +114,7 @@ internal class GeniAccountView(
     init {
         scroll.apply { id = R.id.geni_account_scroll; isFillViewport = false; clipToPadding = false }
         scroll.addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        ReadableWidth.apply(content) // A readable column on a tablet
         root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(nav, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.setBackgroundColor(c.background)
