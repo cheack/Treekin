@@ -48,18 +48,18 @@
 **Interfaces:**
 - Produces: `object Redactor { fun redact(text: String): String; fun redact(error: Throwable): String }`. The second returns the full stack trace text (`Throwable.stackTraceToString()`) redacted.
 
-- [ ] **Step 1:** Add `api 'com.jakewharton.timber:timber:5.0.1'` to `geni/build.gradle` (`api` so `app/src/geni` code sees it).
-- [ ] **Step 2: Write the failing tests** in `RedactorTest`:
+- [x] **Step 1:** Add `api 'com.jakewharton.timber:timber:5.0.1'` to `geni/build.gradle` (`api` so `app/src/geni` code sees it).
+- [x] **Step 2: Write the failing tests** in `RedactorTest`:
   - `redactsBearer`: `"Authorization: Bearer abc123XYZ"` → contains no `abc123XYZ`, contains `[removed]`.
   - `redactsQueryAndFormParams`: `"GET /api/profile?access_token=t0k&fields=id"` → `"GET /api/profile?access_token=[removed]&fields=id"`; same for `refresh_token`, `code`, `code_verifier`, `client_secret`, `hash` (signed photo URL `...jpg?hash=a1b2.1765000000`).
   - `redactsEmail`: `"invite sent to ann.lee+x@mail.example.org"` → no `@mail.example.org`.
   - `redactsCookieHeader`: `"Cookie: _geni_session=zzz"` → no `zzz`.
   - `keepsIds`: `"profile-36431 union-10105 I12 tree 3 2026-12-10T12:03:04.123Z 409"` unchanged.
   - `redactsThrowableText`: `IOException("failed https://sandbox.geni.com/api/user?access_token=SECRET")` → `redact(error)` contains `IOException`, not `SECRET`.
-- [ ] **Step 3:** Run `:geni:testDebugUnitTest --tests '*RedactorTest'`; expected FAIL (unresolved `Redactor`).
-- [ ] **Step 4:** Implement `Redactor` with precompiled regexes (case-insensitive parameter names; email regex `[\w.+-]+@[\w-]+(\.[\w-]+)+`).
-- [ ] **Step 5:** Run the tests; expected PASS.
-- [ ] **Step 6:** Commit `build(log): add Timber and a redactor for log lines`.
+- [x] **Step 3:** Run `:geni:testDebugUnitTest --tests '*RedactorTest'`; expected FAIL (unresolved `Redactor`).
+- [x] **Step 4:** Implement `Redactor` with precompiled regexes (case-insensitive parameter names; email regex `[\w.+-]+@[\w-]+(\.[\w-]+)+`).
+- [x] **Step 5:** Run the tests; expected PASS.
+- [x] **Step 6:** Commit `build(log): add Timber and a redactor for log lines`.
 
 ### Task 2: The log file and its Timber tree
 
@@ -74,7 +74,7 @@
   - `class FileLogTree(file: LogFile, minPriority: Int, executor: Executor = Executors.newSingleThreadExecutor(), now: () -> Long = System::currentTimeMillis) : Timber.Tree()` with `fun format(priority: Int, tag: String?, message: String, t: Throwable?): String` and `fun writeNow(priority: Int, tag: String?, message: String, t: Throwable?)` (bypasses the executor, for crashes).
   - Line format: `"<ISO-8601 UTC millis> <V|D|I|W|E|A> <tag or ->: <message>"`, then the redacted stack trace lines when `t != null`; e.g. `2026-12-10T12:03:04.123Z E GeniSync: Uploads of tree 3 stopped`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `LogFileTest.rotatesAtMax`: `maxBytes = 100`, append 30 lines of 10 chars → `files()` is `[app.1.log, app.log]`, `app.log` ≤ 100 bytes, no third file.
   - `LogFileTest.dropsOldLinesAtRotation`: with a fake clock, lines whose leading timestamp is older than `keepMillis` are gone from `app.1.log` after rotation; newer ones stay.
   - `LogFileTest.concurrentAppendsKeepWholeLines`: 8 threads × 500 appends of `"t<i>-<n>-xxxxxxxx"` → every line in both files matches `^t\d-\d+-x{8}$`.
@@ -83,10 +83,10 @@
   - `FileLogTreeTest.redactsMessageAndTrace`: message with `access_token=x1` and a throwable with an email → written text has neither.
   - `FileLogTreeTest.skipsBelowMinPriority`: `minPriority = Log.INFO`, a DEBUG line is not written (use a direct executor `Executor { it.run() }`).
   - JVM note: `android.util.Log` constants are compile-time ints, fine in JVM tests; call no `Log` methods.
-- [ ] **Step 2:** Run them; expected FAIL.
-- [ ] **Step 3:** Implement `LogFile` (rotation: rename `app.log` to `app.1.log` after filtering it to lines whose timestamp prefix parses and is within `keepMillis`; lines without a timestamp, i.e. stack trace lines, follow the fate of the line above) and `FileLogTree` (`isLoggable` = priority ≥ `minPriority`; `log()` formats on the caller, then `executor.execute { file.append(line) }`).
-- [ ] **Step 4:** Run them; expected PASS.
-- [ ] **Step 5:** Commit `feat(log): keep a capped app log file on the device`. (User-visible only through later reports, but it is new behavior.)
+- [x] **Step 2:** Run them; expected FAIL.
+- [x] **Step 3:** Implement `LogFile` (rotation: rename `app.log` to `app.1.log` after filtering it to lines whose timestamp prefix parses and is within `keepMillis`; lines without a timestamp, i.e. stack trace lines, follow the fate of the line above) and `FileLogTree` (`isLoggable` = priority ≥ `minPriority`; `log()` formats on the caller, then `executor.execute { file.append(line) }`).
+- [x] **Step 4:** Run them; expected PASS.
+- [x] **Step 5:** Commit `feat(log): keep a capped app log file on the device`. (User-visible only through later reports, but it is new behavior.)
 
 ### Task 3: Installing the log, recording crashes, the upstream hook
 
