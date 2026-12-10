@@ -72,6 +72,7 @@ import graph.gedcom.PersonNode
 import graph.gedcom.Util
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -227,7 +228,9 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
             if (!Global.settings.expert) binding.diagramOptions.visibility = View.GONE
         } else {
             binding.diagramWheel.root.visibility = View.VISIBLE
+            val previous = diagramJob // GENI-HOOK one drawing at a time: they share the graph and its nodes
             diagramJob = lifecycleScope.launch(Dispatchers.Default) {
+                previous?.cancelAndJoin() // GENI-HOOK
                 Global.indi = fulcrum.id // Confirms it just in case
                 val settings = Global.settings.diagram
                 graph.setGedcom(Global.gc).setLayoutDirection(leftToRight)
@@ -727,7 +730,9 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
         Global.indi = fulcrum.id
         Global.familyNum = whichFamily
         binding.diagramWheel.root.visibility = View.VISIBLE
+        val previous = diagramJob // GENI-HOOK one drawing at a time: they share the graph and its nodes
         diagramJob = lifecycleScope.launch(Dispatchers.Default) {
+            previous?.cancelAndJoin() // GENI-HOOK
             graph.showFamily(Global.familyNum)
             graph.startFrom(fulcrum)
             drawDiagram()
