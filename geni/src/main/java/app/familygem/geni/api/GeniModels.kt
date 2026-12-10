@@ -104,8 +104,24 @@ data class GeniUnion(
     val divorce: GeniEvent?,
     /** Children that are adopted or foster in this union; also in [children]. Geni leaves a list out while it is empty. */
     @SerializedName("adopted_children") val adoptedChildren: List<String>? = null,
-    @SerializedName("foster_children") val fosterChildren: List<String>? = null
-)
+    @SerializedName("foster_children") val fosterChildren: List<String>? = null,
+    /*
+     * The same date and place as plain fields. Geni sends the `marriage` object only when the event has a date: a marriage with just
+     * a place comes as `marriage_location` alone (checked on the sandbox, 2026-12-10).
+     */
+    @SerializedName("marriage_date") val marriageDate: GeniDate? = null,
+    @SerializedName("marriage_location") val marriageLocation: GeniLocation? = null,
+    @SerializedName("divorce_date") val divorceDate: GeniDate? = null,
+    @SerializedName("divorce_location") val divorceLocation: GeniLocation? = null
+) {
+    /** The marriage, from the `marriage` object or else from the plain fields; null when Geni has neither date nor place. */
+    val marriageEvent: GeniEvent? get() = marriage ?: event(marriageDate, marriageLocation)
+
+    /** The divorce, as [marriageEvent]. */
+    val divorceEvent: GeniEvent? get() = divorce ?: event(divorceDate, divorceLocation)
+
+    private fun event(date: GeniDate?, location: GeniLocation?) = if (date == null && location == null) null else GeniEvent(date, location)
+}
 
 /** IDs of the profiles and unions returned by profile-X/immediate-family. */
 data class ImmediateFamily(val focusId: String, val profileIds: List<String>, val unionIds: List<String>) {

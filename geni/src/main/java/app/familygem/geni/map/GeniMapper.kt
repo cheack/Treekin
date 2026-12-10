@@ -300,10 +300,10 @@ object GeniMapper {
                 child.addParentFamilyRef(ParentFamilyRef().apply { ref = family.id })
         }
         applyLineage(family, union, personFor)
-        if (UnionGroup.MARRIAGE !in keep && (previous == null || previous.marriage != union.marriage)) setEvent(family, "MARR", union.marriage)
-        if (UnionGroup.DIVORCE !in keep && (previous == null || previous.divorce != union.divorce || previous.status != union.status)) {
-            val date = gedcomDate(union.divorce?.date)
-            val location = LocationParts.of(union.divorce?.location)
+        if (UnionGroup.MARRIAGE !in keep && (previous == null || previous.marriageEvent != union.marriageEvent)) setEvent(family, "MARR", union.marriageEvent)
+        if (UnionGroup.DIVORCE !in keep && (previous == null || previous.divorceEvent != union.divorceEvent || previous.status != union.status)) {
+            val date = gedcomDate(union.divorceEvent?.date)
+            val location = LocationParts.of(union.divorceEvent?.location)
             if (date != null || !location.isEmpty) setFact(family, "DIV", date = date, location = location)
             else if (union.status == "ex_spouse") setFact(family, "DIV", value = "Y", location = location)
             else removeFacts(family, "DIV")

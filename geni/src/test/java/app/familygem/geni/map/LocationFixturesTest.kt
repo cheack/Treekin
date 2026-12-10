@@ -71,4 +71,13 @@ class LocationFixturesTest {
             GeniParams.union(union("union-location-all-parts.json"), union("union-location-cleared-parts.json")).toMap()
         )
     }
+
+    /** Sandbox 2026-12-10: a marriage with a city and no date has no `marriage` object, only `marriage_location`. */
+    @Test
+    fun marriagePlaceWithoutDateComesAsPlainField() {
+        val marriage = union("union-location-without-date.json").marriage!!
+        assertNull(marriage.date)
+        assertEquals(mapOf("city" to "Ва"), marriage.location!!.values)
+        assertEquals("Ва", marriage.place) // Read back as sent, so the same change is not planned again
+    }
 }

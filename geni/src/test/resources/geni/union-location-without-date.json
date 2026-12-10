@@ -1,0 +1,12 @@
+{
+  "id": "union-10105",
+  "url": "https://api.sandbox.geni.com/union-10105",
+  "guid": "1165131",
+  "marriage_location": {
+    "city": "Ва",
+    "formatted_location": "Ва"
+  },
+  "status": "spouse",
+  "partners": ["https://api.sandbox.geni.com/profile-36431", "https://api.sandbox.geni.com/profile-36432"],
+  "children": ["https://api.sandbox.geni.com/profile-36435", "https://api.sandbox.geni.com/profile-36430"]
+}
