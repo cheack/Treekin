@@ -12,6 +12,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -73,6 +74,23 @@ class GeniClientTest {
         val error = runCatching { client().currentProfile() }.exceptionOrNull()
         assertTrue(error is GeniAuthRequiredException)
         assertNull(tokens.get())
+    }
+
+    @Test
+    fun aLoginGeniEndsIsRememberedUntilTheNextLogin() = runTest {
+        tokens.save(AuthResult.Success("abc", 10_000L))
+        server.enqueue(MockResponse.Builder().code(401).build())
+        runCatching { client().currentProfile() }
+        assertTrue(tokens.sessionEnded) // Any screen that later shows the sign-in can say why
+        tokens.save(AuthResult.Success("new", 10_000L))
+        assertFalse(tokens.sessionEnded)
+    }
+
+    @Test
+    fun theUsersOwnLogoutIsNotAnEndedSession() = runTest {
+        tokens.save(AuthResult.Success("abc", 10_000L))
+        tokens.clear()
+        assertFalse(tokens.sessionEnded)
     }
 
     @Test

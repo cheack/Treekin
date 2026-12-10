@@ -16,8 +16,11 @@ interface TokenStore {
     /** Stores [token] only while [expected] is the stored login, in one step: a sign-out or a newer login in between wins. */
     fun replace(expected: AuthResult.Success, token: AuthResult.Success): Boolean
 
-    /** Clears the login only while [expected] is the stored one, in one step. */
+    /** Clears the login only while [expected] is the stored one, in one step; for a login Geni ended, so it sets [sessionEnded]. */
     fun clearIf(expected: AuthResult.Success): Boolean
+
+    /** True after [clearIf] dropped the login (Geni refused or ended it), until the next [save] or [clear] (the user's own logout). */
+    val sessionEnded: Boolean
 
     /** State of the login started in the browser, null when no login is pending. */
     var pendingState: String?
@@ -45,19 +48,25 @@ class EncryptedTokenStore(context: Context) : TokenStore {
             putLong(EXPIRES_AT, token.expiresAtMillis)
             if (token.refreshToken != null) putString(REFRESH_TOKEN, token.refreshToken) else remove(REFRESH_TOKEN)
             if (token.loginId != null) putString(LOGIN_ID, token.loginId) else remove(LOGIN_ID)
+            remove(SESSION_ENDED)
         }
         Timber.tag("GeniAuth").i("Login stored (%s)", if (token.refreshToken != null) "renewable" else "not renewable")
     }
 
-    override fun clear() = synchronized(LOCK) {
+    override fun clear() = clear(ended = false)
+
+    private fun clear(ended: Boolean) = synchronized(LOCK) {
         preferences.edit(commit = true) {
             remove(TOKEN)
             remove(EXPIRES_AT)
             remove(REFRESH_TOKEN)
             remove(LOGIN_ID)
+            if (ended) putBoolean(SESSION_ENDED, true) else remove(SESSION_ENDED)
         }
-        Timber.tag("GeniAuth").i("Login removed")
+        Timber.tag("GeniAuth").i(if (ended) "Login ended by Geni" else "Login removed")
     }
+
+    override val sessionEnded: Boolean get() = preferences.getBoolean(SESSION_ENDED, false)
 
     override fun replace(expected: AuthResult.Success, token: AuthResult.Success): Boolean = synchronized(LOCK) {
         if (get() != expected) return false
@@ -67,7 +76,7 @@ class EncryptedTokenStore(context: Context) : TokenStore {
 
     override fun clearIf(expected: AuthResult.Success): Boolean = synchronized(LOCK) {
         if (get() != expected) return false
-        clear()
+        clear(ended = true)
         true
     }
 
@@ -116,6 +125,7 @@ class EncryptedTokenStore(context: Context) : TokenStore {
         private const val PENDING_STATE = "pendingState"
         private const val REFRESH_TOKEN = "refreshToken"
         private const val LOGIN_ID = "loginId"
+        private const val SESSION_ENDED = "sessionEnded"
         private val LOCK = Any()
         private const val PENDING_VERIFIER = "pendingVerifier"
     }
