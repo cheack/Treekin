@@ -9,6 +9,7 @@ import app.familygem.geni.sync.ConflictResolver
 import app.familygem.geni.sync.DownloadFeed
 import app.familygem.geni.sync.GeniLoader
 import app.familygem.geni.sync.Outcome
+import app.familygem.geni.sync.logKey
 import app.familygem.geni.sync.PhotoDeletionGuard
 import app.familygem.geni.sync.PhotoScaler
 import app.familygem.geni.sync.DocumentLoader
@@ -96,7 +97,7 @@ object Geni {
             videos = VideoSync(store(context), host ?: error("Geni tree host not installed"), photoGuard, feed = downloads))
         SyncQueue(store(context), uploader, { GeniSettings.uploadPhotos(context) }) { job, outcome ->
             val quiet = outcome is Outcome.Done || outcome is Outcome.Superseded || outcome is Outcome.Deferred
-            val line = "Job ${job.id} of tree ${job.treeId} ${job.kind} ${job.key}: $outcome"
+            val line = "Job ${job.id} of tree ${job.treeId} ${job.kind} ${logKey(job.key)}: $outcome"
             if (quiet) Timber.tag("GeniSync").i(line) else Timber.tag("GeniSync").w(line)
         }
             .also { queue -> uploader.onTreeEdited = queue::setLocal }

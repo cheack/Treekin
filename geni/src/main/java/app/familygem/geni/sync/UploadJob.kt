@@ -69,3 +69,13 @@ data class UploadJob(
         private val LEGACY_CLEARS = listOf("city", "county", "state", "country")
     }
 }
+
+/** Jobs keyed by a file: `photo:`, `doc:` and `vid:` keys end with the file name the user chose, which may hold a person's name. */
+private val FILE_KEYS = listOf("photo:", "doc:", "vid:")
+
+/** [key] safe for the app log and reports: a file name is replaced by `[file]`; IDs stay. */
+fun logKey(key: String): String {
+    if (FILE_KEYS.none { key.startsWith(it) }) return key
+    val parts = key.split(':', limit = 3)
+    return if (parts.size < 3) key else "${parts[0]}:${parts[1]}:[file]"
+}
