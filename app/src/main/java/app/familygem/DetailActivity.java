@@ -788,7 +788,7 @@ public abstract class DetailActivity extends BaseActivity {
                 tit = U.areMarried(family) ? getString(R.string.marriage) : getString(R.string.relationship);
                 break;
             case "DIV":
-                tit = U.areMarried(family) ? getString(R.string.divorce) : getString(R.string.separation);
+                tit = getString(R.string.divorce); // GENI-HOOK: Geni has only divorce, also of a couple with no marriage event (was "separation")
                 break;
             case "EVEN":
                 tit = getString(R.string.event);
