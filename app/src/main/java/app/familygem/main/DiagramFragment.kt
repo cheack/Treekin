@@ -122,6 +122,7 @@ class DiagramFragment : BaseFragment(R.layout.diagram_fragment) {
             override fun center() = centerOnFulcrum()
             override fun canZoomIn() = binding.diagramFrame.canZoomIn()
             override fun canZoomOut() = binding.diagramFrame.canZoomOut()
+            override fun keepClear(left: Int, right: Int) = binding.diagramFrame.let { it.roomLeft = left; it.roomRight = right }
             override fun select(personId: String): Boolean {
                 val person = Global.gc?.getPerson(personId) ?: return false
                 clickCard(person)

@@ -27,6 +27,8 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
         fun canZoomOut(): Boolean
         /** Makes the person with this ID the selected one (asking for the parent family when there are several); false if the person is gone. */
         fun select(personId: String): Boolean
+        /** The pixels at the [left] and [right] of the diagram that the buttons cover, where the diagram may pan clear of them. */
+        fun keepClear(left: Int, right: Int)
     }
 
     private val context: Context = parent.context
@@ -93,6 +95,7 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
             topMargin = dp(4f)
         })
         paint()
+        keepClear()
         parent.addView(root, CoordinatorLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.BOTTOM
         })
@@ -177,6 +180,14 @@ class TreeChrome(parent: ViewGroup, private val host: Host) {
             marginEnd = dp(56f) + right
         }
         root.setPadding(dp(16f) + left, 0, dp(16f) + right, dp(16f) + bottom)
+        keepClear()
+    }
+
+    /** Lets the diagram pan clear of the buttons' column with its 16 dp gutters, at the trailing edge (the diagram's padding keeps clear of the insets). */
+    private fun keepClear() {
+        val room = dp(80f)
+        val rtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        host.keepClear(if (rtl) room else 0, if (rtl) 0 else room)
     }
 
     /** Shows the buttons while [selected] is the drawn diagram's fulcrum, or hides them (an empty tree, or while the diagram is drawn). */

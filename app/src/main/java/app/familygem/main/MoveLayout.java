@@ -29,6 +29,7 @@ public class MoveLayout extends FrameLayout {
     private float downX, downY;
     private int overX, overY;
     private int mendX, mendY; // Position correction for the child with scaled size
+    public int roomLeft, roomRight; // GENI-HOOK pixels covered by the Tree buttons, where the diagram may pan clear of them
     float scale = .7f;
     boolean scaling; // the screen has been touched with two fingers
     Runnable onScaleChanged; // told when the scale changes
@@ -144,10 +145,10 @@ public class MoveLayout extends FrameLayout {
                 int scrollX = (int)(lastX + downX - event.getX());
                 int scrollY = (int)(lastY + downY - event.getY());
                 // Horizontal limits
-                if (scrollX < mendX - overX) // Left
-                    scrollX = mendX - overX;
-                else if (scrollX > childWidth - width + overX - mendX) // Right
-                    scrollX = childWidth - width + overX - mendX;
+                if (scrollX < mendX - Math.max(overX, roomLeft)) // Left // GENI-HOOK room
+                    scrollX = mendX - Math.max(overX, roomLeft);
+                else if (scrollX > childWidth - width + Math.max(overX, roomRight) - mendX) // Right // GENI-HOOK room
+                    scrollX = childWidth - width + Math.max(overX, roomRight) - mendX;
                 // Vertical limits
                 if (scrollY < mendY - overY) // Top
                     scrollY = mendY - overY;
@@ -163,7 +164,7 @@ public class MoveLayout extends FrameLayout {
                 scaling = false;
                 scroller.fling(getScrollX(), getScrollY(),
                         (int)-velocityTracker.getXVelocity(), (int)-velocityTracker.getYVelocity(),
-                        mendX, childWidth - width - mendX,
+                        mendX - roomLeft, childWidth - width - mendX + roomRight, // GENI-HOOK room
                         mendY, childHeight - height - mendY,
                         overX, overY);
                 postInvalidate(); //invalidate(); superfluo?
@@ -217,10 +218,7 @@ public class MoveLayout extends FrameLayout {
             y = (int)(childHeight * scale - height);
         if (y < 0) // There is space above
             y = Math.min(0, (int)(childHeight * scale - height) / 2);
-        if (childWidth * scale - x < width) // There is space on the right
-            x = (int)(childWidth * scale - width);
-        if (x < 0) // There is space on the left
-            x = Math.min(0, (int)(childWidth * scale - width) / 2);
+        x = app.familygem.geni.TreeRoom.panX(x, childWidth * scale, width, roomLeft, roomRight); // GENI-HOOK room beside the Tree buttons
         scrollTo(x + mendX, y + mendY);
     }
 
