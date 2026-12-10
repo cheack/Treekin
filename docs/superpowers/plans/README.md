@@ -161,7 +161,7 @@ Plan: [2026-11-18-geni-6-photos.md](2026-11-18-geni-6-photos.md). Design: [2026-
 
 ### Deferred from the review of photos PR 1
 
-- [ ] `PhotoDownloader`: the derived client inherits the supplied client's cache and cookie jar; set `cache(null)` and `CookieJar.NO_COOKIES` (with a test that no `Cookie` header is sent)
+- [x] `PhotoDownloader`: the derived client inherits the supplied client's cache and cookie jar; set `cache(null)` and `CookieJar.NO_COOKIES` (with a test that no `Cookie` header is sent)
 - [ ] `PhotoDownloader` accepts any https host; consider allowing only Geni photo hosts
 - [x] Check downloaded bytes are an image (magic bytes or decode) before creating the media entry (done in PR 2)
 

@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Authenticator
 import okhttp3.Call
+import okhttp3.CookieJar
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -22,8 +23,8 @@ import kotlin.coroutines.coroutineContext
  * It needs no token: uses its own client without auth, and never follows redirects.
  *
  * @param http base client (connection pool, dispatcher, timeouts, TLS are kept). Its interceptors,
- * network interceptors and authenticators are dropped, so no credential it would add (like the
- * Geni bearer token) can reach the photo host.
+ * network interceptors, authenticators, cookie jar and cache are dropped, so no credential it would add (like the
+ * Geni bearer token or a session cookie) can reach the photo host, and photos never land in its cache.
  * @param allowHttp permits plain http, but only to loopback hosts (for tests).
  * @param accept the content types it takes (images by default); another one fails the download before a byte is stored.
  */
@@ -44,6 +45,8 @@ class PhotoDownloader(
         }
         .authenticator(Authenticator.NONE)
         .proxyAuthenticator(Authenticator.NONE)
+        .cookieJar(CookieJar.NO_COOKIES)
+        .cache(null)
         .callTimeout(2, TimeUnit.MINUTES)
         .build()
 

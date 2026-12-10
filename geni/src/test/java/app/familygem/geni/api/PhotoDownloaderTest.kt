@@ -62,6 +62,22 @@ class PhotoDownloaderTest {
     }
 
     @Test
+    fun sendsNoCookiesOfTheSuppliedClient() = runTest {
+        val jar = object : okhttp3.CookieJar {
+            override fun saveFromResponse(url: okhttp3.HttpUrl, cookies: List<okhttp3.Cookie>) = Unit
+            override fun loadForRequest(url: okhttp3.HttpUrl) =
+                listOf(okhttp3.Cookie.Builder().name("session").value("secret").domain(url.host).build())
+        }
+        val client = okhttp3.OkHttpClient.Builder().cookieJar(jar).cache(okhttp3.Cache(folder.newFolder("cache"), 1_000_000)).build()
+        server.enqueue(MockResponse.Builder().code(200).addHeader("Content-Type", "image/jpeg").addHeader("Cache-Control", "max-age=3600")
+            .body(okio.Buffer().write(ByteArray(5))).build())
+        val downloader = PhotoDownloader(client, maxBytes = 1_000, allowHttp = true)
+        downloader.download(server.url("/p.jpg").toString(), folder.root.resolve("b2.jpg"))
+        assertNull(server.takeRequest().headers["Cookie"])
+        assertEquals(0, client.cache!!.requestCount()) // A photo of a signed URL never lands in the shared cache
+    }
+
+    @Test
     fun rejectsHtmlContentType() = runTest {
         server.enqueue(image("<html/>".toByteArray(), "text/html"))
         val target = folder.root.resolve("c.jpg")
