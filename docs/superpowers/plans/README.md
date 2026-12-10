@@ -92,7 +92,7 @@ Plan: [2026-11-17-geni-3-write-path.md](2026-11-17-geni-3-write-path.md)
 ### Deferred from the review of stage 4 PR 1
 
 - [ ] A death or divorce cleared on Geni removes the local fact with its notes, sources and media (an emptied DEAT or DIV would still mean dead or divorced); other events and occupation are emptied instead
-- [ ] Links without a snapshot made by builds before stage 4 (only a hash of what was sent) keep the fill-empty-fields rule on loads: a field cleared locally after such an add comes back from Geni. New builds store what was sent as the snapshot instead
+- [x] Links without a snapshot made by builds before stage 4 (only a hash of what was sent) keep the fill-empty-fields rule on loads: a field cleared locally after such an add comes back from Geni. New builds store what was sent as the snapshot instead (not applicable: no build before this one was published, so no such data exists)
 
 Moved out of stage 3: photo upload goes with "Show Geni profile photos" (stage 2); delete profile goes with the delete rules (stage 5).
 
@@ -182,7 +182,7 @@ Plan: [2026-11-18-geni-6-photos.md](2026-11-18-geni-6-photos.md). Design: [2026-
 - [x] Crop right after adding a photo uploaded the uncropped file; new photo jobs now wait for the crop decision (PR #23)
 - [ ] `PhotoScaler`: huge images can decode to about 50 MB (an out-of-memory is now caught as a failed upload); PNG transparency turns black after re-encoding to JPEG; only EXIF orientation 6 is tested
 - [ ] Switching the photo upload on re-plans only trees saved in this process; after a cold start the photos wait for the next save of each tree
-- [ ] Local photos of Geni people from earlier builds upload on the first save after the update (the switch defaults to on), with no notice
+- [x] Local photos of Geni people from earlier builds upload on the first save after the update (the switch defaults to on), with no notice (not applicable: no build before this one was published, so no such data exists)
 - [ ] A photo whose tag edit failed after upload can get a second local media on the next photo sync (found by tag only)
 - [x] A pending photo job of an ambiguous person (tag lost and snapshot differs) is kept and could be sent to the stored profile; drop PENDING photo jobs of ambiguous people (keep FAILED and DISMISSED) so they are planned again after the person is resolved
 - [ ] Old photo jobs keep their old label; the pending count may include photo jobs while the switch is off
@@ -281,7 +281,7 @@ The person editor of a Geni tree offers the fields Geni's profile API can write 
 
 ### Deferred from the profile editor fields
 
-- [ ] `ProfileFields` gained fields, so its hash changed: a link without a snapshot but with a verified hash looks edited once after the upgrade (Geni then only fills empty fields; a gone profile is kept rather than removed)
+- [x] `ProfileFields` gained fields, so its hash changed: a link without a snapshot but with a verified hash looks edited once after the upgrade (Geni then only fills empty fields; a gone profile is kept rather than removed) (not applicable: no build before this one was published, so no such data exists)
 - [ ] The birth name keeps the old given part when the first or middle name changes locally (until Geni's next name change)
 
 ## 11. Full editing (everything the API can write)
