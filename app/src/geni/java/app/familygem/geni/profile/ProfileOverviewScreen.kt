@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -67,6 +68,7 @@ import app.familygem.geni.ui.components.FactRow
 import app.familygem.geni.ui.components.PersonCardRow
 import app.familygem.geni.ui.components.SectionHeader
 import app.familygem.geni.ui.theme.TreekinColors
+import app.familygem.geni.ui.ReadableWidth
 import app.familygem.geni.ui.theme.TreekinTheme
 
 /**
@@ -142,10 +144,12 @@ internal fun ProfileOverviewScreen(overview: ProfileOverview, insets: IntArray, 
     val scroll = rememberScrollState()
     val density = androidx.compose.ui.platform.LocalDensity.current
     fun dp(px: Int): Dp = with(density) { px.toDp() }
-    Column(Modifier.fillMaxWidth().background(c.background).verticalScroll(scroll)) {
+    Column(Modifier.fillMaxWidth().background(c.background).verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
         Hero(overview, c, dp(insets[1]), dp(insets[0]), dp(insets[2]), actions)
         // The sections start with a SectionHeader, which brings its own space above: only the actions and the chips are spaced here
-        Column(Modifier.fillMaxWidth().padding(start = Gutter + dp(insets[0]), end = Gutter + dp(insets[2]), top = Section, bottom = 24.dp + dp(insets[3]))) {
+        // A readable column on a tablet: the hero spans the pane, the sections stay within 720 dp
+        Column(Modifier.widthIn(max = ReadableWidth.MAX_DP.dp + Gutter * 2 + dp(insets[0]) + dp(insets[2])).fillMaxWidth()
+            .padding(start = Gutter + dp(insets[0]), end = Gutter + dp(insets[2]), top = Section, bottom = 24.dp + dp(insets[3]))) {
             Actions(c, actions, overview.editable)
             if (!overview.editable) Text(stringResource(GR.string.geni_profile_not_editable), color = c.variant, style = TreekinTheme.typography.caption,
                 modifier = Modifier.padding(top = 8.dp).testTag("profile:notEditable"))

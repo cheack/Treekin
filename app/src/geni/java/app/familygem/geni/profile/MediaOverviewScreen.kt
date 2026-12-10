@@ -65,7 +65,8 @@ internal interface MediaActions {
 }
 
 private val Gutter = 16.dp
-private const val COLUMNS = 2
+/** The smallest tile: two columns on a phone, more as the window widens (four in a tablet's Profile pane). */
+private val MIN_TILE = 160.dp
 
 /**
  * The Photos and documents screen: a grid of tiles, made as they scroll into view. [insets] are the system bars in px.
@@ -79,7 +80,7 @@ internal fun MediaOverviewScreen(overview: MediaOverview, insets: IntArray, acti
     fun dp(px: Int): Dp = with(density) { px.toDp() }
     val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
     LazyVerticalGrid(
-        GridCells.Fixed(COLUMNS), Modifier.fillMaxSize().background(c.background).testTag("media:screen"),
+        GridCells.Adaptive(MIN_TILE), Modifier.fillMaxSize().background(c.background).testTag("media:screen"),
         contentPadding = PaddingValues(start = Gutter + dp(insets[0]), end = Gutter + dp(insets[2]), top = 12.dp + dp(insets[1]), bottom = 24.dp + dp(insets[3])),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
