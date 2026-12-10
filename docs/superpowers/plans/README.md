@@ -140,7 +140,7 @@ Plan: [2026-11-18-geni-5-upstream-ui.md](2026-11-18-geni-5-upstream-ui.md)
 - [x] `GeniGlue` reads the Geni tree IDs with a blocking Room read on the first hook (main thread), and a failed read leaves hooks treating Geni trees as local until the next hook; use an explicit unknown state (GeniTrees.known and mayBeGeni: hooks treat trees as Geni until the read succeeds; the first read runs on IO at startup (StartupTree))
 - [x] A delete queued under one Geni account can be sent under another after a login change: record the confirming account on the job
 - [x] A family refresh started before a delete can restore the profile after the local cleanup: keep a record of confirmed deletions for the loader (the removal after a confirmed delete records the dropped profile first, and the loader reads it under the link lock)
-- [ ] Local removal after Geni confirmed a delete is best effort: a failure leaves the person on the device with the link dropped; persist a cleanup-only phase
+- [x] Local removal after Geni confirmed a delete is best effort: a failure leaves the person on the device with the link dropped; persist a cleanup-only phase (the dropped-profile record keeps why; a dropped profile that still has a link is removed at app start or when the loader meets it; DeleteRulesTest.removalThatStoppedIsFinishedLater)
 - [ ] With Auto Save off, "Remove from this device" drops links and jobs before the tree is saved; revert brings the person back unlinked
 - [ ] `onTreeDeleted` clears Room rows asynchronously: a tree created with a reused ID before it runs loses its rows
 - [ ] A concurrent reload after a GEDCOM ID edit can have its new link deleted by the removal (delete the link only if it is still the one read)

@@ -58,13 +58,13 @@ open class InMemorySyncStore : SyncStore {
     override suspend fun saveNewEmail(treeId: Int, gedcomId: String, email: String?) {
         if (email.isNullOrBlank()) emailMap.remove(treeId to gedcomId) else emailMap[treeId to gedcomId] = email
     }
-    val dropped = mutableSetOf<Pair<Int, String>>()
-    override suspend fun dropProfile(treeId: Int, geniId: String) {
-        dropped += treeId to geniId
+    val dropped = linkedMapOf<Pair<Int, String>, FeedRecordKind>()
+    override suspend fun dropProfile(treeId: Int, geniId: String, why: FeedRecordKind) {
+        dropped[treeId to geniId] = why
     }
-    override suspend fun droppedProfiles(treeId: Int) = dropped.filter { it.first == treeId }.map { it.second }.toSet()
+    override suspend fun droppedProfiles(treeId: Int) = dropped.filterKeys { it.first == treeId }.mapKeys { it.key.second }
     override suspend fun deleteTree(treeId: Int) {
-        dropped.removeAll { it.first == treeId }
+        dropped.keys.removeAll { it.first == treeId }
         emailMap.keys.removeAll { it.first == treeId }
         feedMap.keys.removeAll { it.first == treeId }
         photoLinkMap.keys.removeAll { it.first == treeId }

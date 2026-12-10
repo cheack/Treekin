@@ -64,7 +64,27 @@ class DeleteRulesTest {
         assertEquals("union-2", store.link(1, "union-2")?.geniId)
         assertTrue(store.jobs(1).isEmpty())
         assertEquals(listOf(FeedRecordKind.REMOVED_FROM_DEVICE to "profile-2"), store.feedMap.values.map { it.kind to it.geniId })
-        assertEquals(setOf("profile-2"), store.droppedProfiles(1)) // Loads of relatives never bring it back
+        assertEquals(mapOf("profile-2" to FeedRecordKind.REMOVED_FROM_DEVICE), store.droppedProfiles(1)) // Loads of relatives never bring it back
+    }
+
+    @Test
+    fun removalThatStoppedIsFinishedLater() = runTest {
+        var failing = true
+        val host = object : FakeTreeHost() {
+            override suspend fun <T> edit(treeId: Int, block: (Gedcom) -> T): T =
+                if (failing) throw java.io.IOException("Tree $treeId could not be saved") else super.edit(treeId, block)
+        }
+        host.trees[1] = Gedcom().apply { addPerson(person("I1", "profile-1")); addPerson(person("I2", "profile-2")) }
+        val store = InMemorySyncStore()
+        store.saveLinks(listOf(GeniLink(1, "profile-1", "I1", true, null, "{}", 0), GeniLink(1, "profile-2", "I2", true, null, "{}", 0)))
+        // Geni confirmed the delete; the local removal failed
+        runCatching { PersonRemoval(store, host).removeFromTree(1, "profile-2", FeedRecordKind.DELETED_ON_GENI) }
+        assertEquals("I2", store.link(1, "profile-2")?.gedcomId)
+        failing = false
+        PersonRemoval(store, host).finishDropped(1)
+        assertEquals(listOf("I1"), host.trees.getValue(1).people.map { it.id })
+        assertNull(store.link(1, "profile-2"))
+        assertEquals(listOf(FeedRecordKind.DELETED_ON_GENI to "profile-2"), store.feedMap.values.map { it.kind to it.geniId })
     }
 
     @Test

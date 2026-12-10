@@ -127,7 +127,7 @@ class GeniLoaderTest {
     @Test
     fun profileRemovedFromTheDeviceIsNotBroughtBackByARelativesLoad() = runTest {
         val treeId = geniTree()
-        store.dropProfile(treeId, "profile-36431")
+        store.dropProfile(treeId, "profile-36431", FeedRecordKind.REMOVED_FROM_DEVICE)
         assertEquals(LoadResult.Loaded(newPeople = 7, profileId = "profile-36430"), loader().load(treeId, "profile-36430"))
         assertEquals(7, host.trees.getValue(treeId).people.size)
         assertEquals(null, store.link(treeId, "profile-36431"))
@@ -136,7 +136,7 @@ class GeniLoaderTest {
     @Test
     fun profileRemovedFromTheDeviceIsNeverLoaded() = runTest {
         val treeId = geniTree()
-        store.dropProfile(treeId, "profile-36431")
+        store.dropProfile(treeId, "profile-36431", FeedRecordKind.REMOVED_FROM_DEVICE)
         assertEquals(LoadResult.Gone(removed = false), loader().load(treeId, "profile-36431"))
         assertEquals(0, server.requestCount)
         assertTrue(host.trees.getValue(treeId).people.isEmpty())

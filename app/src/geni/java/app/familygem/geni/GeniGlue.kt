@@ -88,6 +88,7 @@ object GeniGlue {
             resumed = true
             Geni.resumeUploads = { GeniSync.resume(Global.context) }
             GeniSync.resume(Global.context) // Uploads left by an earlier run of the app
+            scope.launch { finishRemovals() }
             GeniPrefetch.dailyRefresh(Global.context)
             GeniPrefetch.startTimer(Global.context)
         }
@@ -381,6 +382,20 @@ object GeniGlue {
 
     private var loginToastShown = false
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+
+    /** Removals of people that an earlier run of the app stopped before their end (see [PersonRemoval.finishDropped]). */
+    private suspend fun finishRemovals() {
+        try {
+            val store = Geni.store(Global.context)
+            for (tree in store.trees()) {
+                if (withContext(Dispatchers.Main) { AppTreeHost.treeExists(tree.treeId) }) PersonRemoval(store, AppTreeHost).finishDropped(tree.treeId)
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag("GeniSync").e(e, "Unfinished removals not finished")
+        }
+    }
 
     /** Forgets the Geni data of a deleted tree, so a new tree with the same ID does not inherit it. */
     fun onTreeDeleted(treeId: Int) {

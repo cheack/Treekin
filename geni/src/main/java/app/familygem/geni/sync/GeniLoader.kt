@@ -55,7 +55,11 @@ class GeniLoader(
         return try {
             store.tree(treeId) ?: return LoadResult.NotAGeniTree
             // Removed from this device or deleted on Geni by the user: never loaded again
-            if (geniProfileId in store.droppedProfiles(treeId)) return LoadResult.Gone(removed = false)
+            store.droppedProfiles(treeId)[geniProfileId]?.let { why ->
+                // Its removal stopped before the end: finished now
+                val removed = store.link(treeId, geniProfileId) != null && PersonRemoval(store, host, now).removeFromTree(treeId, geniProfileId, why)
+                return LoadResult.Gone(removed)
+            }
             val family = client.immediateFamily(geniProfileId)
             // Relatives deleted or merged on Geni never come in: a person kept as local after its profile went keeps
             // the old Geni ID, and must not be relinked to it

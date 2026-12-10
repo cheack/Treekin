@@ -117,10 +117,13 @@ interface SyncStore {
     suspend fun newEmails(treeId: Int): Map<String, String>
     /** Keeps the [email] of a new person until its add is sent; a null or blank one forgets it. */
     suspend fun saveNewEmail(treeId: Int, gedcomId: String, email: String?)
-    /** Remembers that the person of [geniId] was removed from this device or deleted on Geni: loads never bring it back. */
-    suspend fun dropProfile(treeId: Int, geniId: String)
-    /** Profiles of [dropProfile]. */
-    suspend fun droppedProfiles(treeId: Int): Set<String>
+    /**
+     * Remembers that the person of [geniId] was removed from this device or deleted on Geni ([why]): loads never bring it back,
+     * and a removal that stopped before its end is finished later.
+     */
+    suspend fun dropProfile(treeId: Int, geniId: String, why: FeedRecordKind)
+    /** Profiles of [dropProfile], with why they were dropped. */
+    suspend fun droppedProfiles(treeId: Int): Map<String, FeedRecordKind>
     /** Deletes the tree with its links, photo links, jobs, feed records and dropped profiles. */
     suspend fun deleteTree(treeId: Int)
 

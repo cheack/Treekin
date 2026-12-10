@@ -18,7 +18,7 @@ class PersonRemoval(private val store: SyncStore, private val host: TreeHost, pr
         if (store.tree(treeId)?.rootGeniId == geniId) return false
         val link = store.link(treeId, geniId) ?: return false
         // First: a load running now, or a later load of a relative, must not bring the person back
-        store.dropProfile(treeId, geniId)
+        store.dropProfile(treeId, geniId, why)
         var emptied: List<String>? = null
         var name: String? = null
         val unionLinks = store.unionLinks(treeId).associateBy { it.gedcomId }
@@ -36,6 +36,16 @@ class PersonRemoval(private val store: SyncStore, private val host: TreeHost, pr
         host.refreshScreens()
         FeedRecords.removed(store, treeId, why, geniId, name, now()) // Last: only an optional history record
         return true
+    }
+
+    /**
+     * Finishes the removals that stopped after the profile was recorded as dropped (the app closed, the tree could not be saved):
+     * a dropped profile that still has a link. Best effort; a failure is tried again next time.
+     */
+    suspend fun finishDropped(treeId: Int) {
+        for ((geniId, why) in store.droppedProfiles(treeId)) {
+            if (store.link(treeId, geniId) != null) removeFromTree(treeId, geniId, why)
+        }
     }
 
     /** The person under the linked GEDCOM ID, or, if the ID was edited since, the only person with this Geni tag. */

@@ -75,7 +75,7 @@ data class PhotoLinkEntity(
 
 /** A profile whose person the user removed from this device, or deleted on Geni: loads of relatives never bring it back. */
 @Entity(tableName = "dropped_profile", primaryKeys = ["treeId", "geniId"])
-data class DroppedProfileEntity(val treeId: Int, val geniId: String)
+data class DroppedProfileEntity(val treeId: Int, val geniId: String, val why: String)
 
 @Entity(tableName = "feed_event", primaryKeys = ["treeId", "kind", "geniId"])
 data class FeedRecordEntity(val treeId: Int, val kind: String, val geniId: String, val gedcomId: String?, val name: String?, val atMillis: Long)
@@ -190,8 +190,8 @@ interface SyncDao {
     @Upsert
     suspend fun saveDroppedProfile(entity: DroppedProfileEntity)
 
-    @Query("SELECT geniId FROM dropped_profile WHERE treeId = :treeId")
-    suspend fun droppedProfiles(treeId: Int): List<String>
+    @Query("SELECT * FROM dropped_profile WHERE treeId = :treeId")
+    suspend fun droppedProfiles(treeId: Int): List<DroppedProfileEntity>
 
     @Query("DELETE FROM dropped_profile WHERE treeId = :treeId")
     suspend fun deleteDroppedProfiles(treeId: Int)
@@ -287,7 +287,8 @@ abstract class SyncDatabase : RoomDatabase() {
         val MIGRATION_10_11 = object : Migration(10, 11) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
-                    "CREATE TABLE IF NOT EXISTS `dropped_profile` (`treeId` INTEGER NOT NULL, `geniId` TEXT NOT NULL, PRIMARY KEY(`treeId`, `geniId`))"
+                    "CREATE TABLE IF NOT EXISTS `dropped_profile` (`treeId` INTEGER NOT NULL, `geniId` TEXT NOT NULL, `why` TEXT NOT NULL, " +
+                            "PRIMARY KEY(`treeId`, `geniId`))"
                 )
             }
         }
@@ -361,9 +362,11 @@ class RoomSyncStore(private val dao: SyncDao) : SyncStore {
         if (email.isNullOrBlank()) dao.deleteNewEmail(treeId, gedcomId) else dao.saveNewEmail(NewEmailEntity(treeId, gedcomId, email))
     }
 
-    override suspend fun dropProfile(treeId: Int, geniId: String) = dao.saveDroppedProfile(DroppedProfileEntity(treeId, geniId))
+    override suspend fun dropProfile(treeId: Int, geniId: String, why: FeedRecordKind) = dao.saveDroppedProfile(DroppedProfileEntity(treeId, geniId, why.name))
 
-    override suspend fun droppedProfiles(treeId: Int) = dao.droppedProfiles(treeId).toSet()
+    override suspend fun droppedProfiles(treeId: Int) = dao.droppedProfiles(treeId).associate { row ->
+        row.geniId to (FeedRecordKind.entries.firstOrNull { it.name == row.why } ?: FeedRecordKind.REMOVED_FROM_DEVICE)
+    }
 
     override suspend fun deleteTree(treeId: Int) {
         dao.deleteDroppedProfiles(treeId)
