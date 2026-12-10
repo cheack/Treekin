@@ -23,6 +23,8 @@ class PersonRemoval(private val store: SyncStore, private val host: TreeHost, pr
         val link = store.link(treeId, geniId) ?: return false
         // First: a load running now, or a later load of a relative, must not bring the person back
         store.dropProfile(treeId, geniId, why)
+        // Before the tree save, whose hook starts the uploads: a queued delete on Geni must not run (the user chose this device only)
+        store.jobs(treeId).filter { it.key == "delete:$geniId" }.forEach { store.deleteJob(it.id) }
         var emptied: List<String>? = null
         var name: String? = null
         val unionLinks = store.unionLinks(treeId).associateBy { it.gedcomId }
@@ -38,14 +40,13 @@ class PersonRemoval(private val store: SyncStore, private val host: TreeHost, pr
         if (!saves) {
             // Only in memory until the user saves (Auto Save off): the links stay, so a discard brings the person back linked,
             // and the removal is finished once the saved tree lacks the person (or done again after a discard)
-            store.jobs(treeId).filter { it.key == "delete:$geniId" }.forEach { store.deleteJob(it.id) }
             host.refreshScreens()
             FeedRecords.removed(store, treeId, why, geniId, name, now())
             return true
         }
         store.deleteLink(treeId, geniId)
         families.forEach { family -> store.linkByGedcomId(treeId, family)?.let { store.deleteLink(treeId, it.geniId) } }
-        store.jobs(treeId).filter { it.key == "profile:$geniId" || it.key == "delete:$geniId" }.forEach { store.deleteJob(it.id) }
+        store.jobs(treeId).filter { it.key == "profile:$geniId" }.forEach { store.deleteJob(it.id) }
         host.refreshScreens()
         FeedRecords.removed(store, treeId, why, geniId, name, now()) // Last: only an optional history record
         return true

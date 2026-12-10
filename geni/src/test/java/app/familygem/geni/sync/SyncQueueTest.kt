@@ -723,6 +723,17 @@ class SyncQueueTest {
     }
 
     @Test
+    fun editLeftNextToAQueuedDeleteIsDroppedByTheNextPlan() = runTest {
+        linkBoth()
+        queue.onSaved(1, tree(annaFields = anna.copy(occupation = "Nurse")))
+        // enqueueDelete stored the delete, then stopped before dropping the waiting edit
+        store.saveJob(UploadJob(treeId = 1, key = "delete:profile-2", kind = JobKind.DELETE_PROFILE, geniId = "profile-2",
+            params = emptyList(), label = "Anna User", localHash = 0, confirmedByProfileId = "profile-1"))
+        queue.onSaved(1, tree(annaFields = anna.copy(occupation = "Nurse")).copy(stamp = 2))
+        assertEquals(listOf("delete:profile-2"), store.jobs(1).map { it.key })
+    }
+
+    @Test
     fun enqueueDeleteStoresTheConfirmingAccountAndKeepsItOnRetry() = runTest {
         linkBoth()
         assertEquals(DeleteQueued.QUEUED, queue.enqueueDelete(1, "profile-2", "Anna User", "profile-1"))

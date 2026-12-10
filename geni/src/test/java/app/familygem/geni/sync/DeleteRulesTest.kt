@@ -161,12 +161,17 @@ class DeleteRulesTest {
 
     @Test
     fun removeFromTreeCancelsAQueuedDeleteOnGeni() = runTest {
-        val host = FakeTreeHost().apply { trees[1] = Gedcom().apply { addPerson(person("I2", "profile-2")) } }
         val store = InMemorySyncStore()
+        var jobsAtSave: List<String>? = null
+        // The save of the tree starts the uploads: the delete must be gone by then
+        val host = object : FakeTreeHost() {
+            override suspend fun <T> edit(treeId: Int, block: (Gedcom) -> T): T = super.edit(treeId, block).also { jobsAtSave = store.jobMap.values.map { it.key } }
+        }.apply { trees[1] = Gedcom().apply { addPerson(person("I2", "profile-2")) } }
         store.saveLinks(listOf(GeniLink(1, "profile-2", "I2", true, null, "{}", 0)))
         store.saveJob(UploadJob(treeId = 1, key = "delete:profile-2", kind = JobKind.DELETE_PROFILE, geniId = "profile-2",
             params = emptyList(), label = "x", localHash = 0))
         PersonRemoval(store, host).removeFromTree(1, "profile-2")
+        assertEquals(emptyList<String>(), jobsAtSave)
         assertTrue(store.jobs(1).isEmpty())
     }
 }

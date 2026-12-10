@@ -335,6 +335,8 @@ class SyncQueue(
         }
         // The job being uploaded is neither deleted nor verified: its upload may change Geni after this plan
         val runningKey = synchronized(running) { running[treeId] }
+        // An edit left waiting next to a delete of its profile (enqueueDelete stopped between its two writes) would fail after it
+        deleting.mapNotNull { existing["profile:$it"] }.filter { it.key != runningKey }.forEach { store.deleteJob(it.id) }
         val present = local.people.map { it.gedcomId }.toSet()
         val linkedPeople = links.filter { !it.orphaned && it.geniId.startsWith("profile-") }.associateBy { it.gedcomId }
         plan.deleteKeys.filter { it != runningKey }.mapNotNull { existing[it] }.forEach { job ->

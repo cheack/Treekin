@@ -145,8 +145,8 @@ Plan: [2026-11-18-geni-5-upstream-ui.md](2026-11-18-geni-5-upstream-ui.md)
 - [x] `onTreeDeleted` clears Room rows asynchronously: a tree created with a reused ID before it runs loses its rows (createTree skips IDs whose rows are still being deleted (Geni.isCleaning), and a new tree first deletes rows left under its ID)
 - [x] A concurrent reload after a GEDCOM ID edit can have its new link deleted by the removal (delete the link only if it is still the one read) (a removal runs under the loads link lock (LinkLock); GeniLoaderTest.removalWaitsForALoadThatIsMergingTheTree)
 - [x] A removal with Auto Save on does not check that the file write succeeded before dropping links (AppTreeHost.edit throws when the save fails, before any link is dropped)
-- [ ] The save hook of a removal can start the worker before a queued delete on Geni is cancelled
-- [ ] `enqueueDelete` and the removal of the waiting edit are not one transaction
+- [x] The save hook of a removal can start the worker before a queued delete on Geni is cancelled (the removal cancels it before the tree edit; DeleteRulesTest.removeFromTreeCancelsAQueuedDeleteOnGeni)
+- [x] `enqueueDelete` and the removal of the waiting edit are not one transaction (the next plan drops an edit left next to a waiting delete; SyncQueueTest.editLeftNextToAQueuedDeleteIsDroppedByTheNextPlan)
 - [ ] Backup restore and GEDCOM export of a Geni tree not re-checked on the phone (by design they touch no Geni data)
 
 ## 6. Photos
