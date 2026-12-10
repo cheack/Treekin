@@ -21,7 +21,8 @@ class TreeFixtureTool {
     /**
      * `-e treeKeep small|large`: adds the Petrov tree (with the second parent family) or the large tree as a normal local tree, opens it and
      * leaves it, so that tests needing an open tree and manual checks can run. Its title is not a fixture title, so tests leave it alone;
-     * remove it from the Trees screen afterwards.
+     * remove it from the Trees screen afterwards. `-e treeSoon 1` moves the first three birthdays of living people to 3 and 10 days
+     * from today and 5 days ago (same years), so that Home shows upcoming cards and a recent row.
      */
     @Test
     fun keep() {
@@ -29,6 +30,15 @@ class TreeFixtureTool {
         assumeTrue("not requested", kind != null)
         GeniGlue.install()
         val gedcom = if (kind == "large") TreeFixture.large() else TreeFixture.build(multi = true)
+        if (InstrumentationRegistry.getArguments().getString("treeSoon") != null) {
+            // Living people: Home leaves out the birthdays of the dead
+            val births = gedcom.people.filter { person -> person.eventsFacts.none { it.tag == "DEAT" } }
+                .flatMap { it.eventsFacts }.filter { it.tag == "BIRT" && it.date?.trim()?.length == 4 }
+            births.take(3).zip(listOf(3L, 10L, -5L)) { birth, days ->
+                val day = java.time.LocalDate.now().plusDays(days)
+                birth.date = "${day.dayOfMonth} ${day.month.name.take(3)} ${birth.date.trim()}"
+            }
+        }
         val treeId = TreeFixture.open(gedcom, if (kind == "large") "I1" else "I3")
         app.familygem.Global.settings.currentTree.title = if (kind == "large") "Large test tree" else "Petrov test tree" // Not a fixture title: tests do not remove it
         app.familygem.Global.settings.save()

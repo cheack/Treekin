@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
@@ -247,23 +248,28 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
         val c = TreekinTheme.colors
         Column(modifier = Modifier.fillMaxSize().background(c.background)) {
             // No spacing of the list itself: the section headers bring their own space above and below.
-            // On a tablet the content keeps a readable centered column; the list still scrolls from its edges
+            // On a tablet the content keeps a readable centered column, or on a wide window two columns under the attention banner:
+            // upcoming at the start, recent changes at the end. The list still scrolls from its edges
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
-                val side = maxOf(16.dp, (maxWidth - app.familygem.geni.ui.ReadableWidth.MAX_DP.dp) / 2)
+                val layout = HomeColumns.layout(maxWidth.value, LocalDensity.current.fontScale, app.familygem.geni.ui.ReadableWidth.MAX_DP.toFloat())
+                // Both columns need something: one column rather than half an empty screen
+                val two = layout.twoColumns && upcoming.isNotEmpty() && recent.isNotEmpty()
+                val side = if (two) layout.side.dp else HomeColumns.side(maxWidth.value, app.familygem.geni.ui.ReadableWidth.MAX_DP.toFloat()).dp
                 LazyColumn(modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = side, top = 24.dp + app.familygem.geni.ui.LocalStatusBar.current, end = side,
                         bottom = 16.dp + app.familygem.geni.ui.LocalBottomBar.current)) {
                     item { HomeHeader(c) }
                     if (attention > 0) item { AttentionBanner(c, Modifier.padding(top = 20.dp)) }
-                    if (upcoming.isNotEmpty()) item {
-                        Column {
-                            SectionHeader(getString(GR.string.geni_home_upcoming))
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                itemsIndexed(upcoming) { index, row -> UpcomingCard(c, row, index == 0) }
-                            }
+                    if (two) item {
+                        // Level section titles: the recent header's action is taller than the upcoming one
+                        Row(horizontalArrangement = Arrangement.spacedBy(HomeColumns.GAP_DP.dp)) {
+                            Box(Modifier.weight(1f).alignBy(FirstBaseline)) { UpcomingSection(c) }
+                            Box(Modifier.weight(1f).alignBy(FirstBaseline)) { RecentSection(c) }
                         }
+                    } else {
+                        if (upcoming.isNotEmpty()) item { UpcomingSection(c) }
+                        item { RecentSection(c) }
                     }
-                    item { RecentSection(c) }
                 }
             }
         }
@@ -342,6 +348,16 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
                     color = if (first) c.onWarningContainer else c.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.weight(1f))
                 Text(row.event.years.toString(), style = t.title)
+            }
+        }
+    }
+
+    @Composable
+    private fun UpcomingSection(c: TreekinColors) {
+        Column {
+            SectionHeader(getString(GR.string.geni_home_upcoming))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                itemsIndexed(upcoming) { index, row -> UpcomingCard(c, row, index == 0) }
             }
         }
     }
