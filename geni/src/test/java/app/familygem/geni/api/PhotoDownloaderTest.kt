@@ -134,6 +134,19 @@ class PhotoDownloaderTest {
     }
 
     @Test
+    fun truncatedPhotoFailsAndKeepsTheCurrentFile() = runTest {
+        // The connection ends after 100 of the 200 bytes the response announced
+        server.enqueue(MockResponse.Builder().code(200).addHeader("Content-Type", "image/jpeg")
+            .body(okio.Buffer().write(ByteArray(100))).setHeader("Content-Length", 200)
+            .onResponseEnd(mockwebserver3.SocketEffect.CloseSocket(true, true, true)).build())
+        val target = folder.root.resolve("t.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val error = runCatching { downloader().download(server.url("/p.jpg").toString(), target) }.exceptionOrNull()
+        assertTrue(error is IOException)
+        assertArrayEquals(byteArrayOf(1, 2, 3), target.readBytes())
+        assertEquals(listOf("t.jpg"), folder.root.list()!!.toList()) // No staging file left
+    }
+
+    @Test
     fun refusesHttpByDefault() = runTest {
         val error = runCatching {
             PhotoDownloader().download("http://example.com/p.jpg", folder.root.resolve("g.jpg"))
