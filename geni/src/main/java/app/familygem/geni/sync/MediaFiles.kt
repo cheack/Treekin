@@ -26,6 +26,8 @@ internal object MediaFiles {
      */
     suspend fun deleteIfUnused(store: SyncStore, host: TreeHost, treeId: Int, fileName: String?) {
         if (fileName == null || store.photoLinks(treeId).any { it.fileName == fileName }) return
+        // Auto Save off: the media is gone only in memory, and a discard brings it back; the file stays (at worst unused)
+        if (!host.savesEdits(treeId)) return
         if (host.edit(treeId) { gedcom -> names(gedcom).any { it == fileName } }) return
         withContext(Dispatchers.IO) { File(host.mediaDir(treeId), fileName).delete() }
     }

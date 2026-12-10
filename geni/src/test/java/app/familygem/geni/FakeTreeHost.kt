@@ -22,6 +22,8 @@ open class FakeTreeHost : TreeHost {
 
     override suspend fun savesEdits(treeId: Int) = savesEdits
 
+    override suspend fun <T> readOpen(treeId: Int, block: (Gedcom) -> T): T? = trees[treeId]?.let(block)
+
     override suspend fun createTree(title: String, gedcom: Gedcom, onReserved: suspend (Int) -> Unit): Int {
         if (oneTree && trees.isNotEmpty()) throw TreeLimitException()
         val id = (trees.keys.maxOrNull() ?: 0) + 1

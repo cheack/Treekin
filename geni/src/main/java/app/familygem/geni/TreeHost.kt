@@ -29,6 +29,9 @@ interface TreeHost {
      */
     suspend fun savesEdits(treeId: Int): Boolean = true
 
+    /** Runs [block] on the tree if it is open (in memory, nothing saved); null if it is not open. Cheap: no file is read. */
+    suspend fun <T> readOpen(treeId: Int, block: (Gedcom) -> T): T? = null
+
     /**
      * A person as the tree is saved on disk (not the unsaved edits of an open tree), or null if the tree has no such person.
      * Read-only, with no screen or tree side effects. Throws if the saved tree cannot be read (e.g. during a write).

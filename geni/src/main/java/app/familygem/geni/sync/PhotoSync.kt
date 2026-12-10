@@ -45,7 +45,7 @@ class PhotoSync(
         if (guard.isDeleted(treeId, photo.id)) return false
         val dir = host.mediaDir(treeId)
         fun present(link: PhotoLink?) = link?.fileName?.let { File(dir, it).isFile } == true
-        if (main?.geniPhotoId == photo.id && present(main)) return false
+        if (main?.geniPhotoId == photo.id && present(main) && attached(treeId, personGedcomId, photo.id)) return false
         val known = links.firstOrNull { it.geniPhotoId == photo.id }
         return attachFetched(treeId, profile.id, personGedcomId, photo, known?.fileName?.takeIf { present(known) }, asMain = true)
     }
@@ -57,9 +57,17 @@ class PhotoSync(
     suspend fun addAlbumPhoto(treeId: Int, geniProfileId: String, personGedcomId: String, photo: GeniPhoto): Boolean {
         if (guard.isDeleted(treeId, photo.id)) return false
         val known = store.photoLinks(treeId, geniProfileId).firstOrNull { it.geniPhotoId == photo.id }
-        if (known?.fileName?.let { File(host.mediaDir(treeId), it).isFile } == true) return false
+        if (known?.fileName?.let { File(host.mediaDir(treeId), it).isFile } == true && attached(treeId, personGedcomId, photo.id)) return false
         return attachFetched(treeId, geniProfileId, personGedcomId, photo, null, asMain = false)
     }
+
+    /**
+     * True unless the open tree lacks the photo's media on the person: a link and a file are not enough when an unsaved attachment
+     * was discarded (Auto Save off). A tree that is not open is not read: true.
+     */
+    private suspend fun attached(treeId: Int, personGedcomId: String, photoId: String): Boolean = host.readOpen(treeId) { gedcom ->
+        gedcom.people.orEmpty().firstOrNull { it.id == personGedcomId }?.media.orEmpty().any { GeniMapper.getTag(it, PHOTO_TAG) == photoId }
+    } ?: true
 
     /** A downloaded file waiting in the media folder under a staging name, and the name it gets when published. */
     private class Staged(val file: File, val fileName: String)

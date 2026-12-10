@@ -105,6 +105,24 @@ class PhotoSyncTest {
     }
 
     @Test
+    fun photoWhoseMediaWasDiscardedIsAttachedAgain() = runTest {
+        sync.sync(treeId, profile("photo-7"), "I1")
+        person.media = mutableListOf() // Auto Save off: the user discarded the unsaved attachment; link and file stay
+        assertTrue(sync.sync(treeId, profile("photo-7"), "I1"))
+        assertEquals("photo-7", GeniMapper.getTag(person.media.single(), PhotoSync.PHOTO_TAG))
+        assertEquals(1, downloads.size) // The file on the device is used again
+    }
+
+    @Test
+    fun removalWithAutoSaveOffKeepsTheFile() = runTest {
+        sync.sync(treeId, profile("photo-7"), "I1")
+        host.savesEdits = false
+        assertTrue(sync.removeLocal(treeId, "profile-1", "I1", "photo-7"))
+        assertTrue(person.media.isEmpty())
+        assertTrue(File(dir(), "geni-photo-7.jpg").isFile) // A discard would bring the media back
+    }
+
+    @Test
     fun changedMainPhotoBecomesPrimaryAndOldOneStaysAsAlbumPhoto() = runTest {
         sync.sync(treeId, profile("photo-7"), "I1")
         assertTrue(sync.sync(treeId, profile("photo-8"), "I1"))

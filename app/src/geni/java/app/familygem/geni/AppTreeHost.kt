@@ -89,6 +89,10 @@ object AppTreeHost : TreeHost {
         Global.settings.autoSave || Global.gc == null || Global.settings.openTree != treeId
     }
 
+    override suspend fun <T> readOpen(treeId: Int, block: (Gedcom) -> T): T? = withContext(Dispatchers.Main) {
+        Global.gc?.takeIf { Global.settings.openTree == treeId }?.let(block)
+    }
+
     /** Runs the block on the open tree if it is [treeId], on the main thread. */
     private suspend fun <T> editOpened(treeId: Int, block: (Gedcom) -> T): Pair<Gedcom, T>? = withContext(Dispatchers.Main) {
         Global.gc?.takeIf { Global.settings.openTree == treeId }?.let { it to block(it) }
