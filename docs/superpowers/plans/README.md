@@ -54,7 +54,7 @@ Plan: [2026-11-16-geni-2-read-path.md](2026-11-16-geni-2-read-path.md)
 - [x] `NonCancellable` around save and links after the merge block (the locked block runs to its end)
 - [x] Thread-safe `Geni.client`; `treeExists` on the main thread (the client was already created once under a lock; treeExists and rootOf now read a copied array)
 - [x] Shared file lock with upstream saves of `N.json` (already in place: every write of N.json goes through TreeUtil.saveJson and its per-tree lock, the Geni host included)
-- [ ] Create the Geni tree outside the login screen's scope, so leaving the screen cannot leave a half-made tree
+- [x] Create the Geni tree outside the login screen's scope, so leaving the screen cannot leave a half-made tree (already in place: GeniLoginViewModel.create runs the setup under NonCancellable once it holds its lock, and the next sign-in finishes an interrupted one)
 - [ ] `refreshData` (generation count) off the main thread for large trees; measure a tree of about 5000 people
 
 ## 3. Write path
