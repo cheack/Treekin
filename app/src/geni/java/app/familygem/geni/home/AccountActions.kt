@@ -12,6 +12,8 @@ import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.getSystemService
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import app.familygem.AboutActivity
 import app.familygem.GeniReminderTime
 import app.familygem.Global
@@ -218,5 +220,23 @@ object AccountActions {
         // The user moved on while the diagram was drawing: no save dialog over another page
         if (!fragment.isResumed) return
         fragment.generatePdf()
+        backToAccountAfterSaving(fragment)
+    }
+
+    /** The PDF was asked for on Account: once the save dialog closes (saved or cancelled), the user is taken back there, not left on the Tree. */
+    private fun backToAccountAfterSaving(fragment: DiagramFragment) {
+        val main = fragment.activity as? MainActivity ?: return
+        val back = ExportReturn(System.currentTimeMillis())
+        main.lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onPause(owner: LifecycleOwner) = back.paused(System.currentTimeMillis())
+
+            override fun onResume(owner: LifecycleOwner) {
+                val toAccount = back.resumed(diagramInFront = main.frontFragment === fragment)
+                if (back.done) owner.lifecycle.removeObserver(this)
+                if (toAccount) MainTabs.show(main, MainTab.ACCOUNT)
+            }
+
+            override fun onDestroy(owner: LifecycleOwner) = owner.lifecycle.removeObserver(this)
+        })
     }
 }
