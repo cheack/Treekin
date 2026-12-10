@@ -1,0 +1,23 @@
+# Releases from Conventional Commits (rules in CLAUDE.md): on every push to geni, release-please keeps a release PR
+# with the next version, CHANGELOG.md and the version in app/geni.gradle. Merging that PR tags treekin-vX.Y.Z
+# and publishes the GitHub release. Needs "Allow GitHub Actions to create and approve pull requests" in the repo settings.
+name: Release
+
+on:
+  push:
+    branches: [geni]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          target-branch: geni
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
