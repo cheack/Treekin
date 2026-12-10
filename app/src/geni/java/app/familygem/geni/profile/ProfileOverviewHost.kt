@@ -107,7 +107,8 @@ object ProfileOverviewHost {
         if (activity.intent.hasExtra(Extra.PAGE)) return
         val content = activity.findViewById<ViewGroup>(android.R.id.content)
         val view = ComposeView(activity).apply {
-            isClickable = true
+            isClickable = true // Taps stop here and do not reach the pages
+            isFocusable = false // A clickable view is focusable by default: the keyboard goes to the controls inside
             elevation = 100f // Above the toolbar and the floating button of the pages
         }
         val pages = content.getChildAt(0)
@@ -115,6 +116,9 @@ object ProfileOverviewHost {
         holders[activity] = holder
         // The pages underneath stay out of accessibility while the card covers them; the singleton must not keep the activity
         pages?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        // ... and out of Tab and D-pad: the keyboard would walk the hidden tabs, facts and floating button instead of the card
+        (pages as? ViewGroup)?.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        pages?.findFocus()?.clearFocus()
         activity.lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
             override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) {
                 holders.remove(activity)
@@ -234,13 +238,13 @@ object ProfileOverviewHost {
     private fun closeRelatives(holder: Holder) {
         holder.relativesBack?.isEnabled = false
         holder.relativesView?.let { slideOut(it, holder.view) }
-        holder.view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        cover(holder.view, false)
     }
 
     private fun closeMedia(holder: Holder) {
         holder.mediaBack?.isEnabled = false
         holder.mediaView?.let { slideOut(it, holder.view) }
-        holder.view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        cover(holder.view, false)
     }
 
     /**
@@ -290,6 +294,13 @@ object ProfileOverviewHost {
      * The window slide of the other screens (`geni_slide_in` and `geni_slide_out`): the Relatives screen comes from the right edge while the
      * card moves a quarter of the width to the left; 300 ms, no fade. Android's animator scale applies, so it is off with animations off.
      */
+    /** While a screen covers the card, the card is out of accessibility and out of the keyboard's reach; [covered] false gives both back. */
+    private fun cover(card: ComposeView, covered: Boolean) {
+        card.importantForAccessibility = if (covered) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        card.descendantFocusability = if (covered) ViewGroup.FOCUS_BLOCK_DESCENDANTS else ViewGroup.FOCUS_BEFORE_DESCENDANTS
+        if (covered) card.findFocus()?.clearFocus()
+    }
+
     private fun slideIn(view: View, card: View) {
         view.animate().cancel()
         card.animate().cancel()
@@ -424,6 +435,7 @@ object ProfileOverviewHost {
             val content = activity.findViewById<ViewGroup>(android.R.id.content)
             val view = holder.relativesView ?: ComposeView(activity).apply {
                 isClickable = true
+                isFocusable = false
                 elevation = 110f // Above the card
                 holder.relativesView = this
                 val relatives = RelativesActor(activity, holder, this@Actions)
@@ -438,7 +450,7 @@ object ProfileOverviewHost {
                 content.addView(this, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             }
             slideIn(view, holder.view)
-            holder.view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            cover(holder.view, true)
             holder.relativesBack?.isEnabled = true
             rebuild(activity, holder)
         }
@@ -449,6 +461,7 @@ object ProfileOverviewHost {
             val content = activity.findViewById<ViewGroup>(android.R.id.content)
             val view = holder.mediaView ?: ComposeView(activity).apply {
                 isClickable = true
+                isFocusable = false
                 elevation = 110f // Above the card
                 holder.mediaView = this
                 val media = MediaActor(activity, holder, this@Actions)
@@ -463,7 +476,7 @@ object ProfileOverviewHost {
                 content.addView(this, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             }
             slideIn(view, holder.view)
-            holder.view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            cover(holder.view, true)
             holder.mediaBack?.isEnabled = true
             rebuild(activity, holder)
             listGeni(activity, holder)

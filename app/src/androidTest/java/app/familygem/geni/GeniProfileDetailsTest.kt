@@ -144,6 +144,43 @@ class GeniProfileDetailsTest {
     }
 
     @Test
+    fun theKeyboardStaysOnTheCard() {
+        openFacts(linkedPerson(null)).use { scenario ->
+            scenario.onActivity { activity ->
+                // The pages under the card are out of accessibility, and out of Tab and D-pad too
+                val pages = activity.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+                val reachable = activity.window.decorView.getFocusables(android.view.View.FOCUS_FORWARD)
+                assertEquals(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS, (pages as android.view.ViewGroup).descendantFocusability)
+                val hidden = reachable.filter { view -> generateSequence(view) { it.parent as? android.view.View }.any { it === pages } }
+                assertTrue("focusable under the card: $hidden", hidden.isEmpty())
+                // The card's frame is no stop of its own: Tab goes straight to Back
+                assertTrue("the card frame takes the focus", reachable.none { it is androidx.compose.ui.platform.ComposeView })
+            }
+        }
+    }
+
+    @Test
+    fun theKeyboardLeavesTheCardUnderRelatives() {
+        // Compose controls are not views, so the card's reach is its descendant focusability: blocked while Relatives covers it
+        fun card(activity: ProfileActivity): android.view.ViewGroup {
+            val content = activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+            return (0 until content.childCount).map { content.getChildAt(it) }
+                .first { it is androidx.compose.ui.platform.ComposeView && it.elevation == 100f } as android.view.ViewGroup
+        }
+        val blocked = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        openFacts(linkedPerson(null)).use { scenario ->
+            scenario.onActivity { assertTrue("the card starts blocked", card(it).descendantFocusability != blocked) }
+            scenario.onActivity { app.familygem.geni.profile.ProfileOverviewHost.actionsOf(it)!!.showFamily() }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { assertEquals("card controls reachable under Relatives", blocked, card(it).descendantFocusability) }
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { assertTrue("the card stays out of reach after Back", card(it).descendantFocusability != blocked) }
+        }
+    }
+
+    @Test
     fun anOrdinaryTreeAndAnOldSnapshotHaveNoSection() {
         GeniTrees.remove(treeId)
         openFacts(linkedPerson(details)).use {
