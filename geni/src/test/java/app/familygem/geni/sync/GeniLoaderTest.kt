@@ -124,6 +124,24 @@ class GeniLoaderTest {
         assertTrue(ids.second!!.split(',').containsAll(listOf("profile-36430", "profile-36431")))
     }
 
+    @Test
+    fun profileRemovedFromTheDeviceIsNotBroughtBackByARelativesLoad() = runTest {
+        val treeId = geniTree()
+        store.dropProfile(treeId, "profile-36431")
+        assertEquals(LoadResult.Loaded(newPeople = 7, profileId = "profile-36430"), loader().load(treeId, "profile-36430"))
+        assertEquals(7, host.trees.getValue(treeId).people.size)
+        assertEquals(null, store.link(treeId, "profile-36431"))
+    }
+
+    @Test
+    fun profileRemovedFromTheDeviceIsNeverLoaded() = runTest {
+        val treeId = geniTree()
+        store.dropProfile(treeId, "profile-36431")
+        assertEquals(LoadResult.Gone(removed = false), loader().load(treeId, "profile-36431"))
+        assertEquals(0, server.requestCount)
+        assertTrue(host.trees.getValue(treeId).people.isEmpty())
+    }
+
     private fun TestScope.photoLoader(errors: MutableList<String>, download: suspend (String, java.io.File) -> String) = GeniLoader(
         GeniClient(server.url("/api/"), tokens, RateLimiter { testScheduler.currentTime }),
         store, host, now = { 5_000L }, photos = PhotoSync(store, host, download = download), onPhotoError = { id, _ -> errors += id }

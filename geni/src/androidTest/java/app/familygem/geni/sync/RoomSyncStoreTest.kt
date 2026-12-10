@@ -53,6 +53,17 @@ class RoomSyncStoreTest {
     }
 
     @Test
+    fun droppedProfilesAreKeptPerTreeAndForgottenWithTheTree() = runTest {
+        store.dropProfile(1, "profile-2")
+        store.dropProfile(1, "profile-2")
+        store.dropProfile(2, "profile-3")
+        assertEquals(setOf("profile-2"), store.droppedProfiles(1))
+        store.deleteTree(1)
+        assertEquals(emptySet<String>(), store.droppedProfiles(1))
+        assertEquals(setOf("profile-3"), store.droppedProfiles(2))
+    }
+
+    @Test
     fun deleteTreeRemovesLinks() = runTest {
         store.saveTree(GeniTreeInfo(1, "profile-1"))
         store.saveLinks(listOf(link("profile-1", "I1"), link("union-1", "F1")))

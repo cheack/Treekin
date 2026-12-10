@@ -54,6 +54,8 @@ class GeniLoader(
     private suspend fun fetch(treeId: Int, geniProfileId: String): LoadResult {
         return try {
             store.tree(treeId) ?: return LoadResult.NotAGeniTree
+            // Removed from this device or deleted on Geni by the user: never loaded again
+            if (geniProfileId in store.droppedProfiles(treeId)) return LoadResult.Gone(removed = false)
             val family = client.immediateFamily(geniProfileId)
             // Relatives deleted or merged on Geni never come in: a person kept as local after its profile went keeps
             // the old Geni ID, and must not be relinked to it
@@ -68,10 +70,12 @@ class GeniLoader(
             // (a person another load just fully loaded would go back to an edge); once the tree changed, its links are saved even if cancelled
             val (existing, links) = writing(treeId) {
                 val existing = store.links(treeId).associateBy { it.geniId }
+                // Read under the lock: a person removed while this load fetched stays removed
+                val dropped = store.droppedProfiles(treeId)
                 val links = host.edit(treeId) { gedcom ->
                     FamilyMerger.merge(
                         gedcom, treeId, family,
-                        profiles.values.map { it.first }, unions.values.map { it.first },
+                        profiles.values.map { it.first }.filter { it.id !in dropped }, unions.values.map { it.first },
                         profiles.mapValues { it.value.second }, unions.mapValues { it.value.second },
                         existing, now()
                     )

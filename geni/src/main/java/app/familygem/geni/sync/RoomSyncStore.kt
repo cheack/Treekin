@@ -73,6 +73,10 @@ data class PhotoLinkEntity(
     val state: String
 )
 
+/** A profile whose person the user removed from this device, or deleted on Geni: loads of relatives never bring it back. */
+@Entity(tableName = "dropped_profile", primaryKeys = ["treeId", "geniId"])
+data class DroppedProfileEntity(val treeId: Int, val geniId: String)
+
 @Entity(tableName = "feed_event", primaryKeys = ["treeId", "kind", "geniId"])
 data class FeedRecordEntity(val treeId: Int, val kind: String, val geniId: String, val gedcomId: String?, val name: String?, val atMillis: Long)
 
@@ -182,9 +186,18 @@ interface SyncDao {
 
     @Query("DELETE FROM new_email WHERE treeId = :treeId")
     suspend fun deleteNewEmails(treeId: Int)
+
+    @Upsert
+    suspend fun saveDroppedProfile(entity: DroppedProfileEntity)
+
+    @Query("SELECT geniId FROM dropped_profile WHERE treeId = :treeId")
+    suspend fun droppedProfiles(treeId: Int): List<String>
+
+    @Query("DELETE FROM dropped_profile WHERE treeId = :treeId")
+    suspend fun deleteDroppedProfiles(treeId: Int)
 }
 
-@Database(entities = [GeniTreeEntity::class, GeniLinkEntity::class, UploadJobEntity::class, PhotoLinkEntity::class, FeedRecordEntity::class, NewEmailEntity::class], version = 10, exportSchema = false)
+@Database(entities = [GeniTreeEntity::class, GeniLinkEntity::class, UploadJobEntity::class, PhotoLinkEntity::class, FeedRecordEntity::class, NewEmailEntity::class, DroppedProfileEntity::class], version = 11, exportSchema = false)
 abstract class SyncDatabase : RoomDatabase() {
     abstract fun dao(): SyncDao
 
@@ -270,8 +283,17 @@ abstract class SyncDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 11: profiles removed from the device or deleted on Geni, which loads of relatives skip. */
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `dropped_profile` (`treeId` INTEGER NOT NULL, `geniId` TEXT NOT NULL, PRIMARY KEY(`treeId`, `geniId`))"
+                )
+            }
+        }
+
         /** Every migration, in order: the app and the tests open the database with this same list. */
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
     }
 }
 
@@ -339,7 +361,12 @@ class RoomSyncStore(private val dao: SyncDao) : SyncStore {
         if (email.isNullOrBlank()) dao.deleteNewEmail(treeId, gedcomId) else dao.saveNewEmail(NewEmailEntity(treeId, gedcomId, email))
     }
 
+    override suspend fun dropProfile(treeId: Int, geniId: String) = dao.saveDroppedProfile(DroppedProfileEntity(treeId, geniId))
+
+    override suspend fun droppedProfiles(treeId: Int) = dao.droppedProfiles(treeId).toSet()
+
     override suspend fun deleteTree(treeId: Int) {
+        dao.deleteDroppedProfiles(treeId)
         dao.deleteNewEmails(treeId)
         dao.deleteFeedRecords(treeId)
         dao.deletePhotoLinks(treeId)

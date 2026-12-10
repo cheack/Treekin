@@ -17,6 +17,8 @@ class PersonRemoval(private val store: SyncStore, private val host: TreeHost, pr
     suspend fun removeFromTree(treeId: Int, geniId: String, why: FeedRecordKind = FeedRecordKind.REMOVED_FROM_DEVICE): Boolean {
         if (store.tree(treeId)?.rootGeniId == geniId) return false
         val link = store.link(treeId, geniId) ?: return false
+        // First: a load running now, or a later load of a relative, must not bring the person back
+        store.dropProfile(treeId, geniId)
         var emptied: List<String>? = null
         var name: String? = null
         val unionLinks = store.unionLinks(treeId).associateBy { it.gedcomId }
