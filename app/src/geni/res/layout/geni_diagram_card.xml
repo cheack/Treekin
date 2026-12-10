@@ -75,11 +75,13 @@
                 android:textStyle="italic"
                 tools:text="Title" />
 
+            <!-- No taller line for a fallback font (an Arabic month name): the fixed card would push the badge off its bottom -->
             <TextView
                 android:id="@+id/card_data"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fallbackLineSpacing="false"
                 android:maxLines="2"
                 android:textSize="12sp"
                 tools:text="1950 – 2020" />
