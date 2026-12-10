@@ -17,6 +17,7 @@ import mockwebserver3.RecordedRequest
 import org.folg.gedcom.model.Gedcom
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -109,6 +110,40 @@ class GeniLoaderTest {
         first.await()
         second.await()
         assertEquals(listOf("read", "save", "read", "save"), events.toList())
+    }
+
+    @Test
+    fun removalWaitsForALoadThatIsMergingTheTree() = runTest {
+        val treeId = geniTree()
+        loader().load(treeId, "profile-36430")
+        val reading = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val gated = object : InMemorySyncStore() {
+            override suspend fun links(treeId: Int): List<GeniLink> {
+                if (!reading.isCompleted) {
+                    reading.complete(Unit)
+                    release.await() // The load holds the lock here, between its read and its save
+                }
+                return super.links(treeId)
+            }
+        }.also { it.trees.putAll(store.trees); it.linkMap.putAll(store.linkMap) }
+        val load = async(kotlinx.coroutines.Dispatchers.Default) {
+            GeniLoader(GeniClient(server.url("/api/"), tokens, RateLimiter { testScheduler.currentTime }), gated, host, now = { 5_000L })
+                .load(treeId, "profile-36430")
+        }
+        reading.await()
+        val removal = async(kotlinx.coroutines.Dispatchers.Default) { PersonRemoval(gated, host).removeFromTree(treeId, "profile-36431") }
+        val removedEarly = try {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { kotlinx.coroutines.delay(500) }
+            host.trees.getValue(treeId).people.none { app.familygem.geni.map.GeniMapper.getGeniId(it) == "profile-36431" }
+        } finally {
+            release.complete(Unit)
+        }
+        assertFalse(removedEarly) // It waited for the load to save its links
+        load.await()
+        assertTrue(removal.await())
+        assertTrue(host.trees.getValue(treeId).people.none { app.familygem.geni.map.GeniMapper.getGeniId(it) == "profile-36431" })
+        assertEquals(null, gated.link(treeId, "profile-36431"))
     }
 
     @Test

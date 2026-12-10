@@ -14,7 +14,11 @@ class PersonRemoval(private val store: SyncStore, private val host: TreeHost, pr
      * @param why What the Home feed tells: removed from this device, or deleted on Geni by the user
      * @return false if the tree has no such person, or it is the root
      */
-    suspend fun removeFromTree(treeId: Int, geniId: String, why: FeedRecordKind = FeedRecordKind.REMOVED_FROM_DEVICE): Boolean {
+    suspend fun removeFromTree(treeId: Int, geniId: String, why: FeedRecordKind = FeedRecordKind.REMOVED_FROM_DEVICE): Boolean =
+        // Under the loads' lock: a load cannot bring the person back between the removal and its link writes
+        LinkLock.writing(treeId) { remove(treeId, geniId, why) }
+
+    private suspend fun remove(treeId: Int, geniId: String, why: FeedRecordKind): Boolean {
         if (store.tree(treeId)?.rootGeniId == geniId) return false
         val link = store.link(treeId, geniId) ?: return false
         // First: a load running now, or a later load of a relative, must not bring the person back

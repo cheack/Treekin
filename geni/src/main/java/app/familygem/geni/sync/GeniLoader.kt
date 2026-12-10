@@ -8,8 +8,6 @@ import app.familygem.geni.api.GeniProfile
 import app.familygem.geni.api.geniId
 import app.familygem.geni.map.GeniMapper
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.folg.gedcom.model.Gedcom
@@ -200,8 +198,7 @@ class GeniLoader(
     }
 
     /** Runs [block] under the tree's link lock, and to its end even if the caller is cancelled once it started. */
-    private suspend fun <T> writing(treeId: Int, block: suspend () -> T): T =
-        linkLocks.getOrPut(treeId) { Mutex() }.withLock { withContext(NonCancellable) { block() } }
+    private suspend fun <T> writing(treeId: Int, block: suspend () -> T): T = LinkLock.writing(treeId, block)
 
     /**
      * Creates the tree of the signed-in account, rooted at the profile of the account, or finishes the setup of an interrupted one.
@@ -268,9 +265,6 @@ class GeniLoader(
     private companion object {
         /** One setup at a time for the whole app: every screen builds its own loader. */
         val setupLock = Mutex()
-
-        /** Per tree: reading, merging and saving the links of a load, for the whole app (every screen builds its own loader). */
-        val linkLocks = java.util.concurrent.ConcurrentHashMap<Int, Mutex>()
     }
 }
 
