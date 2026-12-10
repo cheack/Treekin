@@ -319,6 +319,13 @@ Roadmap: [2026-11-26-modern-ui-roadmap.md](2026-11-26-modern-ui-roadmap.md). Kee
 - [ ] 9. Tablet and foldable layouts (after device verification) — People with a Profile pane, single-pane fallback, and Edit profile event-pane checks with draft retention. [Scope](2026-11-26-modern-ui-roadmap.md#9-tablet-and-foldable-layouts)
 - [ ] 10. Modern UI device verification (next) — TalkBack, RTL, landscape, large text, navigation, offline and conflict flows, and current Tree usability and performance. [Plan](2026-12-03-treekin-device-verification.md)
 
+## 13. App log and problem reports
+
+Design: [2026-12-10-app-log-and-reports-design.md](../specs/2026-12-10-app-log-and-reports-design.md). Plan: [2026-12-10-app-log-and-reports.md](2026-12-10-app-log-and-reports.md). A capped, redacted log on the device; a report leaves only when the user sends it, by email or as a GitHub issue. Committed directly to `geni`, no PRs.
+
+- [x] 1. Log core: Timber, the redacted log file, screens, Geni API calls, sync and account lines, crash recording and Android's exit reasons (2026-12-10; API, sync and save lines not seen on a device yet: the emulator is signed out)
+- [ ] 2. Reports: the report zip, email and GitHub routes, the offer after a crash or freeze, Send report on sync and sign-in errors, About rows, privacy policy
+
 ## Other tasks
 
 - [x] Register a Geni sandbox app and fill `geni.properties` (`geniAppId`, `geniHost=sandbox.geni.com`)
@@ -350,6 +357,7 @@ Roadmap: [2026-11-26-modern-ui-roadmap.md](2026-11-26-modern-ui-roadmap.md). Kee
 ## Progress log
 
 One line per merged PR or finished stage, newest first: what now works for the user, and the PR.
+- 2026-12-10: Treekin keeps a log on the device (about 2 MB, 14 days, no names or tokens): screens, Geni calls, uploads, logins, and crashes with their trace. Sending it comes next. Committed directly, no PR.
 - 2026-12-09: Media in the main menu is a Treekin grid: each photo or document with whom it belongs to (a person, a couple, a source, or shared and how often used); a tap opens the Media card, a long press deletes; the media picker shows the shared media the same way. The Tree has a Full screen button, and the person panel under the tree is gone: a second tap on the selected card opens the profile. Committed directly, no PR.
 - 2026-12-09: A photo or document opens a Media card in the Treekin design: a large preview, its type, notes, who it belongs to, and its actions (choose file, Geni details and tag, delete). "Make shared media" and "Untag on Geni" are no longer offered in the media menus. Committed directly, no PR.
 - 2026-12-09: "See all" in Photos and documents opens a new screen in the Treekin design: a grid of photos and documents with their titles and how many records share them, "Add a photo or document", and the same long-press menu as before. Committed directly, no PR.

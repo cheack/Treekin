@@ -183,9 +183,9 @@
 
 ### Task 7: PR 1 wrap-up
 
-- [ ] **Step 1:** Add section "13. App log and problem reports" to `docs/superpowers/plans/README.md` with two items (PR 1 log core, PR 2 reports) pointing to this plan; tick PR 1 when merged.
-- [ ] **Step 2:** Commit `docs(roadmap): add the app log and reports stage`.
-- [ ] **Step 3:** Push `geni-log-1`, open the PR into `geni`, run the CodeRabbit loop, merge with `--merge`, add the progress-log line, delete the branch.
+- [x] **Step 1:** Add section "13. App log and problem reports" to `docs/superpowers/plans/README.md` with two items (PR 1 log core, PR 2 reports) pointing to this plan; tick PR 1 when merged.
+- [x] **Step 2:** Commit `docs(roadmap): add the app log and reports stage`.
+- [x] **Step 3:** (dropped: owner asked for direct commits to `geni`, no PRs) Push `geni-log-1`, open the PR into `geni`, run the CodeRabbit loop, merge with `--merge`, add the progress-log line, delete the branch.
 
 ---
 
