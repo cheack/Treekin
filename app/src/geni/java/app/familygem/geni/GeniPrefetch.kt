@@ -32,6 +32,30 @@ object GeniPrefetch {
     private val mutexes = mutableMapOf<Int, Mutex>()
     /** Trees with a daily refresh queued or running. */
     private val dailyRunning = mutableSetOf<Int>()
+    /** Trees of [dailyRunning] for which another trigger arrived: checked again once their pass ends. */
+    private val dailyMissed = mutableSetOf<Int>()
+    private const val PREFS = "geni_refresh"
+    private const val CHECK_MILLIS = 3600 * 1000L
+    private var timer: kotlinx.coroutines.Job? = null
+
+    /** Checks the daily refresh every hour while the app process lives, so an app kept open for days on one Wi-Fi refreshes too. */
+    @Synchronized
+    fun startTimer(context: Context) {
+        if (timer?.isActive == true) return
+        val app = context.applicationContext
+        timer = scope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(CHECK_MILLIS)
+                dailyRefresh(app)
+            }
+        }
+    }
+
+    /** Forgets the daily refresh time of a deleted tree, so a new tree with the same ID gets its first pass. */
+    fun forget(context: Context, treeId: Int) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove("tree$treeId").remove("tree${treeId}_scope").apply()
+    }
 
     /**
      * Queues a prefetch after any other prefetch of the same tree.
@@ -115,18 +139,20 @@ object GeniPrefetch {
         scope.launch {
             try {
                 val metered = metered(app)
-                val prefs = app.getSharedPreferences("geni_refresh", Context.MODE_PRIVATE)
+                val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 val now = System.currentTimeMillis()
                 for (tree in Geni.store(app).trees()) {
                     if (!withContext(Dispatchers.Main) { AppTreeHost.treeExists(tree.treeId) }) continue
                     val key = "tree${tree.treeId}"
+                    val scopeKey = "tree${tree.treeId}_scope"
                     // Reserved in memory before queueing, so a second trigger (app start and network) does not queue it again;
                     // the time is saved only after a complete pass, so a pass cut short (app closed, login needed,
                     // metered network, failed loads) is due again at the next trigger
+                    // A trigger during a pass is not lost: the tree is checked again when the pass ends
+                    val last = LoadPolicy.dailyRefreshLast(prefs.getLong(key, -1).takeIf { it >= 0 }, prefs.getString(scopeKey, null), tree)
                     val admitted = synchronized(dailyRunning) {
-                        tree.treeId !in dailyRunning &&
-                                LoadPolicy.dailyRefreshDue(prefs.getLong(key, -1).takeIf { it >= 0 }, now, metered) &&
-                                dailyRunning.add(tree.treeId)
+                        if (tree.treeId in dailyRunning) dailyMissed.add(tree.treeId)
+                        tree.treeId !in dailyRunning && LoadPolicy.dailyRefreshDue(last, now, metered) && dailyRunning.add(tree.treeId)
                     }
                     if (!admitted) continue
                     Timber.tag(TAG).i("Daily refresh of tree ${tree.treeId}")
@@ -134,15 +160,19 @@ object GeniPrefetch {
                         try {
                             if (!GeniSettings.dailyRefresh(context)) return@queue // Switched off while it waited in the queue
                             val info = Geni.store(context).tree(tree.treeId) ?: return@queue // The root may have moved meanwhile
-                            if (run(context, info.treeId, info.rootGeniId, info.prefetchDepth, unmeteredOnly = true, progress = progress)) {
-                                prefs.edit().putLong(key, System.currentTimeMillis()).apply()
+                            val completed = run(context, info.treeId, info.rootGeniId, info.prefetchDepth, unmeteredOnly = true, progress = progress)
+                            // Saved only for the root and depth the pass covered, and not for a tree deleted meanwhile
+                            val covered = LoadPolicy.dailyRefreshScope(info)
+                            if (completed && Geni.store(context).tree(info.treeId)?.let(LoadPolicy::dailyRefreshScope) == covered) {
+                                prefs.edit().putLong(key, System.currentTimeMillis()).putString(scopeKey, covered).apply()
                             }
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
                             Timber.tag(TAG).e(e, "Daily refresh of tree ${tree.treeId} failed")
                         } finally {
-                            synchronized(dailyRunning) { dailyRunning.remove(tree.treeId) }
+                            val again = synchronized(dailyRunning) { dailyRunning.remove(tree.treeId); dailyMissed.remove(tree.treeId) }
+                            if (again) dailyRefresh(context)
                         }
                     }
                 }

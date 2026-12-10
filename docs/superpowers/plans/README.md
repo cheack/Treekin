@@ -116,9 +116,9 @@ Plan: [2026-11-17-geni-4-refresh-conflicts.md](2026-11-17-geni-4-refresh-conflic
 - [x] Resume a "deleted on Geni" resolution or a profile move interrupted between the tree save and the link writes (the next load finishes a move whose person already carries the survivor ID (GeniLoaderTest.moveStoppedAfterTheTreeSaveIsFinishedByTheNextLoad); a removal leaves a link to a missing person, which the next load deletes; a kept resolution shows its conflict again)
 - [x] A deleted profile whose person has only local data (no upload job): offer the keep-or-remove choice too (kept as a local person with a Home notice "Gone from Geni; kept on this device with your data"; the user may delete it)
 - [x] With Auto Save off, a removal or move changes links before the tree is saved; reconcile if the user discards it (removals and moves wait while the open tree does not save edits (TreeHost.savesEdits); GeniLoaderTest.removalWaitsWhileTheOpenTreeIsNotSaved)
-- [ ] Daily refresh while the app stays open for days on the same Wi-Fi: add a time-based trigger
-- [ ] A Wi-Fi trigger that arrives while the tree's daily pass is still finishing is dropped until the next trigger
-- [ ] Daily refresh time kept per tree ID: clear it when a tree is deleted, and do not save it if the root or depth changed during the pass
+- [x] Daily refresh while the app stays open for days on the same Wi-Fi: add a time-based trigger (GeniPrefetch.startTimer checks every hour while the process lives)
+- [x] A Wi-Fi trigger that arrives while the tree's daily pass is still finishing is dropped until the next trigger (such a trigger marks the tree, which is checked again when its pass ends)
+- [x] Daily refresh time kept per tree ID: clear it when a tree is deleted, and do not save it if the root or depth changed during the pass (cleared on tree delete; saved with the root and depth it covered, and only if they still hold; LoadPolicyTest.dailyPassCountsOnlyForTheRootAndDepthItCovered)
 - [ ] A family emptied by a removal keeps marriage or divorce edits not uploaded yet (compare with its union snapshot)
 
 ## 5. Upstream UI rules

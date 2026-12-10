@@ -17,4 +17,10 @@ object LoadPolicy {
     /** The background refresh of a tree's radius runs once a day, and only on an unmetered network (Wi-Fi). */
     fun dailyRefreshDue(lastMillis: Long?, nowMillis: Long, metered: Boolean): Boolean =
         !metered && (lastMillis == null || nowMillis - lastMillis > DAY_MILLIS)
+
+    /** What a daily pass covered: a pass saved for another root or depth does not count for the tree as it is now. */
+    fun dailyRefreshScope(info: GeniTreeInfo): String = "${info.rootGeniId}:${info.prefetchDepth}"
+
+    /** The time of the last complete pass that still counts, given the [scope] it was saved for and the tree as it is now. */
+    fun dailyRefreshLast(lastMillis: Long?, scope: String?, info: GeniTreeInfo): Long? = lastMillis?.takeIf { scope == dailyRefreshScope(info) }
 }

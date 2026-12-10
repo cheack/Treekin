@@ -89,6 +89,7 @@ object GeniGlue {
             Geni.resumeUploads = { GeniSync.resume(Global.context) }
             GeniSync.resume(Global.context) // Uploads left by an earlier run of the app
             GeniPrefetch.dailyRefresh(Global.context)
+            GeniPrefetch.startTimer(Global.context)
         }
         // Registers once; a registration that failed is tried again here
         if (Geni.isConfigured) GeniSync.watchNetwork(Global.context)
@@ -385,6 +386,7 @@ object GeniGlue {
     fun onTreeDeleted(treeId: Int) {
         install()
         Geni.forgetTree(Global.context, treeId, scope)
+        GeniPrefetch.forget(Global.context, treeId)
     }
 
     /** Loads the person's relatives from Geni when the person card opens, if needed; then refreshes the card. */
