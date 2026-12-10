@@ -32,7 +32,10 @@ try {
     }.standardOutput.asText.get().trim()
 } catch (Exception ignored) {
 }
-def geniRedirectScheme = geniRedirectUri.contains('://') ? geniRedirectUri.substring(0, geniRedirectUri.indexOf('://')) : 'net.cheack.treekin.unset'
+// Lower case: Android matches intent-filter schemes case-sensitively and expects them in lower case
+def geniRedirectScheme = (geniRedirectUri.contains('://') ? geniRedirectUri.substring(0, geniRedirectUri.indexOf('://')) : 'net.cheack.treekin.unset').toLowerCase(Locale.ROOT)
+// A property value as a Java string literal: a quote or backslash in geni.properties must not break BuildConfig
+def javaString = { String value -> '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"' }
 
 android {
     namespace = 'app.familygem.geni'
@@ -44,11 +47,11 @@ android {
     }
     defaultConfig {
         minSdk = 23
-        buildConfigField 'String', 'GENI_APP_ID', '"' + geniAppId + '"'
-        buildConfigField 'String', 'GENI_HOST', '"' + geniHost + '"'
-        buildConfigField 'String', 'GENI_REDIRECT_URI', '"' + geniRedirectUri + '"'
-        buildConfigField 'String', 'GIT_COMMIT', '"' + gitCommit + '"'
-        buildConfigField 'String', 'REPORT_EMAIL', '"' + reportEmail + '"'
+        buildConfigField 'String', 'GENI_APP_ID', javaString(geniAppId)
+        buildConfigField 'String', 'GENI_HOST', javaString(geniHost)
+        buildConfigField 'String', 'GENI_REDIRECT_URI', javaString(geniRedirectUri)
+        buildConfigField 'String', 'GIT_COMMIT', javaString(gitCommit)
+        buildConfigField 'String', 'REPORT_EMAIL', javaString(reportEmail)
         manifestPlaceholders = [geniRedirectScheme: geniRedirectScheme]
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         consumerProguardFiles 'consumer-rules.pro'
