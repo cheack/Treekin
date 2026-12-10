@@ -32,6 +32,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.familygem.geni.Geni
 import app.familygem.geni.MainTarget
 import app.familygem.geni.R
+import app.familygem.geni.report.ReportOffer
 import app.familygem.geni.auth.AuthResult
 import app.familygem.geni.auth.EncryptedTokenStore
 import app.familygem.geni.auth.OAuth
@@ -62,6 +63,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
     private lateinit var pendingStatus: TextView
     private lateinit var failedButton: Button
     private lateinit var conflictsButton: Button
+    private lateinit var reportButton: Button
     private lateinit var brand: LinearLayout
     private lateinit var stateArea: LinearLayout
     private lateinit var signedOutScroll: View
@@ -118,6 +120,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         failedButton.setOnClickListener { SyncRecovery.showFailed(this, lifecycleScope, ::showQueue) }
         conflictsButton = findViewById(R.id.geni_conflicts_button)
         conflictsButton.setOnClickListener { SyncRecovery.chooseConflict(this, lifecycleScope, conflictScreen::launch, ::showQueue) }
+        reportButton = findViewById(R.id.geni_report_button)
         findViewById<View>(R.id.geni_privacy_policy_link).setOnClickListener { GeniPrivacyPolicy.open(this) }
         findViewById<View>(R.id.geni_terms_link).setOnClickListener { GeniTerms.open(this) }
         applyColors(night)
@@ -289,6 +292,11 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         retryButton.visibility = if (state.canCreate) View.VISIBLE else View.GONE
         retryButton.isEnabled = true
         showStatus(text)
+        // Failures that are not the network's or the user's own can be reported
+        if (state.kind == LoginState.Kind.OPEN_FAILED || state.kind == LoginState.Kind.OTHER) {
+            reportButton.setOnClickListener { ReportOffer.show(this, "Sign-in failed (${state.kind}): ${state.message.orEmpty()}") }
+            reportButton.visibility = View.VISIBLE
+        }
     }
 
     /**
@@ -371,6 +379,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
     private fun showStatus(text: String?) {
         status.text = text
         status.visibility = if (text.isNullOrEmpty()) View.GONE else View.VISIBLE
+        reportButton.visibility = View.GONE // Shown again by a failure that can be reported
     }
 
     /** Signed out: the artboard (brand, benefits, Log in). Signed in: the Account screen with its bottom bar. */
@@ -448,7 +457,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         progress.indeterminateTintList = ColorStateList.valueOf(c.primary)
         loginButton.filled()
         retryButton.filled()
-        listOf(failedButton, conflictsButton).forEach { it.tonal() }
+        listOf(failedButton, conflictsButton, reportButton).forEach { it.tonal() }
         findViewById<TextView>(R.id.geni_login_disclaimer).setTextColor(c.variant)
         listOf(R.id.geni_privacy_policy_link, R.id.geni_terms_link).forEach {
             findViewById<TextView>(it).apply {

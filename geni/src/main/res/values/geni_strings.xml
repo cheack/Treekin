@@ -772,4 +772,5 @@
     <string name="geni_report_continue">Continue</string>
     <string name="geni_report_github_hint">The report is saved as %s. Attach this file to the issue on GitHub. Issues are public.</string>
     <string name="geni_report_failed">The report could not be made</string>
+    <string name="geni_report_send">Send report</string>
 </resources>

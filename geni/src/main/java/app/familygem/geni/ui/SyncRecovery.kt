@@ -6,6 +6,8 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import app.familygem.geni.Geni
 import app.familygem.geni.R
+import app.familygem.geni.report.ReportOffer
+import app.familygem.geni.sync.logKey
 import app.familygem.geni.sync.JobKind
 import app.familygem.geni.sync.JobState
 import app.familygem.geni.sync.SyncQueue
@@ -42,7 +44,10 @@ internal object SyncRecovery {
                     else retryAll(activity, scope, ids, done)
                 }
                 .setNegativeButton(R.string.geni_dismiss_all) { _, _ -> queueAction(activity, scope, done) { dismissFailed(failed.map { it.id }.toSet()) } }
-                .setNeutralButton(R.string.geni_close, null)
+                // Close is Back or a tap outside; the third button sends a report. Labels hold names: only kinds, keys and Geni's errors go
+                .setNeutralButton(R.string.geni_report_send) { _, _ ->
+                    ReportOffer.show(activity, failed.joinToString("\n") { "Failed ${it.kind} ${logKey(it.key)}: ${it.error.orEmpty()}" })
+                }
                 .show()
         }
     }
