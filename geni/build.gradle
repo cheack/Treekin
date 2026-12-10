@@ -6,7 +6,7 @@ plugins {
 }
 
 // Geni app settings: geni.properties in the project root (git-ignored).
-// Keys: geniAppId, geniHost (default www.geni.com, sandbox.geni.com for the sandbox),
+// Keys: geniAppId, geniHost (default www.geni.com, sandbox.geni.com for the sandbox), reportEmail (optional),
 // geniRedirectUri (default net.cheack.treekin://authorize; it must equal the Callback URL in the Geni app settings).
 // Geni cannot redirect to the <appId>://authorize URI from its docs: a numeric app ID is not a valid URI scheme.
 // The app never needs the Geni app secret: the mobile OAuth flow uses only the app ID.
@@ -19,6 +19,10 @@ if (geniPropertiesFile.exists()) {
 def geniAppId = geniProperties.getProperty('geniAppId', '').trim()
 def geniHost = geniProperties.getProperty('geniHost', 'www.geni.com').trim()
 def geniRedirectUri = geniProperties.getProperty('geniRedirectUri', 'net.cheack.treekin://authorize').trim()
+// Developer's address for problem reports (geni.properties, reportEmail); empty hides the email route.
+// Not credential.properties: when that file exists app/build.gradle expects the signing keys in it
+def reportEmail = geniProperties.getProperty('reportEmail', '').trim()
+
 // The commit the app is built from, for problem reports; empty without git
 def gitCommit = ''
 try {
@@ -44,6 +48,7 @@ android {
         buildConfigField 'String', 'GENI_HOST', '"' + geniHost + '"'
         buildConfigField 'String', 'GENI_REDIRECT_URI', '"' + geniRedirectUri + '"'
         buildConfigField 'String', 'GIT_COMMIT', '"' + gitCommit + '"'
+        buildConfigField 'String', 'REPORT_EMAIL', '"' + reportEmail + '"'
         manifestPlaceholders = [geniRedirectScheme: geniRedirectScheme]
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }

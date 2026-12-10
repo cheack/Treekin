@@ -796,4 +796,8 @@
     <string name="geni_sync_field_gone">удалён или объединён</string>
     <string name="geni_sync_field_description">описание</string>
     <string name="geni_sync_field_date">дата</string>
+    <!-- Problem reports -->
+    <string name="geni_report_email_body">Что вы делали, когда это случилось?\n\n</string>
+    <string name="geni_report_no_email_app">Не найдено приложение почты, чтобы отправить отчёт</string>
+    <string name="geni_report_no_browser">Не найден браузер, чтобы открыть GitHub</string>
 </resources>

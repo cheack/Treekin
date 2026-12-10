@@ -229,15 +229,15 @@
   - `object ReportSender { fun canEmail(): Boolean` (`BuildConfig.REPORT_EMAIL.isNotBlank()`) `; fun email(activity: Activity, zip: File, info: ReportInfo)` (`ACTION_SEND`, type `application/zip`, `EXTRA_EMAIL`, subject, body `R.string.geni_report_email_body`, `EXTRA_STREAM` + `ClipData` from `FileProvider.getUriForFile(activity, activity.packageName + ".provider", zip)`, `FLAG_GRANT_READ_URI_PERMISSION`, through `Intent.createChooser`; `ActivityNotFoundException` → toast `geni_report_no_email_app`) `; fun saveToDownloads(context: Context, zip: File): Boolean` (API 29+: MediaStore `Downloads` with `RELATIVE_PATH = Environment.DIRECTORY_DOWNLOADS`; below: leaves it in the external files folder and returns false) `; fun openGithub(activity: Activity, info: ReportInfo, error: String?)` (`ACTION_VIEW`; no browser → toast `geni_report_no_browser`) `}`
   - Issue form fields (ids used by the URL): `version`, `android`, `device`, `error` (inputs/textarea), `what` "What happened?" (required), `steps` "Steps to reproduce", and a markdown note: "Drop the saved `treekin-report-….zip` from Downloads here. Issues are public; the report has no names or tokens."
 
-- [ ] **Step 1: Write the failing tests** (`ReportLinksTest`):
+- [x] **Step 1: Write the failing tests** (`ReportLinksTest`):
   - `githubUrlHasFields`: parsed with `toHttpUrl()`, query `template` = `bug_report.yml`, `version` = `0.1.0 (30)`, `android` contains `API 36`.
   - `githubUrlStaysUnderLimit`: error of 20,000 chars → URL length < 8,192 and still has `version`.
   - `githubUrlErrorIsRedacted`: error with `refresh_token=abc` → URL does not contain `abc`.
   - `emailSubjectFormat`: `"Treekin 0.1.0 (30) report"`.
-- [ ] **Step 2:** Run; expected FAIL.
-- [ ] **Step 3:** Implement `ReportLinks`, `ReportSender`, the build field and the issue form.
-- [ ] **Step 4:** Run `:geni:testDebugUnitTest :app:assembleDebug` with and without `reportEmail` in `credential.properties`; expected PASS both.
-- [ ] **Step 5:** Commit `feat(report): send a report by email or as a GitHub issue`.
+- [x] **Step 2:** Run; expected FAIL.
+- [x] **Step 3:** Implement `ReportLinks`, `ReportSender`, the build field and the issue form.
+- [x] **Step 4:** Run `:geni:testDebugUnitTest :app:assembleDebug` with and without `reportEmail` in `credential.properties`; expected PASS both.
+- [x] **Step 5:** Commit `feat(report): send a report by email or as a GitHub issue`.
 
 ### Task 10: The report dialog and the offer after a crash
 

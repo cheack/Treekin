@@ -756,4 +756,8 @@
     <string name="geni_sync_field_gone">deleted or merged</string>
     <string name="geni_sync_field_description">description</string>
     <string name="geni_sync_field_date">date</string>
+    <!-- Problem reports -->
+    <string name="geni_report_email_body">What were you doing when it happened?\n\n</string>
+    <string name="geni_report_no_email_app">No email app found to send the report</string>
+    <string name="geni_report_no_browser">No browser found to open GitHub</string>
 </resources>
