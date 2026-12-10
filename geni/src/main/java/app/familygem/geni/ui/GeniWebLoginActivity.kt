@@ -11,7 +11,6 @@ import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -38,6 +37,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.ByteArrayInputStream
 import java.io.IOException
+import timber.log.Timber
 
 /**
  * The Geni sign-in inside the app: the authorize page in a WebView, with the fix of [AuthorizePage] that makes its Authorize button work.
@@ -193,7 +193,7 @@ class GeniWebLoginActivity : AppCompatActivity(), WallpaperPainted {
             return try {
                 authorizePage(url, request.requestHeaders)
             } catch (e: IOException) {
-                Log.w(TAG, "Authorize page not fetched, the WebView loads it", e)
+                Timber.tag(TAG).w(e, "Authorize page not fetched, the WebView loads it")
                 null
             }
         }

@@ -12,7 +12,6 @@ import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateFormat
-import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -53,6 +52,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.Date
+import timber.log.Timber
 
 /**
  * What Treekin is sending to Geni, downloading, holding back and what needs the user, across every Geni tree.
@@ -167,7 +167,7 @@ class GeniSyncBacklogActivity : AppCompatActivity(), WallpaperPainted {
             })
         }.flowOn(Dispatchers.IO).catch<UiState> { e ->
             if (e is CancellationException) throw e
-            Log.e("GeniSync", "Sync backlog not read", e)
+            Timber.tag("GeniSync").e(e, "Sync backlog not read")
             emit(UiState.Unreadable)
         }
     }

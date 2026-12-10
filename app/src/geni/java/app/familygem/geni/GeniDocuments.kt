@@ -6,7 +6,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.text.InputType
-import android.util.Log
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
@@ -36,6 +35,7 @@ import kotlinx.coroutines.withContext
 import org.folg.gedcom.model.Media
 import org.folg.gedcom.model.Person
 import java.io.File
+import timber.log.Timber
 
 /**
  * Geni documents of a profile: the list with on-demand download and opening, an explicit upload, and for a document on the device
@@ -164,7 +164,7 @@ object GeniDocuments {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("GeniSync", "Reading the chosen document failed", e)
+                Timber.tag("GeniSync").w(e, "Reading the chosen document failed")
                 Toast.makeText(activity, activity.getString(R.string.geni_document_upload_failed, e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
                 return@launch
             }
@@ -269,7 +269,7 @@ object GeniDocuments {
                             }
                         }
                     } catch (cleanup: Exception) {
-                        Log.w("GeniSync", "Removing the media of an unqueued document failed", cleanup)
+                        Timber.tag("GeniSync").w(cleanup, "Removing the media of an unqueued document failed")
                     }
                     withContext(Dispatchers.IO) { File(AppTreeHost.mediaDir(treeId), stored).delete() }
                     throw e
@@ -278,7 +278,7 @@ object GeniDocuments {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("GeniSync", "Queueing a document upload failed", e)
+                Timber.tag("GeniSync").e(e, "Queueing a document upload failed")
                 e.message ?: e.javaClass.simpleName
             }
             if (failure == null) {
@@ -353,7 +353,7 @@ object GeniDocuments {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("GeniSync", "Queueing a document change failed", e)
+                Timber.tag("GeniSync").e(e, "Queueing a document change failed")
                 false
             }
             if (ok) {
@@ -395,7 +395,7 @@ object GeniDocuments {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        Log.w("GeniSync", "Removing the untagged document $docId here failed", e)
+                        Timber.tag("GeniSync").w(e, "Removing the untagged document $docId here failed")
                     }
                 }
             }.show()
@@ -419,7 +419,7 @@ object GeniDocuments {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("GeniSync", "Managed profiles not read", e)
+                Timber.tag("GeniSync").w(e, "Managed profiles not read")
                 null
             }
             val actions = mutableListOf(R.string.geni_delete_local to { removeHere(context, owner, treeId, geniId, personId, docId, onDone) },
@@ -443,7 +443,7 @@ object GeniDocuments {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("GeniSync", "Removing document $docId failed", e)
+                Timber.tag("GeniSync").e(e, "Removing document $docId failed")
                 Toast.makeText(context, R.string.geni_delete_failed, Toast.LENGTH_LONG).show()
             }
         }
@@ -460,7 +460,7 @@ object GeniDocuments {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        Log.e("GeniSync", "Queueing the delete of document $docId failed", e)
+                        Timber.tag("GeniSync").e(e, "Queueing the delete of document $docId failed")
                         false
                     }
                     if (queued) {

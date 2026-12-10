@@ -1,10 +1,10 @@
 package app.familygem.geni.sync
 
-import android.util.Log
 import app.familygem.geni.api.GeniProfile
 import kotlinx.coroutines.CancellationException
 import org.folg.gedcom.model.Person
 import java.util.concurrent.TimeUnit
+import timber.log.Timber
 
 /** Writes the [FeedRecord]s of the Home feed. Never fails the sync step that calls it. */
 object FeedRecords {
@@ -39,10 +39,7 @@ object FeedRecords {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            try {
-                Log.w("GeniSync", "Feed records not saved", e)
-            } catch (ignored: RuntimeException) { // android.util.Log in plain unit tests
-            }
+            Timber.tag("GeniSync").w(e, "Feed records not saved")
         }
     }
 

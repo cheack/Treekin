@@ -2,7 +2,6 @@ package app.familygem.geni
 
 import android.content.Intent
 import android.net.Uri
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
@@ -13,6 +12,7 @@ import app.familygem.R as AppR
 import app.familygem.geni.map.GeniMapper
 import app.familygem.geni.map.ProfileDetails
 import org.folg.gedcom.model.Person
+import timber.log.Timber
 
 /**
  * The "On Geni" section of the Facts tab: what Geni knows of a linked profile beyond the mapped fields, read from the saved snapshot
@@ -29,7 +29,7 @@ object GeniProfileDetails {
             val link = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { Geni.store(context).linkByGedcomId(treeId, person.id) }
             link?.takeIf { it.geniId == geniId && !it.orphaned }
         } catch (e: Exception) {
-            Log.w("GeniSync", "Link of ${person.id} not read", e)
+            Timber.tag("GeniSync").w(e, "Link of ${person.id} not read")
             null
         }
     }

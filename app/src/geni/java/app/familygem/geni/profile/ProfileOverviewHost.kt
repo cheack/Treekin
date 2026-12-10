@@ -2,7 +2,6 @@ package app.familygem.geni.profile
 
 import android.content.Intent
 import android.net.Uri
-import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.PopupMenu
@@ -63,6 +62,7 @@ import app.familygem.constant.Destination
 import app.familygem.util.TreeUtil
 import app.familygem.R as AppR
 import app.familygem.geni.R as GR
+import timber.log.Timber
 
 /**
  * Puts the Treekin Profile card over [ProfileActivity]. The activity and its three pages stay underneath: "See all" of Family
@@ -183,18 +183,18 @@ object ProfileOverviewHost {
         if (holder.relativesView?.visibility == View.VISIBLE) try {
             holder.relatives = RelativesOverviewModel.build(activity, gedcom, person)
         } catch (e: Exception) {
-            Log.e("GeniProfile", "Relatives of ${person.id} not built", e)
+            Timber.tag("GeniProfile").e(e, "Relatives of ${person.id} not built")
         }
         if (holder.mediaView?.visibility == View.VISIBLE) try {
             holder.media = MediaOverviewModel.build(gedcom, person)
         } catch (e: Exception) {
-            Log.e("GeniProfile", "Media of ${person.id} not built", e)
+            Timber.tag("GeniProfile").e(e, "Media of ${person.id} not built")
         }
         try {
             holder.canLink = U.linkablePersons(person)
             holder.overview = ProfileOverviewModel.build(activity, gedcom, person, holder.sync)
         } catch (e: Exception) {
-            Log.e("GeniProfile", "Profile card of ${person.id} not built", e)
+            Timber.tag("GeniProfile").e(e, "Profile card of ${person.id} not built")
         }
     }
 
@@ -219,13 +219,13 @@ object ProfileOverviewHost {
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            Log.w("GeniProfile", "Sync state not read", e)
+                            Timber.tag("GeniProfile").w(e, "Sync state not read")
                         }
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w("GeniProfile", "Sync state not observed", e)
+                    Timber.tag("GeniProfile").w(e, "Sync state not observed")
                 }
             }
         }
@@ -262,7 +262,7 @@ object ProfileOverviewHost {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("GeniProfile", "Geni $what of $geniId not listed", e)
+                Timber.tag("GeniProfile").w(e, "Geni $what of $geniId not listed")
                 failure = e.message ?: e.javaClass.simpleName
                 null
             }

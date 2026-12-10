@@ -2,7 +2,6 @@ package app.familygem.geni.settings
 
 import android.content.Intent
 import android.net.Uri
-import android.util.Log
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -18,6 +17,7 @@ import kotlinx.coroutines.withContext
 import org.joda.time.LocalDateTime
 import org.joda.time.format.DateTimeFormat
 import app.familygem.geni.R as GR
+import timber.log.Timber
 
 /**
  * Local backup in one step: Settings opens the system folder picker, and the tree is saved there as a ZIP (tree, settings and media),
@@ -46,7 +46,7 @@ class LocalBackup(private val activity: AppCompatActivity) {
             Global.settings.backupUri = folderUri.toString()
             Global.settings.save()
         } catch (e: SecurityException) {
-            Log.w(TAG, "No lasting permission on the backup folder", e)
+            Timber.tag(TAG).w(e, "No lasting permission on the backup folder")
         }
         toast(activity.getString(GR.string.geni_backup_saving))
         activity.lifecycleScope.launch {
@@ -74,7 +74,7 @@ class LocalBackup(private val activity: AppCompatActivity) {
             }
             null
         } catch (e: Exception) {
-            Log.w(TAG, "Backup failed", e)
+            Timber.tag(TAG).w(e, "Backup failed")
             e.localizedMessage ?: e.javaClass.simpleName
         }
     }

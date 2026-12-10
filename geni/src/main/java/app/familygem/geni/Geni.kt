@@ -1,7 +1,6 @@
 package app.familygem.geni
 
 import android.content.Context
-import android.util.Log
 import app.familygem.geni.api.GeniClient
 import app.familygem.geni.api.RateLimiter
 import app.familygem.geni.auth.EncryptedTokenStore
@@ -23,6 +22,7 @@ import app.familygem.geni.sync.Uploader
 import app.familygem.geni.sync.UploadWaits
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import timber.log.Timber
 
 /** Entry point of the Geni.com integration, called from upstream code through GENI-HOOK lines. */
 object Geni {
@@ -93,7 +93,7 @@ object Geni {
             prepare = PhotoScaler::scaled, photos = PhotoSync(store(context), host ?: error("Geni tree host not installed"), photoGuard, feed = downloads),
             documents = DocumentSync(store(context), host ?: error("Geni tree host not installed"), photoGuard, feed = downloads),
             videos = VideoSync(store(context), host ?: error("Geni tree host not installed"), photoGuard, feed = downloads))
-        SyncQueue(store(context), uploader, { GeniSettings.uploadPhotos(context) }) { job, outcome -> Log.d("GeniSync", "Tree ${job.treeId} ${job.kind} ${job.key}: $outcome") }
+        SyncQueue(store(context), uploader, { GeniSettings.uploadPhotos(context) }) { job, outcome -> Timber.tag("GeniSync").d("Tree ${job.treeId} ${job.kind} ${job.key}: $outcome") }
             .also { queue -> uploader.onTreeEdited = queue::setLocal }
     }.also { queue = it }
 
@@ -109,7 +109,7 @@ object Geni {
         return GeniLoader(
             client(context), store, treeHost,
             photos = PhotoSync(store, treeHost, photoGuard, feed = downloads),
-            onPhotoError = { profileId, e -> Log.w("GeniSync", "Photo of $profileId not synced", e) },
+            onPhotoError = { profileId, e -> Timber.tag("GeniSync").w(e, "Photo of $profileId not synced") },
             feed = downloads
         )
     }

@@ -1,7 +1,6 @@
 package app.familygem.geni
 
 import android.app.Activity
-import android.util.Log
 import android.view.Menu
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -32,6 +31,7 @@ import app.familygem.geni.sync.LocalTree
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.folg.gedcom.model.Person
+import timber.log.Timber
 
 /** Entry points called by one-line GENI-HOOK calls in upstream code; connects :geni with the app. */
 object GeniGlue {
@@ -47,7 +47,7 @@ object GeniGlue {
             kotlinx.coroutines.runBlocking(Dispatchers.IO) { GeniTrees.load(Geni.store(Global.context)) }
             treesLoaded = true
         } catch (e: Exception) {
-            Log.e("GeniSync", "Geni trees not read", e) // Tried again by the next hook
+            Timber.tag("GeniSync").e(e, "Geni trees not read") // Tried again by the next hook
         }
     }
 
@@ -105,14 +105,14 @@ object GeniGlue {
             // Captured under the tree's save lock, so the capture stamps follow the commit order
             val committed = org.folg.gedcom.parser.JsonParser().fromJson(json)
             if (committed == null) {
-                Log.e("GeniSync", "Committed tree $treeId could not be read back; no uploads planned")
+                Timber.tag("GeniSync").e("Committed tree $treeId could not be read back; no uploads planned")
                 return
             }
             GeniSync.onSaved(Global.context, treeId, LocalTree.capture(committed))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e("GeniSync", "Planning uploads of tree $treeId failed", e)
+            Timber.tag("GeniSync").e(e, "Planning uploads of tree $treeId failed")
         }
     }
 
@@ -233,7 +233,7 @@ object GeniGlue {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        Log.w("GeniSync", "Managed profiles not read", e)
+                        Timber.tag("GeniSync").w(e, "Managed profiles not read")
                         null
                     }
                     val managed = authorization?.let { DeleteRules.isManaged(store.link(treeId, geniId)?.snapshot, it.managedGuids) }
@@ -251,7 +251,7 @@ object GeniGlue {
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
-                                    Log.e("GeniSync", "Removing $geniId from tree $treeId failed", e)
+                                    Timber.tag("GeniSync").e(e, "Removing $geniId from tree $treeId failed")
                                     Toast.makeText(context, R.string.geni_delete_failed, Toast.LENGTH_LONG).show()
                                 }
                             }
@@ -288,7 +288,7 @@ object GeniGlue {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("GeniSync", "Managed profiles not read", e)
+                Timber.tag("GeniSync").w(e, "Managed profiles not read")
                 null
             }
             val dialog = AlertDialog.Builder(context).setMessage(
@@ -310,7 +310,7 @@ object GeniGlue {
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            Log.e("GeniSync", "Removing photo $photoId failed", e)
+                            Timber.tag("GeniSync").e(e, "Removing photo $photoId failed")
                             Toast.makeText(context, R.string.geni_delete_failed, Toast.LENGTH_LONG).show()
                         }
                     }
@@ -340,7 +340,7 @@ object GeniGlue {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        Log.e("GeniSync", "Queueing the delete of photo $photoId failed", e)
+                        Timber.tag("GeniSync").e(e, "Queueing the delete of photo $photoId failed")
                         false
                     }
                     if (queued) {
@@ -366,7 +366,7 @@ object GeniGlue {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        Log.e("GeniSync", "Queueing the delete of $geniId failed", e)
+                        Timber.tag("GeniSync").e(e, "Queueing the delete of $geniId failed")
                         R.string.geni_delete_failed
                     }
                     if (result == R.string.geni_delete_queued) GeniSync.kick(context, treeId)

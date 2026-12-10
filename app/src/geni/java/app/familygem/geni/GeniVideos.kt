@@ -6,7 +6,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.text.InputType
-import android.util.Log
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
@@ -38,6 +37,7 @@ import kotlinx.coroutines.withContext
 import org.folg.gedcom.model.Media
 import org.folg.gedcom.model.Person
 import java.io.File
+import timber.log.Timber
 
 /**
  * Geni videos of a profile: the list with on-demand download and opening, an explicit upload, and for a video on the device
@@ -164,7 +164,7 @@ object GeniVideos {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("GeniSync", "Reading the chosen video failed", e)
+                Timber.tag("GeniSync").w(e, "Reading the chosen video failed")
                 Toast.makeText(activity, activity.getString(R.string.geni_video_upload_failed, e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
                 return@launch
             }
@@ -277,7 +277,7 @@ object GeniVideos {
                             }
                             if (!stillUsed) withContext(Dispatchers.IO) { File(AppTreeHost.mediaDir(treeId), stored).delete() }
                         } catch (cleanup: Exception) {
-                            Log.w("GeniSync", "Removing the media of an unqueued video failed", cleanup) // The file stays
+                            Timber.tag("GeniSync").w(cleanup, "Removing the media of an unqueued video failed") // The file stays
                         }
                     }
                     throw e
@@ -286,7 +286,7 @@ object GeniVideos {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("GeniSync", "Queueing a video upload failed", e)
+                Timber.tag("GeniSync").e(e, "Queueing a video upload failed")
                 e.message ?: e.javaClass.simpleName
             }
             if (failure == null) {
@@ -361,7 +361,7 @@ object GeniVideos {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("GeniSync", "Queueing a video change failed", e)
+                Timber.tag("GeniSync").e(e, "Queueing a video change failed")
                 false
             }
             if (ok) {
@@ -403,7 +403,7 @@ object GeniVideos {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        Log.w("GeniSync", "Removing the untagged video $videoId here failed", e)
+                        Timber.tag("GeniSync").w(e, "Removing the untagged video $videoId here failed")
                     }
                 }
             }.show()
@@ -427,7 +427,7 @@ object GeniVideos {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("GeniSync", "Managed profiles not read", e)
+                Timber.tag("GeniSync").w(e, "Managed profiles not read")
                 null
             }
             val actions = mutableListOf(R.string.geni_delete_local to { removeHere(context, owner, treeId, geniId, personId, videoId, onDone) },
@@ -451,7 +451,7 @@ object GeniVideos {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("GeniSync", "Removing video $videoId failed", e)
+                Timber.tag("GeniSync").e(e, "Removing video $videoId failed")
                 Toast.makeText(context, R.string.geni_delete_failed, Toast.LENGTH_LONG).show()
             }
         }
@@ -468,7 +468,7 @@ object GeniVideos {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        Log.e("GeniSync", "Queueing the delete of video $videoId failed", e)
+                        Timber.tag("GeniSync").e(e, "Queueing the delete of video $videoId failed")
                         false
                     }
                     if (queued) {

@@ -2,7 +2,6 @@ package app.familygem.geni
 
 import android.content.Context
 import android.text.InputType
-import android.util.Log
 import android.view.Menu
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -27,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.folg.gedcom.model.Media
 import org.folg.gedcom.model.Person
+import timber.log.Timber
 
 /** "Edit Geni photo details" of a Geni photo in the Media tab: title, description and date go to Geni through the queue. */
 object GeniPhotoEditor {
@@ -86,7 +86,7 @@ object GeniPhotoEditor {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("GeniSync", "Queueing a photo change failed", e)
+                Timber.tag("GeniSync").e(e, "Queueing a photo change failed")
                 false
             }
             if (ok) {
@@ -175,7 +175,7 @@ object GeniPhotoEditor {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        Log.e("GeniSync", "Queueing the details of photo $photoId failed", e)
+                        Timber.tag("GeniSync").e(e, "Queueing the details of photo $photoId failed")
                         false
                     }
                     if (queued) {

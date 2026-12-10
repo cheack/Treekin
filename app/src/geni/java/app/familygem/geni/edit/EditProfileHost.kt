@@ -1,6 +1,5 @@
 package app.familygem.geni.edit
 
-import android.util.Log
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.compose.material3.LocalContentColor
@@ -28,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.folg.gedcom.model.Family
 import org.folg.gedcom.model.Person
+import timber.log.Timber
 
 /**
  * Puts the Compose Edit profile screen in [PersonEditorActivity] for a person of a Geni tree (one GENI-HOOK at the start of `onCreate`).
@@ -201,7 +201,7 @@ object EditProfileHost {
                 if (commit(state.draft)) activity.finish() else model.saving = false
             } catch (e: Exception) {
                 model.saving = false
-                Log.e("GeniEdit", "Profile not saved", e)
+                Timber.tag("GeniEdit").e(e, "Profile not saved")
                 Toast.makeText(activity, e.localizedMessage ?: e.toString(), Toast.LENGTH_LONG).show()
             }
         }
@@ -230,7 +230,7 @@ object EditProfileHost {
                 try {
                     runBlocking(Dispatchers.IO) { Geni.store(activity).saveNewEmail(Global.settings.openTree, newId, email) }
                 } catch (e: Exception) {
-                    Log.w("GeniSync", "Email of $newId not stored", e)
+                    Timber.tag("GeniSync").w(e, "Email of $newId not stored")
                     Toast.makeText(activity, R.string.geni_email_not_saved, Toast.LENGTH_LONG).show()
                     return false
                 }

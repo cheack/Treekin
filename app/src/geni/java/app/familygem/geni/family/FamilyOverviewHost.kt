@@ -1,7 +1,6 @@
 package app.familygem.geni.family
 
 import android.content.Intent
-import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.material3.LocalContentColor
@@ -30,6 +29,7 @@ import app.familygem.util.TreeUtil
 import org.folg.gedcom.model.EventFact
 import org.folg.gedcom.model.Family
 import java.util.WeakHashMap
+import timber.log.Timber
 
 /**
  * Puts the Treekin Family card over [FamilyActivity]. The activity and its rows stay underneath: the card hands every tap that changes
@@ -106,7 +106,7 @@ object FamilyOverviewHost {
         try {
             holder.overview = FamilyOverviewModel.build(activity, gedcom, family) { activity.writeEventTitle(family, it) }
         } catch (e: Exception) {
-            Log.e("GeniFamily", "Family card of ${family.id} not built", e)
+            Timber.tag("GeniFamily").e(e, "Family card of ${family.id} not built")
         }
     }
 

@@ -5,7 +5,6 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
-import android.util.Log
 import app.familygem.geni.sync.JobState
 import app.familygem.geni.sync.LocalTree
 import app.familygem.geni.sync.RunResult
@@ -20,6 +19,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * Runs the Geni upload queue in background, in the app process (not WorkManager: upstream Notifier calls
@@ -50,7 +50,7 @@ object GeniSync {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Planning tree $treeId failed", e)
+                Timber.tag(TAG).e(e, "Planning tree $treeId failed")
             }
             kick(app, treeId)
         }
@@ -81,7 +81,7 @@ object GeniSync {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Uploads of tree $treeId stopped", e)
+                Timber.tag(TAG).e(e, "Uploads of tree $treeId stopped")
             } finally {
                 val rerun = synchronized(running) {
                     running -= treeId
@@ -98,7 +98,7 @@ object GeniSync {
                     showWait(null)
                 }
                 RunResult.NEEDS_LOGIN -> {
-                    Log.d(TAG, "Tree $treeId waits for login")
+                    Timber.tag(TAG).d("Tree $treeId waits for login")
                     showWait(TreeWait.NeedsLogin)
                 }
                 RunResult.RETRY_LATER -> {
@@ -107,7 +107,7 @@ object GeniSync {
                         delays[treeId] = next
                         next
                     }
-                    Log.d(TAG, "Tree $treeId retries in ${wait / 1000} s")
+                    Timber.tag(TAG).d("Tree $treeId retries in ${wait / 1000} s")
                     // One step under the lock: a stale run neither shows its deadline nor replaces the newer run's retry
                     // (the newer run schedules whatever it still needs)
                     synchronized(running) {
@@ -142,7 +142,7 @@ object GeniSync {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Resuming uploads failed", e)
+                Timber.tag(TAG).e(e, "Resuming uploads failed")
             }
         }
     }
@@ -164,7 +164,7 @@ object GeniSync {
                 private val unmetered = mutableSetOf<Network>()
 
                 override fun onAvailable(network: Network) {
-                    Log.d(TAG, "Network available: resuming uploads")
+                    Timber.tag(TAG).d("Network available: resuming uploads")
                     resume(app)
                     GeniPrefetch.dailyRefresh(app) // Wi-Fi may be back after a day
                 }
@@ -181,7 +181,7 @@ object GeniSync {
                 }
             })
         } catch (e: Exception) {
-            Log.e(TAG, "Watching the network failed", e)
+            Timber.tag(TAG).e(e, "Watching the network failed")
             synchronized(this) { watching = false } // Tried again on the next call
         }
     }

@@ -1,7 +1,6 @@
 package app.familygem.geni.ui
 
 import android.content.Context
-import android.util.Log
 import app.familygem.geni.Geni
 import app.familygem.geni.backlog.BacklogSummary
 import app.familygem.geni.backlog.SyncBacklog
@@ -16,6 +15,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import timber.log.Timber
 
 /** The live summary of the sync backlog for the Account screen: the same rows as the backlog screen, only counted. */
 internal object AccountBacklog {
@@ -34,7 +34,7 @@ internal object AccountBacklog {
         })
     }.flowOn(Dispatchers.IO).catch { e ->
         if (e is CancellationException) throw e
-        Log.e("GeniSync", "Sync backlog not read", e)
+        Timber.tag("GeniSync").e(e, "Sync backlog not read")
         emit(null)
     }
 }

@@ -3,7 +3,6 @@ package app.familygem.geni.home
 import android.content.Intent
 import android.os.Bundle
 import android.text.format.DateUtils
-import android.util.Log
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.View
@@ -96,6 +95,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import app.familygem.geni.R as GR
+import timber.log.Timber
 
 /** Treekin's first screen of a tree: upcoming birthdays and recent events of the people on this device. */
 class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
@@ -148,7 +148,7 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("GeniHome", "Sync state not read", e)
+                Timber.tag("GeniHome").w(e, "Sync state not read")
                 syncText = getString(GR.string.geni_backlog_unreadable)
             }
         }
@@ -185,7 +185,7 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("GeniHome", "Feed records not read", e)
+                Timber.tag("GeniHome").w(e, "Feed records not read")
                 emptyList()
             }
             if (Global.settings.openTree == treeId) render(records)

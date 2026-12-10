@@ -42,6 +42,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 /** Logs in to Geni with the OAuth mobile flow and shows the logged-in user. Also receives the OAuth redirect. */
 class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
@@ -300,7 +301,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
             val ok = try {
                 Geni.host?.openTree(this@GeniLoginActivity, tree.treeId) == true
             } catch (e: Exception) {
-                android.util.Log.w("GeniSync", "Opening tree ${tree.treeId} failed", e)
+                Timber.tag("GeniSync").w(e, "Opening tree ${tree.treeId} failed")
                 false
             }
             if (ok) {

@@ -2,7 +2,6 @@ package app.familygem.geni
 
 import android.content.Context
 import android.net.ConnectivityManager
-import android.util.Log
 import app.familygem.geni.sync.AlbumLoader
 import app.familygem.geni.sync.DownloadKind
 import app.familygem.geni.sync.DownloadProgress
@@ -19,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 /**
  * Loads Geni relatives in background, up to a number of relationship steps from a person.
@@ -82,7 +82,7 @@ object GeniPrefetch {
             mayLoad = { !unmeteredOnly || (!metered(context) && GeniSettings.dailyRefresh(context)) } // The background pass also stops when switched off
         )
         val loads = prefetcher.run(start, depth)
-        Log.d(TAG, "Tree $treeId: $loads loads from $start, depth $depth, in ${System.currentTimeMillis() - began} ms" +
+        Timber.tag(TAG).d("Tree $treeId: $loads loads from $start, depth $depth, in ${System.currentTimeMillis() - began} ms" +
                 if (prefetcher.completed) "" else ", stopped")
         return prefetcher.completed
     }
@@ -91,11 +91,11 @@ object GeniPrefetch {
     private suspend fun downloadAlbum(album: AlbumLoader, store: SyncStore, treeId: Int, geniId: String) {
         try {
             val gedcomId = store.link(treeId, geniId)?.gedcomId ?: return
-            album.downloadAll(treeId, geniId, gedcomId) { photo, e -> Log.w(TAG, "Photo ${photo.id} of $geniId not downloaded", e) }
+            album.downloadAll(treeId, geniId, gedcomId) { photo, e -> Timber.tag(TAG).w(e, "Photo ${photo.id} of $geniId not downloaded") }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Album of $geniId not downloaded", e)
+            Timber.tag(TAG).w(e, "Album of $geniId not downloaded")
         }
     }
 
@@ -129,7 +129,7 @@ object GeniPrefetch {
                                 dailyRunning.add(tree.treeId)
                     }
                     if (!admitted) continue
-                    Log.d(TAG, "Daily refresh of tree ${tree.treeId}")
+                    Timber.tag(TAG).d("Daily refresh of tree ${tree.treeId}")
                     queue(app, tree.treeId, DownloadKind.DAILY_REFRESH, tree.rootGeniId) { context, progress ->
                         try {
                             if (!GeniSettings.dailyRefresh(context)) return@queue // Switched off while it waited in the queue
@@ -140,7 +140,7 @@ object GeniPrefetch {
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            Log.e(TAG, "Daily refresh of tree ${tree.treeId} failed", e)
+                            Timber.tag(TAG).e(e, "Daily refresh of tree ${tree.treeId} failed")
                         } finally {
                             synchronized(dailyRunning) { dailyRunning.remove(tree.treeId) }
                         }
@@ -149,7 +149,7 @@ object GeniPrefetch {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Daily refresh failed", e)
+                Timber.tag(TAG).e(e, "Daily refresh failed")
             }
         }
     }

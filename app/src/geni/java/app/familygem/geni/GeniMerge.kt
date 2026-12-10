@@ -1,7 +1,6 @@
 package app.familygem.geni
 
 import android.app.Activity
-import android.util.Log
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import app.familygem.Global
@@ -17,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.folg.gedcom.model.Person
 import java.util.concurrent.ConcurrentHashMap
+import timber.log.Timber
 
 /** "Merge on Geni" of the profile menu: the open profile survives, the chosen duplicate is merged into it by Geni. */
 object GeniMerge {
@@ -76,7 +76,7 @@ object GeniMerge {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("GeniSync", "Merge of $absorbedId into $survivorId failed", e)
+                Timber.tag("GeniSync").e(e, "Merge of $absorbedId into $survivorId failed")
                 MergeResult.Unknown
             } finally {
                 inFlight.remove(key)
@@ -123,7 +123,7 @@ object GeniMerge {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("GeniSync", "Refresh after the merge of $absorbedId failed", e)
+                Timber.tag("GeniSync").e(e, "Refresh after the merge of $absorbedId failed")
                 MergeResult.Unknown
             } finally {
                 inFlight.remove(key)

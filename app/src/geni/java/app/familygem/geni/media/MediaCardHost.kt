@@ -1,7 +1,6 @@
 package app.familygem.geni.media
 
 import android.content.Intent
-import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.PopupMenu
@@ -41,6 +40,7 @@ import org.folg.gedcom.model.Person
 import org.folg.gedcom.model.Source
 import org.folg.gedcom.model.SourceCitation
 import java.util.WeakHashMap
+import timber.log.Timber
 
 /**
  * Puts the Treekin Media card over [MediaActivity]. The activity and its rows stay underneath: the card's actions are the old menu's
@@ -124,7 +124,7 @@ object MediaCardHost {
             holder.menu = menu(activity, media, inside as? Person) + geniMenu(activity, media, inside as? Person)
             readTags(activity, holder, card)
         } catch (e: Exception) {
-            Log.e("GeniMedia", "Media card not built", e)
+            Timber.tag("GeniMedia").e(e, "Media card not built")
         }
     }
 
@@ -145,7 +145,7 @@ object MediaCardHost {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("GeniMedia", "Tags of $geniId not read", e)
+                Timber.tag("GeniMedia").w(e, "Tags of $geniId not read")
                 null
             }
             val gedcom = Global.gc ?: return@launch

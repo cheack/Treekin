@@ -3,7 +3,6 @@ package app.familygem.geni.people
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.View
@@ -50,6 +49,7 @@ import kotlinx.coroutines.withContext
 import org.folg.gedcom.model.Gedcom
 import org.folg.gedcom.model.Person
 import org.joda.time.LocalDate
+import timber.log.Timber
 
 /**
  * Treekin's People screen: the people of the open tree with search, filters and sort, all local so it works offline.
@@ -118,14 +118,14 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w("GeniPeople", "Sync state not read", e)
+                    Timber.tag("GeniPeople").w(e, "Sync state not read")
                     syncStates = emptyMap() // No sync marks rather than wrong ones
                 }
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w("GeniPeople", "Sync state not read", e)
+            Timber.tag("GeniPeople").w(e, "Sync state not read")
             syncStates = emptyMap()
         }
     }
