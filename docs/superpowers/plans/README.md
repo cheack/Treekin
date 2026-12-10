@@ -71,7 +71,7 @@ Plan: [2026-11-17-geni-3-write-path.md](2026-11-17-geni-3-write-path.md)
 
 ### Deferred from the review of PR 1 (Tasks 1–4)
 
-- [ ] Real round-trip test: upload params → simulated Geni profile → `ofSnapshot` equals the local projection
+- [x] Real round-trip test: upload params → simulated Geni profile → `ofSnapshot` equals the local projection (RoundTripTest: 17 kinds of edit settle after one upload against a simulated Geni)
 - [x] `FamilyMerger`: clear `verifiedHash` when the snapshot changes (CodeRabbit, PR 1)
 - [x] `parseDate`: reject days that do not exist in the month (31 FEB); Julian leap years up to 1582
 - [x] Name text after the closing slash ("Ivan /Petrov/ Jr") is invisible to sync (read as the suffix when the name has none)
