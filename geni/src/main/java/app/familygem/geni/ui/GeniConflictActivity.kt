@@ -403,7 +403,7 @@ class GeniConflictActivity : AppCompatActivity(), WallpaperPainted {
         box.visibility = if (error == null) View.GONE else View.VISIBLE
         if (error == null) return
         box.findViewWithTag<TextView>("text").text =
-            if (error.offline) getString(R.string.geni_offline) else getString(R.string.geni_conflict_failed, error.message)
+            if (error.offline) getString(R.string.geni_offline) else getString(R.string.geni_conflict_failed, SyncErrorText.of(this, error.message))
         box.findViewWithTag<TextView>("action").apply {
             setText(if (error.offline) R.string.geni_conflict_retry else R.string.geni_conflict_reload)
             setOnClickListener { if (error.offline) model.retry() else model.reload() }

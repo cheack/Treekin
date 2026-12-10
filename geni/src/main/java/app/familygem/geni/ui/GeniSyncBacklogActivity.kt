@@ -420,7 +420,7 @@ class GeniSyncBacklogActivity : AppCompatActivity(), WallpaperPainted {
                 )
             }
             name.text = target ?: operation
-            reason.text = listOfNotNull(reasonText(item.status), item.error).joinToString("\n").ifEmpty { null }
+            reason.text = listOfNotNull(reasonText(item.status), SyncErrorText.of(this@GeniSyncBacklogActivity, item.error)).joinToString("\n").ifEmpty { null }
             val line = listOfNotNull(operation.takeIf { target != null }, treeTitle).joinToString(" · ")
             detail.text = line
             detail.visibility = if (line.isEmpty()) View.GONE else View.VISIBLE

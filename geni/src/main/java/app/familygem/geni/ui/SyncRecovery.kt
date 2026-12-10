@@ -31,7 +31,7 @@ internal object SyncRecovery {
         scope.launch {
             val failed = Geni.store(activity.applicationContext).allJobs().filter { it.state == JobState.FAILED }
             if (failed.isEmpty()) return@launch done()
-            val text = failed.joinToString("\n\n") { "${it.label}\n${it.error.orEmpty()}" }
+            val text = failed.joinToString("\n\n") { "${it.label}\n${SyncErrorText.of(activity, it.error).orEmpty()}" }
             AlertDialog.Builder(activity)
                 .setTitle(R.string.geni_failed_title)
                 .setMessage(text)
