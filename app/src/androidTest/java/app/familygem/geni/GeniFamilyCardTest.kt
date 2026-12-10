@@ -147,12 +147,17 @@ class GeniFamilyCardTest {
     fun backFromANewDivorceWithNothingEnteredAddsNothing() {
         open().use { scenario ->
             card.tap("family:addDivorce")
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            InstrumentationRegistry.getInstrumentation().runOnMainSync {
-                val top = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
-                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).single() as androidx.activity.ComponentActivity
-                top.onBackPressedDispatcher.onBackPressed()
+            // The event screen opens a moment after the tap: wait until it is the resumed one, then press Back on it
+            var top: androidx.activity.ComponentActivity? = null
+            compose.waitUntil(5000) {
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    top = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                        .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                        .singleOrNull { it is app.familygem.detail.EventActivity } as androidx.activity.ComponentActivity?
+                }
+                top != null
             }
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { top!!.onBackPressedDispatcher.onBackPressed() }
             compose.waitUntil(5000) { family.eventsFacts.none { it.tag == "DIV" } }
             assertTrue(isShown(scenario))
         }
