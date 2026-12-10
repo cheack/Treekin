@@ -143,6 +143,22 @@ class GeniFamilyCardTest {
         assertEquals(listOf("MARR", "DIV"), family.eventsFacts.map { it.tag })
     }
 
+    @Test
+    fun backFromANewDivorceWithNothingEnteredAddsNothing() {
+        open().use { scenario ->
+            card.tap("family:addDivorce")
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                val top = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).single() as androidx.activity.ComponentActivity
+                top.onBackPressedDispatcher.onBackPressed()
+            }
+            compose.waitUntil(5000) { family.eventsFacts.none { it.tag == "DIV" } }
+            assertTrue(isShown(scenario))
+        }
+        assertEquals(listOf("MARR"), family.eventsFacts.map { it.tag })
+    }
+
     /** Whether the card's view is visible. */
     private fun isShown(scenario: ActivityScenario<FamilyActivity>): Boolean {
         var shown = false

@@ -51,6 +51,13 @@ class FamilyOverview(
 /** Builds the [FamilyOverview] of a family from the tree. */
 object FamilyOverviewModel {
 
+    /** True for an event with nothing entered: a Marriage or Divorce added from the card and left without Done, which is dropped. */
+    fun isBlank(event: EventFact): Boolean = // "Y" is what upstream writes in a Marriage or Divorce saved without date ("it happened")
+        (event.value.isNullOrBlank() || event.value == "Y") &&
+            listOf(event.type, event.date, event.place, event.cause).all { it.isNullOrBlank() } && event.address == null &&
+            event.husband == null && event.wife == null && event.notes.isEmpty() && event.noteRefs.isEmpty() &&
+            event.media.isEmpty() && event.mediaRefs.isEmpty() && event.sourceCitations.isEmpty() && event.extensions.isNullOrEmpty()
+
     fun build(context: Context, gedcom: Gedcom, family: Family, eventTitle: (EventFact) -> String): FamilyOverview {
         val partners = family.getSpouseRefs().mapNotNull { member(context, gedcom, family, it, null) }
         val children = family.childRefs.mapNotNull { member(context, gedcom, family, it, lineage(gedcom, family, it), born = true) }

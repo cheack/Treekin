@@ -41,6 +41,9 @@ object FamilyOverviewHost {
         var overview by mutableStateOf<FamilyOverview?>(null)
         var insets by mutableStateOf(intArrayOf(0, 0, 0, 0))
         var family: Family? = null
+
+        /** The Marriage or Divorce just added from the card, while its screen is open: dropped on return if nothing was entered. */
+        var added: EventFact? = null
     }
 
     private val holders = WeakHashMap<FamilyActivity, Holder>()
@@ -67,6 +70,11 @@ object FamilyOverviewHost {
         activity.lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
             override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) {
                 holders.remove(activity)
+            }
+
+            // Back from the screen of a new event: the activity refreshes only after a save, so the check runs on every return
+            override fun onResume(owner: androidx.lifecycle.LifecycleOwner) {
+                if (dropBlankAdded(holder)) rebuild(activity, holder)
             }
         })
         fun read(insets: WindowInsetsCompat) {
@@ -100,6 +108,16 @@ object FamilyOverviewHost {
         } catch (e: Exception) {
             Log.e("GeniFamily", "Family card of ${family.id} not built", e)
         }
+    }
+
+    /** The event added by [Actions.placeEvent] stays only if its screen got something (a date, a place...): Back alone adds nothing. */
+    private fun dropBlankAdded(holder: Holder): Boolean {
+        val event = holder.added ?: return false
+        val family = holder.family ?: return false
+        holder.added = null
+        if (!FamilyOverviewModel.isBlank(event) || !family.eventsFacts.remove(event)) return false
+        TreeUtil.save(true, family)
+        return true
     }
 
     private class Actions(val activity: FamilyActivity, val holder: Holder) : FamilyActions {
@@ -137,7 +155,7 @@ object FamilyOverviewHost {
 
         override fun addDivorce() = placeEvent("DIV")
 
-        /** A new, empty event of the family, opened in its own screen (as the old floating menu does). */
+        /** A new, empty event of the family, opened in its own screen (as the old floating menu does); kept only if something is entered. */
         private fun placeEvent(tag: String) {
             val event = EventFact()
             event.tag = tag
@@ -147,9 +165,9 @@ object FamilyOverviewHost {
                 event.type = ""
             }
             family.addEventFact(event)
+            holder.added = event
             Memory.add(event)
-            activity.startActivity(Intent(activity, EventActivity::class.java))
-            TreeUtil.save(true, Memory.getLeaderObject())
+            activity.startActivity(Intent(activity, EventActivity::class.java)) // Its screen saves what is entered
         }
 
         override fun addPartner(relation: Relation) = newMember(relation)

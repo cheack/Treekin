@@ -115,4 +115,15 @@ class FamilyOverviewModelTest {
         family.childRefs.clear()
         assertEquals(Relation.PARTNER, FamilyOverviewModel.build(context, gedcom, family) { "" }.addPartner)
     }
+
+    @Test
+    fun anEventWithNothingEnteredIsBlank() {
+        assertTrue(FamilyOverviewModel.isBlank(fact("DIV", date = "")))
+        assertTrue(FamilyOverviewModel.isBlank(fact("DIV").apply { value = "Y" }))
+        assertTrue(FamilyOverviewModel.isBlank(fact("MARR", date = "").apply { type = ""; place = "" }))
+        assertFalse(FamilyOverviewModel.isBlank(fact("MARR", date = "1990")))
+        assertFalse(FamilyOverviewModel.isBlank(fact("DIV", place = "Moscow")))
+        assertFalse(FamilyOverviewModel.isBlank(fact("MARR").apply { type = "civil" }))
+        assertFalse(FamilyOverviewModel.isBlank(fact("DIV").apply { addNote(org.folg.gedcom.model.Note().apply { value = "n" }) }))
+    }
 }
