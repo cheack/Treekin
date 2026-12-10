@@ -420,6 +420,18 @@ class GeniLoaderTest {
     }
 
     @Test
+    fun removalWaitsWhileTheOpenTreeIsNotSaved() = runTest {
+        val treeId = goneTree(ninth.replace("}", ""","deleted":true}"""))
+        host.savesEdits = false // Open with Auto Save off: the user may discard the edit
+        assertEquals(LoadResult.Gone(removed = false), loader().load(treeId, "profile-9"))
+        assertEquals(1, host.trees.getValue(treeId).people.size)
+        assertEquals("I1", store.link(treeId, "profile-9")?.gedcomId)
+        host.savesEdits = true
+        assertEquals(LoadResult.Gone(removed = true), loader().load(treeId, "profile-9"))
+        assertTrue(host.trees.getValue(treeId).people.isEmpty())
+    }
+
+    @Test
     fun mergedPersonMovesToTheSurvivor() = runTest {
         val treeId = goneTree(ninth.replace("}", ""","deleted":true,"merged_into":"https://api.sandbox.geni.com/profile-7"}"""), "profile-7")
         assertTrue(loader().load(treeId, "profile-9") is LoadResult.Loaded)

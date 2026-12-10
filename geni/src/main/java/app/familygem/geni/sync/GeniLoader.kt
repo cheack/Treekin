@@ -137,6 +137,8 @@ class GeniLoader(
 
     private suspend fun removeOrMove(treeId: Int, profile: GeniProfile): GoneOutcome {
         val link = store.link(treeId, profile.id) ?: return GoneOutcome(removed = false)
+        // A discarded removal or move would leave links that no longer match the tree: it waits for a load once edits are saved
+        if (!host.savesEdits(treeId)) return GoneOutcome(removed = false)
         val mergedInto = profile.mergedInto?.let { geniId(it) }
         val cachedSurvivor = mergedInto?.let { store.link(treeId, it) }
         val survivor = mergedInto?.takeIf { cachedSurvivor == null }

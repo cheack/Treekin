@@ -24,6 +24,12 @@ interface TreeHost {
     suspend fun <T> edit(treeId: Int, block: (Gedcom) -> T): T
 
     /**
+     * False while [edit] of the tree only changes memory, waiting for the user's Save (the tree is open and Auto Save is off):
+     * the user may still discard it, so a change whose links cannot be redone (a removal, a move) waits.
+     */
+    suspend fun savesEdits(treeId: Int): Boolean = true
+
+    /**
      * A person as the tree is saved on disk (not the unsaved edits of an open tree), or null if the tree has no such person.
      * Read-only, with no screen or tree side effects. Throws if the saved tree cannot be read (e.g. during a write).
      */

@@ -17,6 +17,11 @@ open class FakeTreeHost : TreeHost {
     /** Like the app: one tree at most. Off by default, because most tests build several trees by hand. */
     var oneTree = false
 
+    /** Like an open tree with Auto Save off when false. */
+    var savesEdits = true
+
+    override suspend fun savesEdits(treeId: Int) = savesEdits
+
     override suspend fun createTree(title: String, gedcom: Gedcom, onReserved: suspend (Int) -> Unit): Int {
         if (oneTree && trees.isNotEmpty()) throw TreeLimitException()
         val id = (trees.keys.maxOrNull() ?: 0) + 1
