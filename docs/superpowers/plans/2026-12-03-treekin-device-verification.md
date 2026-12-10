@@ -110,3 +110,28 @@ with the tree. Nothing was saved to Geni: edits were made in the form and closed
 | Sync backlog (`BacklogFixtureTool -e backlogLogin 1`), dark | **Pass**: summary, "Нужно ваше решение" with the conflict, waiting rows marked "Нужен вход". Opening a conflict row of this fixture shows "Не удалось: no link" with Retry and Back (the fixture's job has no link). |
 | Conflict (`ConflictFixtureTool`), choose the Geni death value, rotate twice | **Pass**: choices kept, both cards readable in dark. Values are GEDCOM text (known, conflict plan). |
 | TalkBack | **Not run** (needs listening). |
+
+## Third device pass (2026-12-10, evening)
+
+Baseline: commits `16ec737d`..`3408c3ea`, debug APK, emulator Pixel_8_API_36 (API 36), 780x1688 at 320 dpi (390 dp), 3-button navigation,
+signed out, app language English (Arabic for RTL), Dark unless noted. Trees: "Petrov test tree" (`TreeFixtureTool#keep -e treeKeep small -e treeSoon 1`,
+birthdays moved near today so Home has cards) and "Large test tree" (`-e treeKeep large`), opened with `TreeFixtureTool#hold -e treeOpen 1`.
+Keyboard checks: `adb shell input keyevent KEYCODE_TAB` (and Shift+Tab, Enter, Escape), the focused node read from `uiautomator dump`.
+
+| Check | Result |
+|---|---|
+| 200% text: Home, People, Tree, Account (signed out) | **Pass**. Home's upcoming cards end long names with "…" (one line, the card keeps its size; TalkBack reads the whole name). Sign-in scrolls to its disclaimer and legal links. |
+| RTL (Arabic): Home, People, Tree, bar | **Pass** after a fix: mirrored, dates in reading order. On a Tree card whose dates carry an Arabic month, the Adopted / Foster badge was cut at the bottom (`1d2e4515`). |
+| Tab: sign-in, Home, People, Tree | **Pass**: one stop per control in reading order, the bar last; Shift+Tab goes back. The Tree's cards come in drawing order, not row by row, then zoom, then Find (a note, not a fault). People's "On this device" chip is no stop: it has no action. |
+| Sort menu from the keyboard | **Pass**: Enter opens it, Tab stays in it, Escape closes it. |
+| Drawer from the keyboard | **Pass** after a fix: Tab stays inside, but Escape did not close it (`2dcde427`); focus then returns to the menu button. |
+| Tab on the Profile card | **Pass** after a fix: Tab walked upstream's hidden toolbar, tabs, facts and floating button under the card and never reached Edit or Relative; the card was reachable under Relatives too (`3720a71c`). The event editor had the same fault over the detail screen (`3408c3ea`). |
+| Tab in Edit profile | **Pass**: Close, Save, then every field in order. |
+| Cold launch, large tree first draw | 524, 529, 583 ms; 508, 512, 558 ms (baseline 558–576; 544–608). |
+| Pan and zoom, large tree (`dumpsys gfxinfo`, same sequence) | 3.2–3.7% janky, 90th percentile 23–25 ms, three runs, Light or Dark. The baseline build `aaae51e` on the same emulator the same evening: 2.5% / 17 ms and 3.7% / 25 ms. Within the emulator's spread: no regression. |
+| Switching away while Account's PDF waits | **Blocked**: needs a signed-in device with a large Geni tree; the sandbox tree draws before a tap can land. |
+| TalkBack | **Not run** (needs listening). |
+
+Instrumented gates after the fixes: `GeniProfileDetailsTest`, `GeniProfileEditorTest`, `GeniFamilyCardTest`, `MainShellTest`: pass (57 + 22).
+`GeniFamilyCardTest.backFromANewDivorceWithNothingEnteredAddsNothing` failed once in a long run and passed 3 of 3 alone: it reads the one resumed
+activity right after a tap, before the new screen has resumed (a flaky test, not the app).
