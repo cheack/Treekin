@@ -23,13 +23,17 @@ class TreeFixtureTool {
      * leaves it, so that tests needing an open tree and manual checks can run. Its title is not a fixture title, so tests leave it alone;
      * remove it from the Trees screen afterwards. `-e treeSoon 1` moves the first three birthdays of living people to 3 and 10 days
      * from today and 5 days ago (same years), so that Home shows upcoming cards and a recent row.
+     * With `large`, `-e treeGenerations N` and `-e treeChildren N` set its size (5 and 3 by default: 485 people);
+     * 6 and 4 give about 6,800 people, a tree whose diagram takes seconds to draw.
      */
     @Test
     fun keep() {
         val kind = InstrumentationRegistry.getArguments().getString("treeKeep")
         assumeTrue("not requested", kind != null)
         GeniGlue.install()
-        val gedcom = if (kind == "large") TreeFixture.large() else TreeFixture.build(multi = true)
+        val args = InstrumentationRegistry.getArguments()
+        val gedcom = if (kind == "large") TreeFixture.large(args.getString("treeGenerations")?.toInt() ?: 5, args.getString("treeChildren")?.toInt() ?: 3)
+        else TreeFixture.build(multi = true)
         if (InstrumentationRegistry.getArguments().getString("treeSoon") != null) {
             // Living people: Home leaves out the birthdays of the dead
             val births = gedcom.people.filter { person -> person.eventsFacts.none { it.tag == "DEAT" } }
