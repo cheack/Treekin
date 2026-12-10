@@ -49,7 +49,7 @@ class DateConverter {
         /** Receives an exact GEDCOM date and fills all the attributes of the SingleDate. */
         fun scan(gedcomDate: String) {
             var gedcomDate = gedcomDate.trim()
-            val approximation = Regex("^(ABT|EST|CAL)\\s+").find(gedcomDate) // GENI-HOOK
+            val approximation = APPROXIMATION.find(gedcomDate) // GENI-HOOK
             qualifier = approximation?.groupValues?.get(1)
             if (approximation != null) gedcomDate = gedcomDate.substring(approximation.value.length).trim()
             // Recognizes if the date is B.C. and removes the suffix
@@ -57,11 +57,11 @@ class DateConverter {
                 gedcomDate = gedcomDate.substring(0, gedcomDate.length - 2).trim()
                 true
             } else false
-            gedcomDate = gedcomDate.replace("\\s+".toRegex(), " ") // All spaces
+            gedcomDate = gedcomDate.replace(SPACES, " ") // All spaces (GENI-HOOK regexes compiled once)
             // Distinguishes a date with a double year 1712/1713 from a date as 17/12/1713
             dual = false // Resets it
             if (gedcomDate.indexOf('/') > 0) {
-                val tokens = gedcomDate.split("[/ ]".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
+                val tokens = gedcomDate.split(SLASH_OR_SPACE).dropLastWhile { it.isEmpty() }.toTypedArray()
                 if (tokens.size > 1 && tokens[tokens.size - 2].length < 3 && U.extractNum(tokens[tokens.size - 2]) <= 12)
                     gedcomDate = gedcomDate.replace('/', ' ')
                 else {
@@ -70,8 +70,11 @@ class DateConverter {
                 }
             }
             val locales = listOf(Locale.getDefault(), Locale.ENGLISH).distinct()
+            val shape = shapeOf(gedcomDate) // GENI-HOOK
             for (format in Format.entries) {
                 this.format = format
+                // GENI-HOOK a format of another shape cannot parse the date: skips its throwing tries (16 per year-only date in Russian)
+                if (format != Format.OTHER && FORMAT_SHAPES[format] != shape) continue
                 date = locales.firstNotNullOfOrNull { locale ->
                     try {
                         DateTimeFormat.forPattern(format.pattern).withLocale(locale).parseLocalDate(gedcomDate)
@@ -86,6 +89,23 @@ class DateConverter {
             // Makes the date effectively negative (for age calculation)
             if (negative && date != null) {
                 date = date!!.withEra(0)
+            }
+        }
+
+        /** GENI-HOOK: patterns compiled once, and the shapes of the formats. */
+        companion object {
+            private val APPROXIMATION = Regex("^(ABT|EST|CAL)\\s+")
+            private val SPACES = Regex("\\s+")
+            private val SLASH_OR_SPACE = Regex("[/ ]")
+
+            /** The shape of a date: one letter per space-separated part, 'n' a number, 'w' anything else (a month name, "1月", text). */
+            internal fun shapeOf(date: String): String = date.split(' ').joinToString("") { part ->
+                val digits = part.removePrefix("+").removePrefix("-")
+                if (digits.isNotEmpty() && digits.all { it in '0'..'9' }) "n" else "w"
+            }
+
+            private val FORMAT_SHAPES = Format.entries.associateWith { format ->
+                format.pattern.split(' ').joinToString("") { if (it == "MMM") "w" else "n" }
             }
         }
 
@@ -119,12 +139,12 @@ class DateConverter {
         // Phrase date after opening parenthesis
         if (gedcomDate.startsWith("(")) {
             kind = Kind.PHRASE
-            phrase = gedcomDate.replace("[()]".toRegex(), "")
+            phrase = gedcomDate.replace(PARENTHESES, "")
             return
         }
         // Recognizes types other than EXACT and converts the string to SingleDate
         // Replaces all characters except numbers, letters, '/' and parenthesis
-        val upperDate = gedcomDate.replace("B.C.", "BC", true).replace("BCE", "BC", true).replace("[^0-9\\p{L}/()]+".toRegex(), " ").uppercase()
+        val upperDate = gedcomDate.replace("B.C.", "BC", true).replace("BCE", "BC", true).replace(NOT_DATE_CHARS, " ").uppercase() // GENI-HOOK regexes compiled once
         for (i in 1..<Kind.entries.size) {
             val k = Kind.entries[i]
             if (upperDate.startsWith(k.prefix)) {
@@ -142,7 +162,7 @@ class DateConverter {
                         secondDate?.scan(upperDate.substring(upperDate.indexOf("TO") + 2))
                 } else if (k == Kind.INTERPRETED && gedcomDate.contains("(")) {
                     firstDate.scan(upperDate.substring(3, upperDate.indexOf("(")))
-                    phrase = gedcomDate.substring(gedcomDate.indexOf("(") + 1).replace("[()]".toRegex(), "")
+                    phrase = gedcomDate.substring(gedcomDate.indexOf("(") + 1).replace(PARENTHESES, "")
                 } else if (upperDate.length > k.prefix.length) { // Other prefixes followed by something
                     firstDate.scan(upperDate.substring(k.prefix.length))
                 }
@@ -159,6 +179,12 @@ class DateConverter {
                 kind = Kind.PHRASE
             }
         }
+    }
+
+    /** GENI-HOOK: patterns compiled once, not for every date (a list of thousands of people reads several dates each). */
+    private companion object {
+        val NOT_DATE_CHARS = Regex("[^0-9\\p{L}/()]+")
+        val PARENTHESES = Regex("[()]")
     }
 
     /** Checks if a string follows the GEDCOM 5.5.1 standard for Gregorian dates. */

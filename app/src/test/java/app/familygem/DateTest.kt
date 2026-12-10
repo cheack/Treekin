@@ -152,3 +152,54 @@ class DateQualifierTest {
         assertEquals(null, converter.firstDate.qualifier)
     }
 }
+
+/** The shape check of [DateConverter.SingleDate.scan] only skips tries that cannot succeed: same result as trying every format. */
+class DateShapeTest {
+
+    private fun tryingEveryFormat(date: String): Pair<Format, org.joda.time.LocalDate?> {
+        val locales = listOf(Locale.getDefault(), Locale.ENGLISH).distinct()
+        for (format in Format.entries) {
+            val parsed = locales.firstNotNullOfOrNull { locale ->
+                try {
+                    org.joda.time.format.DateTimeFormat.forPattern(format.pattern).withLocale(locale).parseLocalDate(date)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            if (parsed != null) return (if (format == Format.D_m_Y) Format.D_M_Y else if (format == Format.m_Y) Format.M_Y else format) to parsed
+        }
+        return Format.OTHER to null
+    }
+
+    @Test
+    fun `skipping other shapes gives what trying every format gives`() {
+        val dates = listOf(
+            "", "1875", "0", "031", "-500", "+12", "31", "32", "7", "APR", "MAY", "7 AUG", "29 FEB", "MAY 78", "12 1713", "13 1713",
+            "31 JAN 2000", "29 FEB 1999", "29 FEB 2000", "15 05 1970", "1 2 123", "10 agosto 2024", "10 August 2024", "12 OTTOBRE 1713",
+            "янв 1900", "янв. 1900", "5 мая 1945", "5 май 1945", "1月 2000", "3 1月 2000", "1875?", "spring 1990", "12a", "JAN 2000 X",
+            "1 2 3 4", "١٨٧٥"
+        )
+        val original = Locale.getDefault()
+        try {
+            for (locale in listOf(Locale.forLanguageTag("ru"), Locale.ENGLISH, Locale.ITALIAN, Locale.JAPANESE)) {
+                Locale.setDefault(locale)
+                for (date in dates) {
+                    val scanned = DateConverter.SingleDate().apply { scan(date) }
+                    val expected = tryingEveryFormat(date)
+                    assertEquals("'$date' in $locale", expected.first, scanned.format)
+                    assertEquals("'$date' in $locale", expected.second, scanned.date)
+                }
+            }
+        } finally {
+            Locale.setDefault(original)
+        }
+    }
+
+    @Test
+    fun shapes() {
+        assertEquals("n", DateConverter.SingleDate.shapeOf("1875"))
+        assertEquals("nwn", DateConverter.SingleDate.shapeOf("12 MAR 1875"))
+        assertEquals("wn", DateConverter.SingleDate.shapeOf("1月 2000"))
+        assertEquals("w", DateConverter.SingleDate.shapeOf(""))
+    }
+}
