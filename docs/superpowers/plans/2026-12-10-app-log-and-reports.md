@@ -152,16 +152,16 @@
   - `GeniSettings.lastExitSeen(context): Long` / `setLastExitSeen(context, value: Long)`.
   - First run: when `lastExitSeen` is 0, `read` stores the newest entry time and returns null (old history from before this version is not offered).
 
-- [ ] **Step 1: Write the failing tests** for `select`:
+- [x] **Step 1: Write the failing tests** for `select`:
   - `newestUnseenCrash`: entries at 100 (CRASH), 200 (ANR), lastSeen 150 → ANR at 200.
   - `seenGivesNull`: all entries ≤ lastSeen, no marker → null.
   - `markerAndExitEntryAreOneReport`: marker `(10_000, "IllegalStateException: x")` and CRASH at 12_000 → one report, timestamp 12_000, summary `"IllegalStateException: x"`.
   - `markerAloneIsCrash`: no entries, marker → CRASH report with its summary.
   - `lowMemoryIsNoReport`: only LOW_MEMORY unseen → null.
-- [ ] **Step 2:** Run; expected FAIL.
-- [ ] **Step 3:** Implement `PendingReports` and the two `GeniSettings` functions.
-- [ ] **Step 4:** Run; expected PASS.
-- [ ] **Step 5:** Commit `feat(log): notice crashes and freezes of the last run`.
+- [x] **Step 2:** Run; expected FAIL.
+- [x] **Step 3:** Implement `PendingReports` and the two `GeniSettings` functions.
+- [x] **Step 4:** Run; expected PASS.
+- [x] **Step 5:** Commit `feat(log): notice crashes and freezes of the last run`.
 
 ### Task 6: Geni code logs through Timber, with sync and user actions
 

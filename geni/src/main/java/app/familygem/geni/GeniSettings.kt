@@ -13,12 +13,24 @@ object GeniSettings {
     private const val SYNC_ON_MOBILE = "sync_on_mobile"
     private const val APPEARANCE = "appearance"
     private const val WALLPAPER_COLORS = "wallpaper_colors"
+    private const val LAST_EXIT_SEEN = "last_exit_seen"
+    private const val LAST_EXIT_LOGGED = "last_exit_logged"
 
     /** The appearance read once per process: the diagram asks for it while drawing every line. */
     @Volatile
     private var appearanceCache: AppearanceMode? = null
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    /** Time of the newest crash or freeze already offered as a report (0: none yet, the app log has just been installed). */
+    fun lastExitSeen(context: Context): Long = prefs(context).getLong(LAST_EXIT_SEEN, 0)
+
+    fun setLastExitSeen(context: Context, value: Long) = prefs(context).edit().putLong(LAST_EXIT_SEEN, value).apply()
+
+    /** Time of the newest exit of the app already written to the app log. */
+    fun lastExitLogged(context: Context): Long = prefs(context).getLong(LAST_EXIT_LOGGED, 0)
+
+    fun setLastExitLogged(context: Context, value: Long) = prefs(context).edit().putLong(LAST_EXIT_LOGGED, value).apply()
 
     /** True (the default) to send new photos of Geni people to Geni. */
     fun uploadPhotos(context: Context): Boolean = prefs(context).getBoolean(UPLOAD_PHOTOS, true)
