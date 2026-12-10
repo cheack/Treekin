@@ -122,6 +122,18 @@ class PhotoDownloaderTest {
     }
 
     @Test
+    fun refusesHostsOtherThanGenis() = runTest {
+        val error = runCatching {
+            PhotoDownloader().download("https://photos.example.com/p.jpg", folder.root.resolve("h.jpg"))
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(PhotoDownloader.isGeniHost("sandbox-photos.geni.com"))
+        assertTrue(PhotoDownloader.isGeniHost("geni.com"))
+        assertFalse(PhotoDownloader.isGeniHost("evilgeni.com"))
+        assertFalse(PhotoDownloader.isGeniHost("geni.com.evil.org"))
+    }
+
+    @Test
     fun refusesHttpByDefault() = runTest {
         val error = runCatching {
             PhotoDownloader().download("http://example.com/p.jpg", folder.root.resolve("g.jpg"))

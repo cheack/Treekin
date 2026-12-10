@@ -25,7 +25,7 @@ class VideoSync(
     /** Share one guard with the photos of the process (see [PhotoDeletionGuard]). */
     val guard: PhotoDeletionGuard = PhotoDeletionGuard(),
     private val feed: DownloadFeed = DownloadFeed(),
-    private val download: suspend (String, File) -> String = PhotoDownloader(maxBytes = VideoTypes.MAX_DOWNLOAD_BYTES, accept = VideoTypes::isFile)::download
+    private val download: suspend (String, File) -> String = PhotoDownloader(maxBytes = VideoTypes.MAX_DOWNLOAD_BYTES, accept = VideoTypes::isFile, host = PhotoDownloader.ANY_HOST)::download
 ) {
 
     /** A downloaded file waiting in the media folder under a staging name, and the name it gets when published. */

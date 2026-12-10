@@ -27,12 +27,14 @@ import kotlin.coroutines.coroutineContext
  * Geni bearer token or a session cookie) can reach the photo host, and photos never land in its cache.
  * @param allowHttp permits plain http, but only to loopback hosts (for tests).
  * @param accept the content types it takes (images by default); another one fails the download before a byte is stored.
+ * @param host the hosts it downloads from: Geni's own (geni.com and its subdomains) by default.
  */
 class PhotoDownloader(
     http: OkHttpClient = OkHttpClient(),
     private val maxBytes: Long = 15_000_000,
     private val allowHttp: Boolean = false,
-    private val accept: (String) -> Boolean = { it.startsWith("image/", ignoreCase = true) }
+    private val accept: (String) -> Boolean = { it.startsWith("image/", ignoreCase = true) },
+    private val host: (String) -> Boolean = ::isGeniHost
 ) {
 
     // Policy applies to any supplied client: no redirects (signed URLs) and a total time cap
@@ -53,7 +55,9 @@ class PhotoDownloader(
     /** Saves the photo to [target] and returns its content type. */
     suspend fun download(url: String, target: File): String = withContext(Dispatchers.IO) {
         val httpUrl = url.toHttpUrlOrNull() ?: throw IllegalArgumentException("Invalid photo URL")
-        require(httpUrl.isHttps || (allowHttp && httpUrl.host in LOOPBACK_HOSTS)) { "Photo URL must be https" }
+        val loopback = allowHttp && httpUrl.host in LOOPBACK_HOSTS
+        require(httpUrl.isHttps || loopback) { "Photo URL must be https" }
+        require(loopback || host(httpUrl.host)) { "Photo URL is not on a Geni host" }
         val call = http.newCall(Request.Builder().url(httpUrl).get().build())
         // Unique staging file, so concurrent downloads to one target never touch each other's data
         val part = File.createTempFile(target.name + ".", ".part", target.absoluteFile.parentFile)
@@ -115,7 +119,13 @@ class PhotoDownloader(
         }
     }
 
-    private companion object {
-        val LOOPBACK_HOSTS = setOf("localhost", "127.0.0.1", "::1")
+    companion object {
+        private val LOOPBACK_HOSTS = setOf("localhost", "127.0.0.1", "::1")
+
+        /** geni.com or one of its subdomains (sandbox-photos.geni.com), not a lookalike such as evilgeni.com or geni.com.evil.org. */
+        fun isGeniHost(host: String): Boolean = host.lowercase().let { it == "geni.com" || it.endsWith(".geni.com") }
+
+        /** For files whose host Geni has not been seen to use yet (documents, videos). */
+        val ANY_HOST: (String) -> Boolean = { true }
     }
 }
