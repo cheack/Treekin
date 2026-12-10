@@ -28,7 +28,7 @@ Plan: [2026-11-16-geni-1-api-login.md](2026-11-16-geni-1-api-login.md)
 - [x] Token store off the main thread; thread-safe `Geni.client` cache; cancellable HTTP calls (2026-12-10: the store file opens once per process, warmed on a background thread at launch; reads cancel their call, writes are seen through)
 - [x] Lower-case the redirect scheme; escape `geni.properties` values in `buildConfigField` (2026-12-10)
 - [x] Tests: 429 waits a window, 429 then 429 fails, `X-API-Rate-Remaining: 0` delays the next call (`GeniClientTest`, 2026-12-10)
-- [ ] Check on the sandbox: token alphabet (`+`), HTTP code for a revoked token. 2026-12-10 (`GeniSandboxTool -e geniTokenShape 1 -e geniBadToken 1`): access and refresh tokens are 40 letters and digits, no `+` or other punctuation, the access token lasts 24 h; an altered token gets HTTP 401 `{"error":{"type":"OAuthException","message":"Invalid access token"}}`. Left: a token revoked on Geni
+- [ ] Check on the sandbox: token alphabet (`+`), HTTP code for a revoked token. 2026-12-10 (`GeniSandboxTool -e geniTokenShape 1 -e geniBadToken 1`): access and refresh tokens are 40 letters and digits, no `+` or other punctuation, the access token lasts 24 h; an altered token gets HTTP 401 `{"error":{"type":"OAuthException","message":"Invalid access token"}}`. After the owner revoked Treekin's access on Geni (2026-12-10, 14:50), the stored token still answered 200 to `user` and `profile` a minute later (`-e geniBadToken same`): revoking did not end the login at once, so the revoked-token code and the session-ended line are still unseen
 
 ## 2. Read path
 

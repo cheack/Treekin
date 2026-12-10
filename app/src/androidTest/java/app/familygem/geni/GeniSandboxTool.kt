@@ -21,7 +21,8 @@ import org.junit.runner.RunWith
  * `-e geniFile /sdcard/Android/data/net.cheack.treekin/files/x.pdf` adds the file's bytes, base64, as the `file` parameter
  * (`-e geniFileParam name` changes the key), for the document and video upload probes.
  * `-e geniTokenShape 1` logs the stored tokens' length, punctuation and expiry, never their characters otherwise.
- * `-e geniBadToken 1` sends `user` once with the stored access token altered, outside the client (the login is left alone), and logs the HTTP code.
+ * `-e geniBadToken 1` sends `user` once with the stored access token altered, outside the client (the login is left alone), and logs the HTTP code;
+ * `-e geniBadToken same` sends it unaltered (a token revoked on Geni).
  */
 @RunWith(AndroidJUnit4::class)
 class GeniSandboxTool {
@@ -44,11 +45,11 @@ class GeniSandboxTool {
                 Log.i("GeniTool", "access: ${describe(stored.token)}; refresh: ${describe(stored.refreshToken)}; expires in ${(stored.expiresAtMillis - System.currentTimeMillis()) / 60000} min")
             }
             if (badToken) {
-                val altered = stored.token.dropLast(1) + if (stored.token.last() == 'A') 'B' else 'A'
+                val altered = if (args.getString("geniBadToken") == "same") stored.token else stored.token.dropLast(1) + if (stored.token.last() == 'A') 'B' else 'A'
                 val request = okhttp3.Request.Builder().url("https://${Geni.config.host}/api/user").header("Authorization", "Bearer $altered").build()
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     okhttp3.OkHttpClient().newCall(request).execute().use {
-                        Log.i("GeniTool", "altered token: HTTP ${it.code}, WWW-Authenticate ${it.header("WWW-Authenticate")}, body ${it.body?.string()?.take(300)}")
+                        Log.i("GeniTool", "${args.getString("geniBadToken")} token: HTTP ${it.code}, WWW-Authenticate ${it.header("WWW-Authenticate")}, body ${it.body?.string()?.take(300)}")
                     }
                 }
             }
