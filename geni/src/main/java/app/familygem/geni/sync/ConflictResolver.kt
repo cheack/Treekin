@@ -32,6 +32,18 @@ data class FieldConflict(
     val mineSplit: Pair<String?, String?>? = null, val geniSplit: Pair<String?, String?>? = null
 )
 
+/** How the conflict screen words a value: GEDCOM dates and English labels by default (tests, logs); the screen passes the app's language. */
+interface ConflictWords {
+    /** A GEDCOM date ("BET 1959 AND ABT 1961") as the user reads it. */
+    fun date(gedcom: String): String = gedcom
+    val deceased: String get() = "deceased"
+    fun born(surname: String): String = "born $surname"
+    fun displayName(name: String): String = "display name $name"
+    fun nicknames(names: String): String = "nicknames $names"
+
+    companion object Plain : ConflictWords
+}
+
 /**
  * Shows and resolves the conflicts of a job stopped as [JobState.CONFLICT]: Geni's current version is applied to the record
  * except the groups the user keeps, and becomes the new snapshot; the next plan then sends only what the user kept.
@@ -40,7 +52,8 @@ class ConflictResolver(
     private val client: GeniClient,
     private val store: SyncStore,
     private val host: TreeHost,
-    private val queue: SyncQueue
+    private val queue: SyncQueue,
+    private val words: ConflictWords = ConflictWords
 ) {
 
     private val gson = Gson()
@@ -178,7 +191,7 @@ class ConflictResolver(
         val location = event.locationParts
         val street = listOfNotNull(location["street_address1"], location["street_address2"], location["street_address3"]).joinToString(", ")
         val coordinates = listOfNotNull(location["latitude"]?.let { "lat $it" }, location["longitude"]?.let { "lon $it" }).joinToString(", ")
-        return listOfNotNull(event.date, event.place, street.takeIf { it.isNotEmpty() }, coordinates.takeIf { it.isNotEmpty() }?.let { "($it)" })
+        return listOfNotNull(event.date?.takeIf { it.isNotBlank() }?.let(words::date), event.place, street.takeIf { it.isNotEmpty() }, coordinates.takeIf { it.isNotEmpty() }?.let { "($it)" })
             .joinToString(", ").ifEmpty { "—" }
     }
 
@@ -194,8 +207,8 @@ class ConflictResolver(
     private fun showLocale(name: LocaleName): String {
         val full = listOfNotNull(name[LocaleName.TITLE], name.given, name[LocaleName.LAST], name[LocaleName.SUFFIX]).joinToString(" ")
         val more = listOfNotNull(
-            name[LocaleName.MAIDEN]?.let { "born $it" }, name[LocaleName.DISPLAY]?.let { "display name $it" },
-            name[LocaleName.NICKNAMES]?.let { "nicknames $it" }
+            name[LocaleName.MAIDEN]?.let(words::born), name[LocaleName.DISPLAY]?.let(words::displayName),
+            name[LocaleName.NICKNAMES]?.let(words::nicknames)
         )
         return (listOf(full).filter { it.isNotEmpty() } + more).joinToString(", ").ifEmpty { "—" }
     }
@@ -205,7 +218,7 @@ class ConflictResolver(
         null -> "—"
         is EventFields -> showEvent(value)
         is LocaleName -> showLocale(value)
-        is Boolean -> if (value) "deceased" else ""
+        is Boolean -> if (value) words.deceased else ""
         is app.familygem.geni.map.GivenNameParts -> "" // The given name shows them
         "" -> "—"
         is List<*> -> value.map { show(it) }.filter { it.isNotEmpty() && it != "—" }.joinToString(if (name) " " else "; ").ifEmpty { "—" }

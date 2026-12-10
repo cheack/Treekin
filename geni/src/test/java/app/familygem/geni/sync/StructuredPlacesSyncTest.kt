@@ -251,6 +251,25 @@ class StructuredPlacesSyncTest {
         assertEquals("Birth record", local.birth().sourceCitations.single().value)
         assertEquals("BET 1959 AND ABT 1961", local.birth().date)
     }
+
+    @Test
+    fun conflictValuesUseTheScreensWordsForDates() = runTest {
+        val local = person { birth().date = "BET 1959 AND ABT 1961" }
+        host.trees[1] = Gedcom().apply { addPerson(local) }
+        store.saveLinks(listOf(GeniLink(1, "profile-1", "I1", true, null, snapshot, 0)))
+        val client = GeniClient(server.url("/api/"), tokens, RateLimiter { testScheduler.currentTime })
+        val uploader = Uploader(client, store, host)
+        val queue = SyncQueue(store, uploader)
+        uploader.onTreeEdited = queue::setLocal
+        queue.onSaved(1, LocalTree.capture(host.trees.getValue(1)))
+        server.enqueue(ok(snapshot.replace("Main 1", "Geni 9")))
+        val words = object : ConflictWords {
+            override fun date(gedcom: String) = "<$gedcom>"
+        }
+        val mine = ConflictResolver(client, store, host, queue, words).details(store.jobs(1).single()).single().mine
+        // The screen shows the date in the app's language ("between 1959 and about 1961"), not as GEDCOM text
+        assertTrue(mine, mine.startsWith("<BET 1959 AND ABT 1961>, "))
+    }
 }
 
 /** The snapshot as the uploader would store it without a second fetch. */

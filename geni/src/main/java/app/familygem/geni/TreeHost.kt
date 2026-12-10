@@ -70,6 +70,9 @@ interface TreeHost {
     /** The name of the language the app uses now (or "System language"), null if the app has no choice. */
     fun languageName(activity: android.app.Activity): String? = null
 
+    /** A GEDCOM date written out in the app's language ("between 1959 and about 1961"), null when it cannot be read. */
+    fun dateText(gedcom: String): String? = null
+
     /** Shows the list of languages; the app restarts its screens in the chosen one. */
     fun chooseLanguage(activity: android.app.Activity) {}
 

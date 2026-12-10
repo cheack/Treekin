@@ -32,6 +32,10 @@
     <string name="geni_conflict_intro_union">This relationship was changed in the app and on Geni at the same time. Choose which version to keep for each field.</string>
     <string name="geni_conflict_note">Other fields have no conflict and stay as they are.</string>
     <string name="geni_conflict_label_mine">In this app</string>
+    <string name="geni_conflict_deceased">deceased</string>
+    <string name="geni_conflict_born">born %1$s</string>
+    <string name="geni_conflict_display_name">display name %1$s</string>
+    <string name="geni_conflict_nicknames">nicknames %1$s</string>
     <string name="geni_conflict_label_geni">On Geni</string>
     <string name="geni_conflict_later">Later</string>
     <string name="geni_conflict_keep">Keep my choices</string>

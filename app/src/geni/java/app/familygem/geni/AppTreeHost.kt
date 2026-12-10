@@ -150,6 +150,8 @@ object AppTreeHost : TreeHost {
 
     override fun languageName(activity: android.app.Activity) = app.familygem.geni.home.AccountActions.languageName(activity)
 
+    override fun dateText(gedcom: String) = app.familygem.geni.profile.ProfileOverviewModel.dateText(gedcom)
+
     override fun chooseLanguage(activity: android.app.Activity) = app.familygem.geni.home.AccountActions.chooseLanguage(activity)
 
     override fun openAbout(activity: android.app.Activity) = app.familygem.geni.home.AccountActions.openAbout(activity)

@@ -76,6 +76,8 @@ class ConflictFixtureTool {
         val tree = Gedcom().apply { addPerson(person) }
         // The real host for everything but the fixture tree
         Geni.host = object : TreeHost by realHost {
+            // Members with a default body are not delegated by `by`: forwarded by hand
+            override fun dateText(gedcom: String) = realHost.dateText(gedcom)
             override suspend fun <T> edit(treeId: Int, block: (Gedcom) -> T): T = if (treeId == this@ConflictFixtureTool.treeId) block(tree) else realHost.edit(treeId, block)
             override suspend fun savedTree(treeId: Int): LocalTree = if (treeId == this@ConflictFixtureTool.treeId) LocalTree.capture(tree) else realHost.savedTree(treeId)
             override suspend fun savedPerson(treeId: Int, gedcomId: String): LocalPerson? =

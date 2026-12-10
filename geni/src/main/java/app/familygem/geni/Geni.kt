@@ -111,7 +111,7 @@ object Geni {
     fun queueOrNull(context: Context): SyncQueue? = if (host == null) null else queue(context)
 
     fun resolver(context: Context): ConflictResolver =
-        ConflictResolver(client(context), store(context), host ?: error("Geni tree host not installed"), queue(context))
+        ConflictResolver(client(context), store(context), host ?: error("Geni tree host not installed"), queue(context), ScreenConflictWords(context.applicationContext))
 
     fun loader(context: Context): GeniLoader {
         val treeHost = host ?: error("Geni tree host not installed")

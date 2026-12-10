@@ -22,6 +22,6 @@
 
 ### Differences from the artboard
 
-- **Real data:** order follows the resolver (Name before Death); dates and places come as GEDCOM text (`BET 2000 AND 2001, Tula; deceased`, `12 MAR 2001, Moscow`) instead of the mockup's words; there is no "changed by" author.
+- **Real data:** order follows the resolver (Name before Death); dates and places come as GEDCOM text (`BET 2000 AND 2001, Tula; deceased`, `12 MAR 2001, Moscow`) instead of the mockup's words (dates and labels written out in the app's language since 2026-12-10: `ConflictWords`); there is no "changed by" author.
 - **Added states:** loading, load error with **Try again**, unavailable, deleted/merged profile, error box, review note.
 - **Android:** the system bars sit above and below the artboard's area; the Back button is 48 dp (artboard 44 dp) with the icon in the same place; text uses the system font (Roboto), not Roboto Flex.

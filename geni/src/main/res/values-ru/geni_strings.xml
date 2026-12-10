@@ -32,6 +32,10 @@
     <string name="geni_conflict_intro_union">Эту связь изменили и здесь, и на Geni. Выберите, какое значение оставить в каждом поле.</string>
     <string name="geni_conflict_note">В остальных полях расхождений нет, они не изменятся.</string>
     <string name="geni_conflict_label_mine">В приложении</string>
+    <string name="geni_conflict_deceased">умер(ла)</string>
+    <string name="geni_conflict_born">урожд. %1$s</string>
+    <string name="geni_conflict_display_name">отображаемое имя %1$s</string>
+    <string name="geni_conflict_nicknames">прозвища %1$s</string>
     <string name="geni_conflict_label_geni">На Geni</string>
     <string name="geni_conflict_later">Позже</string>
     <string name="geni_conflict_keep">Сохранить выбор</string>
