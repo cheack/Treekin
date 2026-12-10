@@ -61,8 +61,11 @@ sealed interface LoginState {
     /** The tree is on screen. Every login screen of this operation, also a replacement made by rotation, should close. */
     object Opened : LoginState
 
-    /** [name] and [canCreate] are known when the profile was loaded; [canCreate] offers Try again, which runs the tree setup. */
-    data class Failed(val kind: Kind, val message: String?, val name: String?, val canCreate: Boolean) : LoginState
+    /**
+     * [name] and [canCreate] are known when the profile was loaded; [canCreate] offers Try again, which runs the tree setup.
+     * [sessionEnded]: an [Kind.AUTH_REQUIRED] of the stored login (expired or refused), not of a login being made.
+     */
+    data class Failed(val kind: Kind, val message: String?, val name: String?, val canCreate: Boolean, val sessionEnded: Boolean = false) : LoginState
 
     enum class Kind { OFFLINE, AUTH_REQUIRED, OPEN_FAILED, ACCOUNT_MISMATCH, OTHER }
 }
@@ -182,7 +185,7 @@ class GeniLoginViewModel(private val flow: LoginFlow, scope: CoroutineScope? = n
         profile = null
         publish(mine, LoginState.LoadingProfile)
         job = work.launch {
-            guarded(mine) {
+            guarded(mine, newLogin = login != null) {
                 val candidate = login?.invoke()
                 val p = flow.profile(candidate)
                 if (mine == generation) profile = p
@@ -208,7 +211,7 @@ class GeniLoginViewModel(private val flow: LoginFlow, scope: CoroutineScope? = n
         if (made == null) mismatch(mine, p) else publish(mine, LoginState.ReadyToOpen(p.name, made.first, made.second))
     }
 
-    private suspend fun guarded(mine: Int, block: suspend () -> Unit) {
+    private suspend fun guarded(mine: Int, newLogin: Boolean = false, block: suspend () -> Unit) {
         try {
             block()
         } catch (e: CancellationException) {
@@ -217,7 +220,7 @@ class GeniLoginViewModel(private val flow: LoginFlow, scope: CoroutineScope? = n
             val p = profile
             val canCreate = p != null && flow.canCreateTrees
             val failed = when (e) {
-                is GeniAuthRequiredException -> LoginState.Failed(Kind.AUTH_REQUIRED, null, p?.name, canCreate = false)
+                is GeniAuthRequiredException -> LoginState.Failed(Kind.AUTH_REQUIRED, null, p?.name, canCreate = false, sessionEnded = !newLogin)
                 is AccountMismatchException -> LoginState.Failed(Kind.ACCOUNT_MISMATCH, null, p?.name, canCreate = false)
                 is IOException -> LoginState.Failed(Kind.OFFLINE, null, p?.name, canCreate)
                 else -> LoginState.Failed(Kind.OTHER, e.localizedMessage, p?.name, canCreate)

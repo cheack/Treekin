@@ -278,7 +278,18 @@ class GeniLoginViewModelTest {
         val vm = model(flow)
         vm.openAccount()
         advanceUntilIdle()
-        assertEquals(LoginState.Failed(LoginState.Kind.AUTH_REQUIRED, null, null, canCreate = false), vm.state.value)
+        // The stored login was refused or ended: the screens say the session ended
+        assertEquals(LoginState.Failed(LoginState.Kind.AUTH_REQUIRED, null, null, canCreate = false, sessionEnded = true), vm.state.value)
+    }
+
+    @Test
+    fun aRefusedNewLoginIsNotAnEndedSession() = runTest {
+        val flow = FakeFlow()
+        flow.profile = { throw GeniAuthRequiredException() }
+        val vm = model(flow)
+        vm.completeLogin(login)
+        advanceUntilIdle()
+        assertEquals(LoginState.Failed(LoginState.Kind.AUTH_REQUIRED, null, null, canCreate = false, sessionEnded = false), vm.state.value)
     }
 
     @Test

@@ -98,7 +98,10 @@ class GeniClient(
         val stored = tokens.get() ?: throw GeniAuthRequiredException()
         if (stored.expiresAtMillis - RENEW_MARGIN_MILLIS > now()) return stored
         if (stored.refreshToken != null && refresher != null) return renewed(stored)
-        return stored.takeIf { it.expiresAtMillis > now() } ?: throw GeniAuthRequiredException()
+        if (stored.expiresAtMillis > now()) return stored
+        // Ended and nothing can renew it: dropped, so every screen shows the user as signed out (a refresh token stays for a client that can use it)
+        if (stored.refreshToken == null) tokens.clearIf(stored)
+        throw GeniAuthRequiredException()
     }
 
     /**

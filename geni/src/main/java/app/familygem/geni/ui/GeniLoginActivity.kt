@@ -52,6 +52,9 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         /** Boolean extra: the launch follows a crash, so no setup starts by itself. */
         const val EXTRA_RECOVERY = "geniRecovery"
 
+        /** Boolean extra: the stored login ended (expired or refused by Geni), so the signed-out screen says why. */
+        const val EXTRA_SESSION_ENDED = "geniSessionEnded"
+
         /** The launcher icon's background (app/src/geni/res/drawable/icon_background.xml). */
         private const val ICON_BACKGROUND = 0xFF04411F.toInt()
     }
@@ -164,6 +167,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
         }
 
         override fun loggedOut() {
+            intent.removeExtra(EXTRA_SESSION_ENDED) // The user's own logout: a later redraw must not say the session ended
             model.reset()
             showLoggedOut(null)
         }
@@ -191,7 +195,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
             // A login being checked, or refused, is not stored: the retained state is shown instead of the logged-out view
             if (!model.holdsState()) {
                 model.reset()
-                showLoggedOut(null)
+                showLoggedOut(if (intent.getBooleanExtra(EXTRA_SESSION_ENDED, false)) getString(R.string.geni_session_ended) else null)
             }
         } else if (model.state.value == LoginState.Idle) model.openAccount(setup = !recovery) // Not after rotation: the retained state is shown instead
     }
@@ -260,7 +264,7 @@ class GeniLoginActivity : AppCompatActivity(), WallpaperPainted {
             is LoginState.Opening -> showAccount(state.name, busy = true)
             LoginState.Opened -> finish()
             is LoginState.Failed -> when (state.kind) {
-                LoginState.Kind.AUTH_REQUIRED -> showLoggedOut(null)
+                LoginState.Kind.AUTH_REQUIRED -> showLoggedOut(getString(if (state.sessionEnded) R.string.geni_session_ended else R.string.geni_login_failed))
                 LoginState.Kind.OFFLINE -> showFailure(state, getString(if (tokens.get() != null) R.string.geni_offline else R.string.geni_offline_login))
                 LoginState.Kind.OPEN_FAILED -> showFailure(state, getString(R.string.geni_open_failed))
                 LoginState.Kind.ACCOUNT_MISMATCH -> showFailure(state, getString(R.string.geni_account_mismatch))

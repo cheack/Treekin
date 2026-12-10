@@ -61,6 +61,7 @@ class GeniClientTest {
         val error = runCatching { client().currentProfile() }.exceptionOrNull()
         assertTrue(error is GeniAuthRequiredException)
         assertEquals(0, server.requestCount)
+        assertNull(tokens.get()) // An expired login that cannot be renewed is dropped: the app shows the user as signed out
     }
 
     @Test

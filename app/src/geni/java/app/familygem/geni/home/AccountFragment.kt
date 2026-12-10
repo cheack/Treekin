@@ -91,7 +91,7 @@ class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
         if (!MainTabs.signedIn(main)) return leave(signIn = false) // Logged out on the Sign in screen meanwhile
         page?.resume()
         val state = model.state.value
-        if (state is LoginState.Failed && state.kind == LoginState.Kind.AUTH_REQUIRED) return leave(signIn = true) // The answer came while this page was covered
+        if (state is LoginState.Failed && state.kind == LoginState.Kind.AUTH_REQUIRED) return leave(signIn = true, state.sessionEnded) // The answer came while this page was covered
         if (state is LoginState.Account && state.canCreate) return leave(signIn = true) // The tree still needs its setup (the answer came while covered)
         if (state == LoginState.Idle || (state is LoginState.Failed && state.kind != LoginState.Kind.AUTH_REQUIRED)) model.openAccount()
     }
@@ -100,12 +100,12 @@ class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
      * Takes this page out of the main screen, Home in its place, so Back cannot come back to it; [signIn] opens the Sign in screen.
      * Also drops the model's state, so nothing it held is acted on again.
      */
-    private fun leave(signIn: Boolean) {
+    private fun leave(signIn: Boolean, sessionEnded: Boolean = false) {
         val main = activity as? MainActivity ?: return
         if (isRemoving || !isAdded) return
         model.reset()
         page?.pause()
-        if (signIn) startActivity(Intent(main, GeniLoginActivity::class.java))
+        if (signIn) startActivity(Intent(main, GeniLoginActivity::class.java).putExtra(GeniLoginActivity.EXTRA_SESSION_ENDED, sessionEnded))
         MainTabs.show(main, MainTab.HOME)
         main.dropPage(this)
     }
@@ -125,7 +125,7 @@ class AccountFragment : BaseFragment(R.layout.geni_account_fragment) {
             }
             is LoginState.Failed -> when (state.kind) {
                 // Once, and only from the page on screen: a late answer must not pull the user away from another tab
-                LoginState.Kind.AUTH_REQUIRED -> if (active()) leave(signIn = true)
+                LoginState.Kind.AUTH_REQUIRED -> if (active()) leave(signIn = true, state.sessionEnded)
                 else -> {
                     page.showName(state.name)
                     page.showStatus(getString(when (state.kind) {
