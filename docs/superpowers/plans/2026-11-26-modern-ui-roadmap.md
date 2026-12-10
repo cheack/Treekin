@@ -125,9 +125,9 @@ Replaces the persons list.
 
 Found in the first device pass; each row of the [results table](2026-12-03-treekin-device-verification.md#device-pass-2026-12-03) has the reproduction.
 
-- [ ] Drawer: with advanced tools on, the last item (Settings) sits under the 3-button navigation bar and cannot be reached; pad the list for the navigation bar.
-- [ ] Drawer: the selected row uses the old orange accent; take the selection colors from the Treekin palette.
-- [ ] Status bar: crimson (upstream `primary_dark`) above Home, People and Account; take it from the palette (likely the framework `colorPrimaryDark` read by `DrawerLayout`).
+- [x] Drawer: with advanced tools on, the last item (Settings) sits under the 3-button navigation bar and cannot be reached; pad the list for the navigation bar. Gone with the Compose drawer (checked on the phone 2026-12-10).
+- [x] Drawer: the selected row uses the old orange accent; take the selection colors from the Treekin palette. Gone with the Compose drawer (checked on the phone 2026-12-10).
+- [x] Status bar: crimson (upstream `primary_dark`) above Home, People and Account; take it from the palette (likely the framework `colorPrimaryDark` read by `DrawerLayout`). Gone with the Compose drawer (checked on the phone 2026-12-10).
 - [x] Account's "Export the tree as PDF": cancelling the picker leaves the user on Tree instead of Account (c7b40ca; checked on the signed-in tablet 2026-12-10: one Back from the picker shows Account).
 - [x] Tree: the zoom and center buttons cover cards at the trailing edge; leave room for them or let the diagram pan clear of them.
 - [x] Keyboard focus indicator is faint on People rows and the add button; make it clearly visible.
