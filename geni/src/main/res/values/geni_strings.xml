@@ -600,7 +600,7 @@
     <string name="geni_media_none">No photos or documents yet</string>
     <string name="geni_media_add">Add a photo or document</string>
     <string name="geni_media_on_geni">On Geni</string>
-    <string name="geni_media_on_geni_hint">Not on this phone yet. Tap one to download it.</string>
+    <string name="geni_media_on_geni_hint">Not on this device yet. Tap one to download it.</string>
     <string name="geni_media_on_geni_loading">Looking for more on Geni…</string>
     <string name="geni_media_on_geni_failed">Could not reach Geni: %1$s</string>
     <string name="geni_media_download">Download</string>
