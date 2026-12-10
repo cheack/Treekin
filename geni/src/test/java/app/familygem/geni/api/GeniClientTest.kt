@@ -223,6 +223,30 @@ class GeniClientTest {
     }
 
     @Test
+    fun taggedReadsAllPagesWithTheShownName() = runTest {
+        tokens.save(AuthResult.Success("abc", 10_000L))
+        server.enqueue(ok("""{"results":[{"id":"profile-1","name":"Ivan Petrov"},{"id":"profile-2","name":"Anna","display_name":"Anna Petrova","profile_url":"https://www.geni.com/people/Anna/2"}],"next_page":"x"}"""))
+        server.enqueue(ok("""{"results":[{"id":"https://www.geni.com/api/profile-3"},{"name":"no id"}]}"""))
+        server.enqueue(ok("""{"results":[]}"""))
+        assertEquals(
+            listOf(GeniTagged("profile-1", "Ivan Petrov"), GeniTagged("profile-2", "Anna Petrova", "https://www.geni.com/people/Anna/2"), GeniTagged("profile-3", null)),
+            client().tagged("photo-7")
+        )
+        val first = server.takeRequest().url
+        assertEquals("/api/photo-7/tags", first.encodedPath)
+        assertEquals("1", first.queryParameter("page"))
+        assertEquals("2", server.takeRequest().url.queryParameter("page"))
+    }
+
+    @Test
+    fun taggedStopsWhenPageAddsNothing() = runTest {
+        tokens.save(AuthResult.Success("abc", 10_000L))
+        repeat(3) { server.enqueue(ok("""{"results":[{"id":"profile-1"}]}""")) }
+        assertEquals(1, client().tagged("video-2").size)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
     fun photosStopsWhenPageAddsNothing() = runTest {
         tokens.save(AuthResult.Success("abc", 10_000L))
         val page = """{"results":[${photoJson("1")}],"total_count":1}"""

@@ -139,3 +139,5 @@ fun rawResults(json: String): List<String> {
     }
 }
 
+/** A profile tagged in a photo, document or video: its Geni ID ("profile-12"), the name Geni shows and its page on Geni, if any. */
+data class GeniTagged(val id: String, val name: String?, val profileUrl: String? = null)

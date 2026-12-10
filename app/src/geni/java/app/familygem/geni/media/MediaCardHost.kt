@@ -19,7 +19,15 @@ import app.familygem.R
 import app.familygem.constant.Image
 import app.familygem.detail.MediaActivity
 import app.familygem.detail.NoteActivity
+import app.familygem.geni.Geni
 import app.familygem.geni.GeniGlue
+import app.familygem.geni.GeniTrees
+import app.familygem.geni.auth.EncryptedTokenStore
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import app.familygem.geni.GeniPhotoEditor
 import app.familygem.geni.profile.ProfileIcons
 import app.familygem.geni.ui.ScreenHost
@@ -48,6 +56,9 @@ object MediaCardHost {
         var menu by mutableStateOf<List<MediaCardAction>>(emptyList())
         var insets by mutableStateOf(intArrayOf(0, 0, 0, 0))
         var media: Media? = null
+        /** Geni's tags of the media shown, by its Geni ID: kept so that a rebuild shows them at once while they are read again. */
+        var tags: Pair<String, List<app.familygem.geni.api.GeniTagged>>? = null
+        var reading: kotlinx.coroutines.Job? = null
     }
 
     private val holders = WeakHashMap<MediaActivity, Holder>()
@@ -107,10 +118,42 @@ object MediaCardHost {
             val insideSource = if (media.id != null) MediaContainers(gedcom, media).firstContainer().let { it is Source || it is SourceCitation }
             else Memory.getLeaderObject() is Source || Memory.getSecondToLastObject() is SourceCitation
             val inside = if (media.id == null) Memory.getLeaderObject()?.takeIf { it !== media } else null
-            holder.card = MediaCardModel.build(activity, gedcom, media, if (insideSource) Image.SOURCE else 0, inside)
+            val card = MediaCardModel.build(activity, gedcom, media, if (insideSource) Image.SOURCE else 0, inside)
+            val known = holder.tags?.takeIf { it.first == card.geniId }?.second
+            holder.card = if (known != null) MediaCardModel.withGeniTags(activity, gedcom, card, known) else card
             holder.menu = menu(activity, media, inside as? Person) + geniMenu(activity, media, inside as? Person)
+            readTags(activity, holder, card)
         } catch (e: Exception) {
             Log.e("GeniMedia", "Media card not built", e)
+        }
+    }
+
+    /**
+     * Reads from Geni everyone tagged in a Geni photo, document or video and shows them, people outside the tree included.
+     * Offline or signed out, the card keeps the people of the tree who hold the media, with a note that says so.
+     */
+    private fun readTags(activity: MediaActivity, holder: Holder, card: MediaCard) {
+        val geniId = card.geniId ?: return
+        holder.reading?.cancel()
+        if (!GeniTrees.isGeni(Global.settings.openTree) || !Geni.isConfigured || EncryptedTokenStore(activity.applicationContext).get() == null) {
+            holder.card = MediaCardModel.withoutGeniTags(card)
+            return
+        }
+        holder.reading = activity.lifecycleScope.launch {
+            val tags = try {
+                withContext(Dispatchers.IO) { Geni.client(activity).tagged(geniId) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("GeniMedia", "Tags of $geniId not read", e)
+                null
+            }
+            val gedcom = Global.gc ?: return@launch
+            if (holder.card?.geniId != geniId) return@launch // Another media by now
+            if (tags != null) {
+                holder.tags = geniId to tags
+                holder.card = MediaCardModel.withGeniTags(activity, gedcom, card, tags)
+            } else if (holder.tags?.first != geniId) holder.card = MediaCardModel.withoutGeniTags(card)
         }
     }
 
@@ -167,6 +210,11 @@ object MediaCardHost {
         }
 
         override fun openUser(user: MediaUser) {
+            user.geniUrl?.let { url -> // A profile tagged on Geni, not in the tree: its page there
+                val safe = runCatching { java.net.URI(url) }.getOrNull()?.let { it.scheme == "https" && it.host.equals(Geni.config.host, ignoreCase = true) } == true
+                if (safe) runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+                return
+            }
             val person = user.person
             if (person != null) { // The Profile card, not the old Facts page the old row opens
                 Memory.setLeader(person)

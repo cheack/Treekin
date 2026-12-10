@@ -128,9 +128,13 @@ internal fun MediaCardScreen(card: MediaCard, menu: List<MediaCardAction>, inset
                 CardTitle(stringResource(card.usersTitle), start = 10.dp)
                 card.users.forEachIndexed { index, user ->
                     val person = user.person
+                    val tag = user.record as? app.familygem.geni.api.GeniTagged
                     if (person != null) PersonRow(
                         name = user.name, seed = person.id, details = user.details, photo = { MainPhoto(person) },
                         modifier = Modifier.testTag("media:user"), onClick = { actions.openUser(user) }
+                    ) else if (tag != null) PersonRow( // Tagged on Geni, not in the tree: its page on Geni, if Geni gave one
+                        name = user.name, seed = tag.id, details = user.kind, modifier = Modifier.testTag("media:user"),
+                        onClick = user.geniUrl?.let { { actions.openUser(user) } }
                     ) else Column(
                         Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).clip(TreekinTheme.shapes.row)
                             .clickable(role = Role.Button) { actions.openUser(user) }.padding(horizontal = 10.dp, vertical = 10.dp).testTag("media:user")
@@ -140,8 +144,9 @@ internal fun MediaCardScreen(card: MediaCard, menu: List<MediaCardAction>, inset
                     }
                     if (index < card.users.lastIndex) FactDivider(Modifier.padding(horizontal = 10.dp))
                 }
-                if (card.tagged) Text(stringResource(GR.string.geni_media_tagged_note), color = c.onSurfaceVariant, style = t.caption,
-                    modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 4.dp))
+                card.tagsNote?.let { note ->
+                    Text(stringResource(note), color = c.onSurfaceVariant, style = t.caption, modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 4.dp))
+                }
             }
             if (menu.isNotEmpty()) Card(Modifier.testTag("media:actions"), PaddingValues(vertical = 4.dp)) {
                 val rows = menu.filterNot { it.danger } + menu.filter { it.danger } // Delete comes last

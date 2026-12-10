@@ -40,6 +40,27 @@ class MediaCardModelTest {
     }
 
     @Test
+    fun geniTagsListTheOwnerThenThePeopleOfTheTreeThenTheOthers() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val own = media(PhotoSync.PHOTO_TAG, "photo-1")
+        val owner = person("I1", "Vera /Petrova/", own).apply { GeniMapper.setTag(this, GeniMapper.GENI_ID_TAG, "profile-1") }
+        // Ivan is tagged on Geni, though the tree holds no copy of the photo for him yet
+        val ivan = person("I2", "Ivan /Petrov/").apply { GeniMapper.setTag(this, GeniMapper.GENI_ID_TAG, "profile-2") }
+        val gedcom = Gedcom().apply { addPerson(owner); addPerson(ivan) }
+        val card = MediaCardModel.build(context, gedcom, own, 0, owner)
+        val tags = listOf(
+            app.familygem.geni.api.GeniTagged("profile-9", "Zoe Smith", "https://www.geni.com/people/Zoe/9"),
+            app.familygem.geni.api.GeniTagged("profile-2", "Ivan Petrov"),
+            app.familygem.geni.api.GeniTagged("profile-1", "Vera Petrova"),
+            app.familygem.geni.api.GeniTagged("profile-8", "Adam Smith")
+        )
+        val users = MediaCardModel.withGeniTags(context, gedcom, card, tags).users
+        assertEquals(listOf("I1", "I2", null, null), users.map { it.person?.id })
+        assertEquals(listOf("Adam Smith", "Zoe Smith"), users.drop(2).map { it.name })
+        assertEquals("https://www.geni.com/people/Zoe/9", users[3].geniUrl)
+    }
+
+    @Test
     fun aMediaNotFromGeniHasNoTags() {
         val own = media()
         val owner = person("I1", "Vera /Petrova/", own)

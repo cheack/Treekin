@@ -212,6 +212,29 @@ class GeniClient(
         return photos.values.toList()
     }
 
+    /**
+     * Everyone tagged in a photo, document or video ([mediaId] like "photo-2175", "document-9", "video-3"): Geni's `tags` list of profiles,
+     * page after page until one is empty or adds nothing new.
+     */
+    suspend fun tagged(mediaId: String): List<GeniTagged> {
+        val found = linkedMapOf<String, GeniTagged>()
+        var page = 1
+        while (true) {
+            val batch = rawResults(getJson("$mediaId/tags?fields=id,name,display_name,profile_url&per_page=50&page=$page")).mapNotNull { raw ->
+                val profile = JsonParser.parseString(raw).asJsonObject
+                val id = profile.get("id")?.takeIf { it.isJsonPrimitive }?.asString?.let(::geniId) ?: return@mapNotNull null
+                fun text(key: String) = profile.get(key)?.takeIf { it.isJsonPrimitive }?.asString?.trim()?.ifEmpty { null }
+                GeniTagged(id, text("display_name") ?: text("name"), text("profile_url"))
+            }
+            if (batch.isEmpty()) break
+            var added = false
+            batch.forEach { if (found.put(it.id, it) == null) added = true }
+            if (!added) break
+            page++
+        }
+        return found.values.toList()
+    }
+
     /** A single photo, by ID like "photo-2175". */
     suspend fun photo(photoId: String): GeniPhoto = parsePhoto(getJson(photoId))
 
