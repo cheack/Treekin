@@ -93,3 +93,20 @@ being shown, diagram settings at their defaults, 3 ancestors / 3 descendants):
 
 Follow-ups worth their own tasks: drawer bottom inset, drawer selection color, status bar color, where Account's PDF cancel returns, Tree controls overlapping
 cards at the trailing edge, a visible focus indicator.
+
+## Second device pass (2026-12-10)
+
+Baseline: commits `7006eb6`..`866abc2`, debug APK, emulator Pixel_8_API_36 (API 36), 780x1688 at 320 dpi (390 dp), 3-button navigation, app language
+Russian (per-app locale), Dark. The sandbox Geni tree "V Pgff" (32 families) is on the device; its login had ended, so the app runs as signed out
+with the tree. Nothing was saved to Geni: edits were made in the form and closed without saving.
+
+| Check | Result |
+|---|---|
+| Drawer (main menu redesign, 3edc567) | **Pass**: short list, no item under the navigation bar, no orange selection, dark status bar. The three drawer follow-ups above are gone. |
+| Edit profile: unsaved change, rotate to landscape and back | **Pass**: the typed middle name stays; two columns in landscape. Close without saving leaves the profile as it was. |
+| Edit profile and Profile in RTL (app in Arabic) | **Pass** after a fix: layout mirrored, dates in order. The Profile card's back arrow pointed left (`9d3c7f8` mirrors it). Geni texts stay English (the module has English and Russian). |
+| 200% text, Russian, 390 dp | **Pass** after a fix: the Edit profile title and the bottom bar labels broke words after any letter; they now hyphenate (`866abc2`). The title still needs "…" beside Save at 200%; TalkBack reads it whole. |
+| Account with the login ended | **Pass**: the sign-in screen with Log in, the Geni logo, disclaimer and legal links. The "session ended" line needs a login that Geni ends while it is stored (`ea461e4`); this device lost its login before that build, so the line was not shown. |
+| Sync backlog (`BacklogFixtureTool -e backlogLogin 1`), dark | **Pass**: summary, "Нужно ваше решение" with the conflict, waiting rows marked "Нужен вход". Opening a conflict row of this fixture shows "Не удалось: no link" with Retry and Back (the fixture's job has no link). |
+| Conflict (`ConflictFixtureTool`), choose the Geni death value, rotate twice | **Pass**: choices kept, both cards readable in dark. Values are GEDCOM text (known, conflict plan). |
+| TalkBack | **Not run** (needs listening). |
