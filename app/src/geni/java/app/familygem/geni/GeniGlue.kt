@@ -140,7 +140,7 @@ object GeniGlue {
      */
     fun holdPhoto(treeId: Int, file: String): Long {
         install()
-        if (!Geni.isConfigured || !GeniTrees.isGeni(treeId)) return 0
+        if (!Geni.isConfigured || !GeniTrees.mayBeGeni(treeId)) return 0
         return Geni.queue(Global.context).holds.acquire(treeId, file)
     }
 
@@ -168,10 +168,10 @@ object GeniGlue {
         return result.ok
     }
 
-    /** True for a Geni tree: its people must not be merged into other trees. */
+    /** True for a Geni tree, and for any tree while the registration could not be read: its people must not be merged into other trees. */
     fun isGeniTree(treeId: Int): Boolean {
         install()
-        return GeniTrees.isGeni(treeId)
+        return GeniTrees.mayBeGeni(treeId)
     }
 
     /** Hides share, merge and compare from the menu of a Geni tree. */
@@ -189,7 +189,7 @@ object GeniGlue {
     /** In a Geni tree an unlink is refused: Geni's API cannot remove a relationship. True when the caller must not unlink. */
     fun blockUnlink(context: android.content.Context): Boolean {
         install()
-        if (!GeniTrees.isGeni(Global.settings.openTree)) return false
+        if (!GeniTrees.mayBeGeni(Global.settings.openTree)) return false
         AlertDialog.Builder(context).setMessage(R.string.geni_unlink_blocked).setPositiveButton(android.R.string.ok, null).show()
         return true
     }
@@ -203,7 +203,7 @@ object GeniGlue {
      */
     fun blockLineage(context: android.content.Context, person: Person): Boolean {
         install()
-        if (!GeniTrees.isGeni(Global.settings.openTree) || GeniMapper.getGeniId(person) == null) return false
+        if (!GeniTrees.mayBeGeni(Global.settings.openTree) || GeniMapper.getGeniId(person) == null) return false
         AlertDialog.Builder(context).setMessage(R.string.geni_lineage_blocked).setPositiveButton(android.R.string.ok, null).show()
         return true
     }
@@ -217,7 +217,7 @@ object GeniGlue {
         install()
         val treeId = Global.settings.openTree
         val geniId = GeniMapper.getGeniId(person)
-        if (!GeniTrees.isGeni(treeId) || geniId == null) return false
+        if (!GeniTrees.mayBeGeni(treeId) || geniId == null) return false
         val owner = context as? LifecycleOwner ?: return false
         owner.lifecycleScope.launch {
             val store = Geni.store(context)
@@ -278,9 +278,9 @@ object GeniGlue {
         val treeId = Global.settings.openTree
         val geniId = GeniMapper.getGeniId(person)
         val photoId = GeniMapper.getTag(media, PhotoSync.PHOTO_TAG)
-        if (GeniTrees.isGeni(treeId) && geniId != null && GeniMapper.getTag(media, DocumentSync.DOCUMENT_TAG) != null) return GeniDocuments.handleDelete(context, person, media, onDone)
-        if (GeniTrees.isGeni(treeId) && geniId != null && GeniMapper.getTag(media, VideoSync.VIDEO_TAG) != null) return GeniVideos.handleDelete(context, person, media, onDone)
-        if (!GeniTrees.isGeni(treeId) || geniId == null || photoId == null) return false
+        if (GeniTrees.mayBeGeni(treeId) && geniId != null && GeniMapper.getTag(media, DocumentSync.DOCUMENT_TAG) != null) return GeniDocuments.handleDelete(context, person, media, onDone)
+        if (GeniTrees.mayBeGeni(treeId) && geniId != null && GeniMapper.getTag(media, VideoSync.VIDEO_TAG) != null) return GeniVideos.handleDelete(context, person, media, onDone)
+        if (!GeniTrees.mayBeGeni(treeId) || geniId == null || photoId == null) return false
         val owner = context as? LifecycleOwner ?: return false
         owner.lifecycleScope.launch {
             val store = Geni.store(context)

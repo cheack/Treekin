@@ -252,7 +252,7 @@ object ProfileOverviewHost {
         val person = holder.person ?: return
         val geniId = GeniMapper.getGeniId(person) ?: return
         val treeId = Global.settings.openTree
-        if (!GeniTrees.isGeni(treeId) || holder.geniJob?.isActive == true) return
+        if (!GeniTrees.mayBeGeni(treeId) || holder.geniJob?.isActive == true) return
         GeniGlue.install()
         holder.geni = (holder.geni ?: GeniMediaState()).copy(loading = true, failure = null)
         holder.geniJob = activity.lifecycleScope.launch {

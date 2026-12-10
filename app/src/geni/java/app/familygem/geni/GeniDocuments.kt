@@ -409,7 +409,7 @@ object GeniDocuments {
         val treeId = Global.settings.openTree
         val geniId = GeniMapper.getGeniId(person)
         val docId = GeniMapper.getTag(media, DocumentSync.DOCUMENT_TAG)
-        if (!GeniTrees.isGeni(treeId) || geniId == null || docId == null) return false
+        if (!GeniTrees.mayBeGeni(treeId) || geniId == null || docId == null) return false
         val owner = context as? LifecycleOwner ?: return false
         val personId = person.id
         owner.lifecycleScope.launch {

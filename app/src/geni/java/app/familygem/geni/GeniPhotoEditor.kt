@@ -41,15 +41,15 @@ object GeniPhotoEditor {
         val geniId = GeniMapper.getGeniId(person)
         val photoId = GeniMapper.getTag(media, PhotoSync.PHOTO_TAG)
         // Only inline media: the photos synced from Geni are never shared media records
-        if (GeniTrees.isGeni(treeId) && geniId != null && media.id == null && GeniMapper.getTag(media, DocumentSync.DOCUMENT_TAG) != null) {
+        if (GeniTrees.mayBeGeni(treeId) && geniId != null && media.id == null && GeniMapper.getTag(media, DocumentSync.DOCUMENT_TAG) != null) {
             GeniDocuments.addMenuItems(context, menu, person, media, onDone)
             return
         }
-        if (GeniTrees.isGeni(treeId) && geniId != null && media.id == null && GeniMapper.getTag(media, VideoSync.VIDEO_TAG) != null) {
+        if (GeniTrees.mayBeGeni(treeId) && geniId != null && media.id == null && GeniMapper.getTag(media, VideoSync.VIDEO_TAG) != null) {
             GeniVideos.addMenuItems(context, menu, person, media, onDone)
             return
         }
-        if (!GeniTrees.isGeni(treeId) || geniId == null || photoId == null || media.id != null) return
+        if (!GeniTrees.mayBeGeni(treeId) || geniId == null || photoId == null || media.id != null) return
         menu.add(0, MENU_ID, 0, R.string.geni_photo_edit).setOnMenuItemClickListener {
             show(context, treeId, person, media, photoId, onDone)
             true

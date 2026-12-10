@@ -417,7 +417,7 @@ object GeniVideos {
         val treeId = Global.settings.openTree
         val geniId = GeniMapper.getGeniId(person)
         val videoId = GeniMapper.getTag(media, VideoSync.VIDEO_TAG)
-        if (!GeniTrees.isGeni(treeId) || geniId == null || videoId == null) return false
+        if (!GeniTrees.mayBeGeni(treeId) || geniId == null || videoId == null) return false
         val owner = context as? LifecycleOwner ?: return false
         val personId = person.id
         owner.lifecycleScope.launch {

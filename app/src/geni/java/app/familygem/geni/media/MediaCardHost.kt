@@ -136,7 +136,7 @@ object MediaCardHost {
     private fun readTags(activity: MediaActivity, holder: Holder, card: MediaCard) {
         val geniId = card.geniId ?: return
         holder.reading?.cancel()
-        if (!GeniTrees.isGeni(Global.settings.openTree) || !Geni.isConfigured || EncryptedTokenStore(activity.applicationContext).get() == null) {
+        if (!GeniTrees.mayBeGeni(Global.settings.openTree) || !Geni.isConfigured || EncryptedTokenStore(activity.applicationContext).get() == null) {
             holder.card = MediaCardModel.withoutGeniTags(card)
             return
         }
