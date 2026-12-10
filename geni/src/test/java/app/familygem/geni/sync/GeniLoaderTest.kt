@@ -441,6 +441,28 @@ class GeniLoaderTest {
     }
 
     @Test
+    fun personKeptAsLocalIsNotRelinkedByARelativesLoad() = runTest {
+        val treeId = goneTree(ninth)
+        store.deleteLink(treeId, "profile-9") // Kept as local: the tag stays, the link goes
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.url.encodedPath
+                return when {
+                    path == "/api/profile-1/immediate-family" ->
+                        json("""{"focus":{"id":"profile-1"},"nodes":{"profile-1":{"id":"profile-1"},"profile-9":{"id":"profile-9"}}}""", 200)
+                    path == "/api/profile" -> json("""{"results":[{"id":"profile-1","first_name":"Near","is_alive":true},""" +
+                            ninth.replace("}", ""","deleted":true}""") + "]}", 200)
+                    else -> json("""{"results":[]}""", 200)
+                }
+            }
+        }
+        assertTrue(loader().load(treeId, "profile-1") is LoadResult.Loaded)
+        assertEquals(2, host.trees.getValue(treeId).people.size)
+        assertEquals(null, store.link(treeId, "profile-9"))
+        assertEquals("Gone", host.trees.getValue(treeId).getPerson("I1").names.single().value)
+    }
+
+    @Test
     fun mergedRootMovesTheTreeRoot() = runTest {
         val treeId = goneTree(ninth.replace("}", ""","deleted":true,"merged_into":"https://api.sandbox.geni.com/profile-7"}"""), "profile-7")
         store.saveTree(GeniTreeInfo(treeId, "profile-9", prefetchDepth = 2))

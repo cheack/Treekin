@@ -112,7 +112,7 @@ Plan: [2026-11-17-geni-4-refresh-conflicts.md](2026-11-17-geni-4-refresh-conflic
 
 - [x] A merged profile answered only under the survivor's ID (the sandbox answers under the requested ID with `merged_into`) (the loader moves the requested profile to the focus; GeniLoaderTest.mergedPersonAnsweredOnlyUnderTheSurvivorMovesToIt)
 - [ ] Survivor cached by another load between the check and the move: two people with one Geni ID
-- [ ] A person kept as local after "deleted on Geni" can be relinked by a later load that returns the old profile
+- [x] A person kept as local after "deleted on Geni" can be relinked by a later load that returns the old profile (relatives deleted on Geni are skipped by a load; GeniLoaderTest.personKeptAsLocalIsNotRelinkedByARelativesLoad)
 - [ ] Resume a "deleted on Geni" resolution or a profile move interrupted between the tree save and the link writes
 - [ ] A deleted profile whose person has only local data (no upload job): offer the keep-or-remove choice too
 - [ ] With Auto Save off, a removal or move changes links before the tree is saved; reconcile if the user discards it

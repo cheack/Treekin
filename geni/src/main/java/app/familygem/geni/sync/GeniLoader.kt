@@ -55,7 +55,9 @@ class GeniLoader(
         return try {
             store.tree(treeId) ?: return LoadResult.NotAGeniTree
             val family = client.immediateFamily(geniProfileId)
-            val profiles = client.profiles(family.profileIds)
+            // Relatives deleted or merged on Geni never come in: a person kept as local after its profile went keeps
+            // the old Geni ID, and must not be relinked to it
+            val profiles = client.profiles(family.profileIds).filter { (id, value) -> id == geniProfileId || value.first.deleted != true }
             profiles[geniProfileId]?.first?.takeIf { it.deleted == true }?.let { return gone(treeId, it) }
             // A merged profile may be answered only under the survivor's ID (the sandbox answers under the requested one with
             // merged_into): the requested profile then moves to the focus instead of the focus coming in as a second person
