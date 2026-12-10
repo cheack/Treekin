@@ -15,7 +15,7 @@ object GeniParams {
      * Geni date of a GEDCOM date like "12 MAR 1960", "JUN 2012", "1960" or "ABT 1960" (also EST and CAL), in any case.
      * "BEF 1900" and "AFT 1900" are `before` and `after` ranges; "BET 1840 AND 1845" and "FROM 1840 TO 1845" are `between`,
      * each end with its own approximation.
-     * Null for anything Geni cannot store: free text, a day without a month, a one-ended FROM or TO.
+     * Null for anything Geni cannot store: free text, a day without a month or one the month does not have (31 FEB), a one-ended FROM or TO.
      */
     fun parseDate(text: String?): GeniDate? {
         val normalized = text?.trim()?.uppercase()?.replace(Regex("\\s+"), " ") ?: return null
@@ -36,9 +36,16 @@ object GeniParams {
         val match = POINT_PARTS.matchEntire(text) ?: return null
         val (prefix, day, monthName, year) = match.destructured
         val month = if (monthName.isEmpty()) null else MONTHS.indexOf(monthName).takeIf { it >= 0 }?.plus(1) ?: return null
-        val dayNumber = if (day.isEmpty()) null else day.toInt().takeIf { it in 1..31 && month != null } ?: return null
         val yearNumber = year.toInt().takeIf { it > 0 } ?: return null
+        val dayNumber = if (day.isEmpty()) null else day.toInt().takeIf { month != null && it in 1..daysIn(month, yearNumber) } ?: return null
         return GeniDate(yearNumber, month, dayNumber, prefix.isNotEmpty())
+    }
+
+    /** Days in [month] of [year]: Julian leap years before the Gregorian reform (1582), Gregorian ones after. */
+    private fun daysIn(month: Int, year: Int): Int = when (month) {
+        2 -> if (year % 4 == 0 && (year <= 1582 || year % 100 != 0 || year % 400 == 0)) 29 else 28
+        4, 6, 9, 11 -> 30
+        else -> 31
     }
 
     /**
