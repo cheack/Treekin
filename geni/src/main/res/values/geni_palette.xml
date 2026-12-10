@@ -6,6 +6,8 @@
     <color name="geni_light_primary_dark">#2F5440</color>
     <color name="geni_light_primary_light">#6A9A78</color>
     <color name="geni_light_accent">#C9791A</color>
+    <!-- The Treekin primary (TreekinPalette.LIGHT): dialog buttons and other AppCompat widgets -->
+    <color name="geni_light_widget_accent">#2E6A3F</color>
     <color name="geni_light_accent_light">#F6DDB8</color>
     <color name="geni_light_background">#EDEDDC</color>
     <color name="geni_light_surface">#FFFFFF</color>
@@ -17,6 +19,8 @@
     <color name="geni_dark_primary_dark">#16241C</color>
     <color name="geni_dark_primary_light">#3C5E4A</color>
     <color name="geni_dark_accent">#E3A04A</color>
+    <!-- The Treekin primary (TreekinPalette.DARK) -->
+    <color name="geni_dark_widget_accent">#9CDDAA</color>
     <color name="geni_dark_accent_light">#5A4220</color>
     <color name="geni_dark_background">#121614</color>
     <color name="geni_dark_surface">#202724</color>
@@ -47,7 +51,7 @@
 
     <style name="Geni.Palette.Light" parent="">
         <item name="colorPrimaryDark">@color/geni_light_primary_dark</item>
-        <item name="colorAccent">@color/geni_light_accent</item>
+        <item name="colorAccent">@color/geni_light_widget_accent</item>
         <item name="android:windowBackground">@color/geni_light_background</item>
         <item name="geni_primary">@color/geni_light_primary</item>
         <item name="geni_primaryDark">@color/geni_light_primary_dark</item>
@@ -69,7 +73,7 @@
 
     <style name="Geni.Palette.Dark" parent="">
         <item name="colorPrimaryDark">@color/geni_dark_primary_dark</item>
-        <item name="colorAccent">@color/geni_dark_accent</item>
+        <item name="colorAccent">@color/geni_dark_widget_accent</item>
         <item name="android:windowBackground">@color/geni_dark_background</item>
         <item name="geni_primary">@color/geni_dark_primary</item>
         <item name="geni_primaryDark">@color/geni_dark_primary_dark</item>

@@ -45,4 +45,12 @@ class TreekinPaletteFrozenTest {
             assertEquals("dark $role is opaque", 0xFF, color ushr 24)
         }
     }
+
+    /** The AppCompat widgets (dialog buttons above all) take the palette's primary through the XML overlay. */
+    @Test fun widgetAccentIsThePrimary() {
+        val xml = File("src/main/res/values/geni_palette.xml").readText()
+        fun color(name: String) = Regex("""<color name="$name">(#[0-9A-F]{6})</color>""").find(xml)!!.groupValues[1]
+        assertEquals(hex(TreekinPalette.LIGHT.primary), color("geni_light_widget_accent"))
+        assertEquals(hex(TreekinPalette.DARK.primary), color("geni_dark_widget_accent"))
+    }
 }
