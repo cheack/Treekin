@@ -63,7 +63,7 @@ object MediaCardModel {
         val notes = media.noteRefs.mapNotNull { it.getNote(gedcom) } + media.notes
         val leaders: List<Any> = if (media.id != null) MediaReferences(gedcom, media, false).leaders.toList() else listOfNotNull(inside)
         val others = taggedOthers(gedcom, media, leaders)
-        val geniId = GENI_IDS.firstNotNullOfOrNull { GeniMapper.getTag(media, it) }
+        val geniId = geniId(media)
         return MediaCard(
             media = media,
             shared = media.id != null,
@@ -98,6 +98,9 @@ object MediaCardModel {
 
     /** [card] keeping the tagged people of the tree only, with the note that says so. */
     fun withoutGeniTags(card: MediaCard): MediaCard = card.copy(tagsNote = GR.string.geni_media_tagged_note)
+
+    /** The Geni ID of a photo, document or video synced from Geni; null for any other media. */
+    fun geniId(media: Media): String? = GENI_IDS.firstNotNullOfOrNull { GeniMapper.getTag(media, it) }
 
     private val GENI_IDS = listOf(
         app.familygem.geni.sync.PhotoSync.PHOTO_TAG, app.familygem.geni.sync.DocumentSync.DOCUMENT_TAG, app.familygem.geni.sync.VideoSync.VIDEO_TAG

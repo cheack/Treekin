@@ -166,6 +166,8 @@ object MediaCardHost {
         activity.onCreateOptionsMenu(menu)
         menu.removeItem(7) // No "Make media" nor "Make shared media": every media stays as it is
         menu.removeItem(8)
+        // No "Choose file" for a photo, document or video from Geni: another file would change only the copy here, not the one on Geni
+        if (MediaCardModel.geniId(media) != null) menu.removeItem(5)
         return (0 until menu.size()).map { menu.getItem(it) }.map { item ->
             val icon = when (item.itemId) {
                 5 -> ProfileIcons.photo // Choose file
