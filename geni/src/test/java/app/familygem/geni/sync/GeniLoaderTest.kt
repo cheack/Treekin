@@ -7,6 +7,7 @@ import app.familygem.geni.api.RateLimiter
 import app.familygem.geni.api.rawResults
 import app.familygem.geni.auth.AuthResult
 import app.familygem.geni.auth.InMemoryTokenStore
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.Dispatcher
@@ -72,6 +73,42 @@ class GeniLoaderTest {
         val id = host.createTree("Geni", Gedcom())
         store.saveTree(GeniTreeInfo(id, "profile-36430"))
         return id
+    }
+
+    @Test
+    fun overlappingLoadsReadTheLinksOnlyAfterTheOtherSavedThem() = runTest {
+        val treeId = geniTree()
+        val firstRead = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val events = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val gated = object : InMemorySyncStore() {
+            override suspend fun links(treeId: Int): List<GeniLink> {
+                events += "read"
+                if (!firstRead.isCompleted) {
+                    firstRead.complete(Unit)
+                    release.await() // The first load waits here, between its read and its save
+                }
+                return super.links(treeId)
+            }
+            override suspend fun saveLinks(links: List<GeniLink>) {
+                events += "save"
+                super.saveLinks(links)
+            }
+        }.also { it.trees.putAll(store.trees) }
+        fun gatedLoader() = GeniLoader(GeniClient(server.url("/api/"), tokens, RateLimiter { testScheduler.currentTime }), gated, host, now = { 5_000L })
+        val first = async(kotlinx.coroutines.Dispatchers.Default) { gatedLoader().load(treeId, "profile-36430") }
+        firstRead.await()
+        val second = async(kotlinx.coroutines.Dispatchers.Default) { gatedLoader().load(treeId, "profile-36430") }
+        val seen = try {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { kotlinx.coroutines.delay(1_000) } // The second load fetches meanwhile
+            events.toList()
+        } finally {
+            release.complete(Unit)
+        }
+        assertEquals(listOf("read"), seen) // It waited for the lock instead of reading links the first load was about to replace
+        first.await()
+        second.await()
+        assertEquals(listOf("read", "save", "read", "save"), events.toList())
     }
 
     @Test

@@ -8,6 +8,8 @@ import app.familygem.geni.api.GeniProfile
 import app.familygem.geni.api.geniId
 import app.familygem.geni.map.GeniMapper
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.folg.gedcom.model.Gedcom
@@ -56,17 +58,22 @@ class GeniLoader(
             val profiles = client.profiles(family.profileIds)
             profiles[geniProfileId]?.first?.takeIf { it.deleted == true }?.let { return gone(treeId, it) }
             val unions = client.unions(family.unionIds)
-            val existing = store.links(treeId).associateBy { it.geniId }
-            val links = host.edit(treeId) { gedcom ->
-                FamilyMerger.merge(
-                    gedcom, treeId, family,
-                    profiles.values.map { it.first }, unions.values.map { it.first },
-                    profiles.mapValues { it.value.second }, unions.mapValues { it.value.second },
-                    existing, now()
-                )
+            // Links are read, merged and saved under the tree's lock, so an overlapping load cannot save an older view of them
+            // (a person another load just fully loaded would go back to an edge); once the tree changed, its links are saved even if cancelled
+            val (existing, links) = writing(treeId) {
+                val existing = store.links(treeId).associateBy { it.geniId }
+                val links = host.edit(treeId) { gedcom ->
+                    FamilyMerger.merge(
+                        gedcom, treeId, family,
+                        profiles.values.map { it.first }, unions.values.map { it.first },
+                        profiles.mapValues { it.value.second }, unions.mapValues { it.value.second },
+                        existing, now()
+                    )
+                }
+                store.saveLinks(links)
+                FeedRecords.added(store, treeId, profiles.values.map { it.first }, links.associate { it.geniId to it.gedcomId }, now())
+                existing to links
             }
-            store.saveLinks(links)
-            FeedRecords.added(store, treeId, profiles.values.map { it.first }, links.associate { it.geniId to it.gedcomId }, now())
             host.refreshScreens() // Before the photos: a download must not delay the card
             if (syncPhotos(treeId, profiles.values.map { it.first }, links)) host.refreshScreens()
             LoadResult.Loaded(newPeople = links.count { it.geniId.startsWith("profile-") && it.geniId !in existing }, profileId = geniProfileId)
@@ -105,7 +112,18 @@ class GeniLoader(
      * conflict of its upload). A profile merged into one not cached yet moves to it: tag and link, then a load.
      */
     private suspend fun gone(treeId: Int, profile: GeniProfile): LoadResult {
-        val link = store.link(treeId, profile.id) ?: return LoadResult.Gone(removed = false)
+        val outcome = writing(treeId) { removeOrMove(treeId, profile) }
+        // A profile merged into one not cached yet: its family is loaded once the lock is free
+        outcome.survivor?.let { return load(treeId, it) }
+        if (outcome.removed) host.refreshScreens()
+        return LoadResult.Gone(outcome.removed)
+    }
+
+    /** What [removeOrMove] did: [removed] the person left the tree; [survivor] the person moved to this profile, to be loaded. */
+    private class GoneOutcome(val removed: Boolean, val survivor: String? = null)
+
+    private suspend fun removeOrMove(treeId: Int, profile: GeniProfile): GoneOutcome {
+        val link = store.link(treeId, profile.id) ?: return GoneOutcome(removed = false)
         val mergedInto = profile.mergedInto?.let { geniId(it) }
         val cachedSurvivor = mergedInto?.let { store.link(treeId, it) }
         val survivor = mergedInto?.takeIf { cachedSurvivor == null }
@@ -123,12 +141,12 @@ class GeniLoader(
                 }
             }
         }
-        if (action == GoneAction.KEPT) return LoadResult.Gone(removed = false)
+        if (action == GoneAction.KEPT) return GoneOutcome(removed = false)
         store.deleteLink(treeId, profile.id)
         if (action == GoneAction.MOVED) {
             store.saveLinks(listOf(GeniLink(treeId, survivor!!, link.gedcomId, false, null, null, 0)))
             store.updateRoot(treeId, profile.id, survivor)
-            return load(treeId, survivor)
+            return GoneOutcome(removed = false, survivor = survivor)
         }
         emptied.forEach { family -> store.linkByGedcomId(treeId, family)?.let { store.deleteLink(treeId, it.geniId) } }
         // Merged into a profile already cached: that record stays, and the tree's root moves to it if the absorbed one was the root
@@ -137,9 +155,12 @@ class GeniLoader(
             if (host.rootOf(treeId) == link.gedcomId) host.setRoot(treeId, cachedSurvivor.gedcomId)
         }
         if (action == GoneAction.REMOVED) FeedRecords.removed(store, treeId, FeedRecordKind.GONE_ON_GENI, profile.id, name, now())
-        host.refreshScreens()
-        return LoadResult.Gone(removed = true)
+        return GoneOutcome(removed = true)
     }
+
+    /** Runs [block] under the tree's link lock, and to its end even if the caller is cancelled once it started. */
+    private suspend fun <T> writing(treeId: Int, block: suspend () -> T): T =
+        linkLocks.getOrPut(treeId) { Mutex() }.withLock { withContext(NonCancellable) { block() } }
 
     /**
      * Creates the tree of the signed-in account, rooted at the profile of the account, or finishes the setup of an interrupted one.
@@ -206,6 +227,9 @@ class GeniLoader(
     private companion object {
         /** One setup at a time for the whole app: every screen builds its own loader. */
         val setupLock = Mutex()
+
+        /** Per tree: reading, merging and saving the links of a load, for the whole app (every screen builds its own loader). */
+        val linkLocks = java.util.concurrent.ConcurrentHashMap<Int, Mutex>()
     }
 }
 
