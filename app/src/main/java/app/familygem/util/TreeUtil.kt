@@ -166,7 +166,8 @@ object TreeUtil {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
                     return@launch
                 }
-                Global.gc = readJson(Global.settings.openTree)
+                val tree = readJson(Global.settings.openTree)
+                if (Global.gc == null) Global.gc = tree // GENI-HOOK two screens restored together both load it: the later must not replace a tree already in use
                 withContext(Main) { refresh?.run() }
             }
             false

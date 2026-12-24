@@ -1,7 +1,9 @@
 package app.familygem.geni.home
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProfileSplitTest {
@@ -10,6 +12,13 @@ class ProfileSplitTest {
         assertNull(ProfileSplit.split(839f, 800f, 1f))
         assertNull(ProfileSplit.split(800f, 800f, 1f)) // A tablet in portrait
         assertNull(ProfileSplit.split(844f, 390f, 1f)) // A phone in landscape
+    }
+
+    @Test fun thePanesAreSetUpWhereScreensSurviveOrMayBeWide() {
+        assertFalse(ProfileSplit.worthIt(7, 411, false)) // A phone that would lose its screens for nothing
+        assertTrue(ProfileSplit.worthIt(8, 411, false))
+        assertTrue(ProfileSplit.worthIt(6, 800, false)) // A tablet
+        assertTrue(ProfileSplit.worthIt(6, 380, true)) // A foldable started closed
     }
 
     @Test fun aWideWindowGivesTheRailAndListTheirWidth() {

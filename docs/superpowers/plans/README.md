@@ -339,7 +339,9 @@ Design: [2026-12-10-app-log-and-reports-design.md](../specs/2026-12-10-app-log-a
 - [x] Error reports come with a recording of the screens before the error, without texts and photos (2026-12-24, Sentry Session Replay, errors only; checked in a release build on Android 16)
 - [x] A conflict and the map point of a place in a release build (2026-12-24, Android 16 tablet, sandbox; the app has no map screen): a name changed on both sides was held back, the choice was kept through Later and reached Geni; an impossible latitude was refused, valid coordinates survived a rotation and reached Geni
 - [x] The sync list shows the same initials as every other screen, from the first and last word of a name (2026-12-24)
-- [ ] An unsaved Edit profile form is lost when Android ends the app in the background: coming back opens Home (debug and release alike, seen 2026-12-24)
+- [x] An unsaved Edit profile form is lost when Android ends the app in the background: coming back opens Home (2026-12-24: the two-pane setup made Android drop every screen with the process, on phones too; its state is now saved, or on Android without that the setup is left out on phones. Checked on Android 16 at phone and tablet size, from the icon and recents, saving a restored form, and in a release build)
+- [ ] Tablets and foldables whose Android cannot save the two-pane state (window extensions below 8) still lose the form when Android ends the app
+- [ ] The editor of a family event (marriage, divorce) closes instead of coming back when Android ends the app: its record is known only in memory
 
 ## Other tasks
 

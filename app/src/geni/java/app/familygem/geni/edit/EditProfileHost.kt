@@ -4,6 +4,9 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.ViewModelProvider
 import app.familygem.Global
@@ -71,7 +74,7 @@ object EditProfileHost {
             }
         }
         // The GEDCOM may be still loading after a restart of the process: the form is filled once it is there
-        if (model.state == null && TreeUtil.isGlobalGedcomOk { host.fill() }) host.fill()
+        if (TreeUtil.isGlobalGedcomOk { host.fill() }) host.fill()
         return true
     }
 
@@ -88,6 +91,9 @@ object EditProfileHost {
         /** Geni's last version of [id] and whether it is unreadable; nothing for a local tree. */
         private fun lookup(id: String) = if (local) GeniLocations.Lookup(false, null) else GeniLocations.lookup(activity, id)
 
+        /** The names in the title come from the tree, which a restored form shows before. */
+        private var treeLoaded by mutableStateOf(Global.gc != null)
+
         /** The person being edited; a new one is made fresh for each Save, so a refused or failed Save leaves nothing behind. */
         private fun existing(): Person? = if (creating) null else Global.gc?.getPerson(personId)
 
@@ -102,13 +108,13 @@ object EditProfileHost {
                     else -> R.string.geni_edit_add_person
                 }
             )
-            val person = existing() ?: return generic
+            val person = existing().takeIf { treeLoaded } ?: return generic
             runCatching { activity.getString(R.string.geni_edit_title_of, U.properName(person)) }.getOrDefault(generic)
         }
 
         /** "of Nikolai and Anna" under the title of a relative added to a family, "of Anna" for one added to a person. */
         fun subtitle(): String? {
-            val gedcom = Global.gc ?: return null
+            val gedcom = Global.gc.takeIf { treeLoaded } ?: return null
             if (relation == null) return null
             fun given(person: Person) = person.names.orEmpty().firstOrNull()?.let { it.given ?: it.value?.substringBefore('/') }?.trim()?.takeIf { it.isNotEmpty() } ?: U.properName(person)
             val people: List<Person> = if (fromFamily) gedcom.getFamily(familyId)?.let { it.getHusbands(gedcom) + it.getWives(gedcom) }.orEmpty()
@@ -123,8 +129,9 @@ object EditProfileHost {
         }
 
         fun fill() {
-            if (activity.isFinishing || model.state != null) return
             val gedcom = Global.gc ?: return
+            treeLoaded = true
+            if (activity.isFinishing || model.state != null) return
             val person = existing() ?: Person()
             if (!creating && existing() == null) {
                 activity.finish() // The person is gone (deleted meanwhile)

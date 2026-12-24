@@ -64,6 +64,10 @@ class FileActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Global.editedMedia == null) { // GENI-HOOK Android ended the app and restored this screen: the media is known only in memory
+            finish()
+            return
+        }
         app.familygem.geni.ui.SystemBars.apply(this, app.familygem.geni.ui.SystemBars.Behind.DARK, app.familygem.geni.ui.SystemBars.Behind.DARK) // GENI-HOOK over the media
         setContentView(R.layout.file_activity)
         supportActionBar?.setDisplayHomeAsUpEnabled(true) // Displays back arrow on toolbar

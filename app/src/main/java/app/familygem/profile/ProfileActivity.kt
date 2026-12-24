@@ -84,6 +84,7 @@ class ProfileActivity : AppCompatActivity() {
             setSupportActionBar(profileToolbar)
             supportActionBar?.setDisplayHomeAsUpEnabled(true) // Brings up the back arrow and the options menu
 
+            fabView = findViewById(R.id.fab) // GENI-HOOK moved up: the pager uses it also when the person is missing after a restart of the process
             // Assigns to the pager an adapter that manages the three pages
             adapter = PagesAdapter(this@ProfileActivity)
             profilePager.adapter = adapter
@@ -151,7 +152,6 @@ class ProfileActivity : AppCompatActivity() {
             }
         }
         // Setups FAB
-        fabView = findViewById(R.id.fab)
         setupFab()
 
         onBackPressedDispatcher.addCallback(this) {
