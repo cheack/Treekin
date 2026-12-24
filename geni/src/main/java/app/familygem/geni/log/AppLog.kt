@@ -11,7 +11,7 @@ import timber.log.Timber
 import java.io.File
 
 /**
- * The app log: installed once from the Application (GENI-HOOK in Global.onCreate). Plants the file tree (and logcat in debug builds),
+ * The app log: installed once from the Application (GENI-HOOK in Global.onCreate). Plants the file tree and logcat (only warnings and errors in release builds),
  * records crashes and logs the screens. The log stays on the device; it leaves only in a report the user sends.
  */
 object AppLog {
@@ -27,7 +27,7 @@ object AppLog {
     fun install(app: Application) {
         if (file != null) return
         val logFile = LogFile(dir(app)).also { file = it }
-        if (BuildConfig.DEBUG) Timber.plant(Timber.DebugTree())
+        Timber.plant(if (BuildConfig.DEBUG) Timber.DebugTree() else ReleaseLogcatTree())
         val tree = FileLogTree(logFile, if (BuildConfig.DEBUG) Log.DEBUG else Log.INFO)
         Timber.plant(tree)
         // Wraps the handler set before (upstream's, which skips loading the tree at the next start)

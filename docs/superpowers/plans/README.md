@@ -332,7 +332,7 @@ Design: [2026-12-10-app-log-and-reports-design.md](../specs/2026-12-10-app-log-a
 - [ ] Put the developer's address in `geni.properties` (`reportEmail`) for builds that should offer the email route
 - [x] Keep each release's `mapping.txt` (R8): stack traces in reports are obfuscated, the `gitCommit` line of `info.txt` names the build (2026-12-24: every release build copies it to the git-ignored `release-mappings/`, named after the version and the commit in info.txt)
 - [ ] Device checks not done: Geni API, upload and save lines with a signed-in account; a freeze (ANR) offer with its trace; the Changes not uploaded dialog's Send report; Android 10 and lower (no exit reasons, report left in the app folder)
-- [ ] Release builds: Geni lines reach only the app log, no longer logcat (only debug builds plant a logcat tree); add a WARN+ logcat tree if logcat is wanted in release
+- [x] Release builds: Geni lines reach only the app log, no longer logcat (only debug builds plant a logcat tree); add a WARN+ logcat tree if logcat is wanted in release (2026-12-24: warnings and errors now go to logcat too, redacted like the app log)
 
 ## Other tasks
 
