@@ -86,7 +86,7 @@ Plan: [2026-11-17-geni-3-write-path.md](2026-11-17-geni-3-write-path.md)
 
 ### Found in the sandbox check (Task 10)
 
-- [ ] No check with a 4xx from Geni on the phone (the sandbox tree has no profile the user cannot edit); covered by unit tests only 2026-12-24: `profile-1/update` through the app's client on the emulator is refused by the sandbox with 403 "Access Denied"; a real 4xx through the upload queue is still covered by unit tests only
+- [x] No check with a 4xx from Geni on the phone (the sandbox tree has no profile the user cannot edit); covered by unit tests only 2026-12-24: `profile-1/update` through the app's client on the emulator is refused by the sandbox with 403 "Access Denied"; a real 4xx through the upload queue is still covered by unit tests only; checked the same day: a queued edit sent to a profile the user cannot edit was refused with 403, shown as "Not uploaded, Access Denied" in the sync list, refused again on Retry without a loop, and sent by Retry all once it could be
 - [x] The network watch resumes uploads as soon as Android reports a network; DNS may not be ready yet, so the first try can still back off (the watch now asks for a validated network, so it fires after Android checked the connection)
 
 ### Deferred from the review of stage 4 PR 1
@@ -233,7 +233,8 @@ One live screen, **Sync backlog** in the trees menu, for every Geni tree: what i
 - [x] Interrupted photo add after stopping the process, then retry with the duplicate warning from Geni account Checked 2026-12-24 on the emulator with the upload marked as interrupted in the database, not by stopping the process at that moment
 - [x] Failed and conflicting jobs under Needs attention, dismiss or resolve them in Geni account and watch the backlog update Checked 2026-12-24: an interrupted photo retried and a real conflict resolved in Account; both left Home
 - [x] Deleting the tree removes its rows; reopening signed out Checked 2026-12-24 with `SingleTreeTest`: all eight tables, the tree file and its photos are gone; signed out, the tree still opens and Account leads to the login. Users have no Delete tree any more (Tree settings left the menu in `01d2d31a`): they clear the app data
-- [ ] Direct person refresh, daily refresh, album listing, a single photo and Download all one by one on a device (unit tests cover the loader side) 2026-12-24: person refresh, daily refresh, album listing and Keep offline with all photos work on the emulator; a single photo by a tap and Download all were not run on their own
+- [x] Direct person refresh, daily refresh, album listing, a single photo and Download all one by one on a device (unit tests cover the loader side) 2026-12-24: person refresh, daily refresh, album listing and Keep offline with all photos work on the emulator; a single photo by a tap and Download all were not run on their own; checked the same day: a tap downloads one photo; there is no Download all button any more, its code runs in Keep offline, which downloaded the rest
+- [ ] Photos from Geni are saved in the "medium" size, 200 px wide (seen 2026-12-24: a 600 x 400 photo came as 200 x 133), so they are blurred on the full screen; "large" is the choice, at the price of bigger downloads and one new download of every photo
 - [x] A download still queued or running when its tree is deleted can show under a new tree that reuses the ID; bind rows to a tree incarnation, not the numeric ID (CodeRabbit security summary, PR #30) (deleting a tree takes its downloads off the list, with the work inside them; DownloadFeedTest.downloadsOfADeletedTreeNeverShowUnderANewTreeWithItsId)
 
 ## 9. Home screen: recent events
