@@ -28,7 +28,7 @@ Plan: [2026-11-16-geni-1-api-login.md](2026-11-16-geni-1-api-login.md)
 - [x] Token store off the main thread; thread-safe `Geni.client` cache; cancellable HTTP calls (2026-12-10: the store file opens once per process, warmed on a background thread at launch; reads cancel their call, writes are seen through)
 - [x] Lower-case the redirect scheme; escape `geni.properties` values in `buildConfigField` (2026-12-10)
 - [x] Tests: 429 waits a window, 429 then 429 fails, `X-API-Rate-Remaining: 0` delays the next call (`GeniClientTest`, 2026-12-10)
-- [ ] Check on the sandbox: token alphabet (`+`), HTTP code for a revoked token. 2026-12-10 (`GeniSandboxTool -e geniTokenShape 1 -e geniBadToken 1`): access and refresh tokens are 40 letters and digits, no `+` or other punctuation, the access token lasts 24 h; an altered token gets HTTP 401 `{"error":{"type":"OAuthException","message":"Invalid access token"}}`. After the owner revoked Treekin's access on Geni (2026-12-10, 14:50), the stored token still answered 200 to `user` and `profile` a minute later (`-e geniBadToken same`): revoking did not end the login at once, and Geni's own list of authorized applications shows none ("You have not authorized any applications on Geni"), so a user cannot end this login on Geni; the revoked-token code and the session-ended line are still unseen: check again once the token expires (24 h after sign-in), when the client renews or clears it
+- [ ] Check on the sandbox: token alphabet (`+`), HTTP code for a revoked token. 2026-12-10 (`GeniSandboxTool -e geniTokenShape 1 -e geniBadToken 1`): access and refresh tokens are 40 letters and digits, no `+` or other punctuation, the access token lasts 24 h; an altered token gets HTTP 401 `{"error":{"type":"OAuthException","message":"Invalid access token"}}`. After the owner revoked Treekin's access on Geni (2026-12-10, 14:50), the stored token still answered 200 to `user` and `profile` a minute later (`-e geniBadToken same`): revoking did not end the login at once, and Geni's own list of authorized applications shows none ("You have not authorized any applications on Geni"), so a user cannot end this login on Geni; the revoked-token code and the session-ended line are still unseen: check again once the token expires (24 h after sign-in), when the client renews or clears it 2026-12-24: two weeks after sign-in the client renewed the login by itself on the emulator; the revoked-token code and the session-ended line are still unseen
 
 ## 2. Read path
 
@@ -86,7 +86,7 @@ Plan: [2026-11-17-geni-3-write-path.md](2026-11-17-geni-3-write-path.md)
 
 ### Found in the sandbox check (Task 10)
 
-- [ ] No check with a 4xx from Geni on the phone (the sandbox tree has no profile the user cannot edit); covered by unit tests only
+- [ ] No check with a 4xx from Geni on the phone (the sandbox tree has no profile the user cannot edit); covered by unit tests only 2026-12-24: `profile-1/update` through the app's client on the emulator is refused by the sandbox with 403 "Access Denied"; a real 4xx through the upload queue is still covered by unit tests only
 - [x] The network watch resumes uploads as soon as Android reports a network; DNS may not be ready yet, so the first try can still back off (the watch now asks for a validated network, so it fires after Android checked the connection)
 
 ### Deferred from the review of stage 4 PR 1
@@ -135,7 +135,7 @@ Plan: [2026-11-18-geni-5-upstream-ui.md](2026-11-18-geni-5-upstream-ui.md)
 ### Deferred from stage 5
 
 - [x] A person removed from this device returns as an edge person when a relative is loaded (a removed-marker would need a Room migration) (a dropped_profile table (Room 11) records it; loads skip it; GeniLoaderTest.profileRemovedFromTheDeviceIsNotBroughtBackByARelativesLoad)
-- [ ] "Remove from this device" and the not-managed / offline dialogs are covered by unit tests only, not checked on the phone
+- [x] "Remove from this device" and the not-managed / offline dialogs are covered by unit tests only, not checked on the phone Checked 2026-12-24 on the tablet emulator: online, offline ("could not be asked"), not managed, Remove from this device and Delete on Geni
 - [x] An edit of a profile made after "Delete on Geni" was queued is not dropped from the queue (only an update already waiting is) (the plan skips profile edits while a delete of the profile waits; SyncQueueTest.editAfterADeleteWasQueuedIsNotQueued)
 - [x] `GeniGlue` reads the Geni tree IDs with a blocking Room read on the first hook (main thread), and a failed read leaves hooks treating Geni trees as local until the next hook; use an explicit unknown state (GeniTrees.known and mayBeGeni: hooks treat trees as Geni until the read succeeds; the first read runs on IO at startup (StartupTree))
 - [x] A delete queued under one Geni account can be sent under another after a login change: record the confirming account on the job
@@ -147,7 +147,7 @@ Plan: [2026-11-18-geni-5-upstream-ui.md](2026-11-18-geni-5-upstream-ui.md)
 - [x] A removal with Auto Save on does not check that the file write succeeded before dropping links (AppTreeHost.edit throws when the save fails, before any link is dropped)
 - [x] The save hook of a removal can start the worker before a queued delete on Geni is cancelled (the removal cancels it before the tree edit; DeleteRulesTest.removeFromTreeCancelsAQueuedDeleteOnGeni)
 - [x] `enqueueDelete` and the removal of the waiting edit are not one transaction (the next plan drops an edit left next to a waiting delete; SyncQueueTest.editLeftNextToAQueuedDeleteIsDroppedByTheNextPlan)
-- [ ] Backup restore and GEDCOM export of a Geni tree not re-checked on the phone (by design they touch no Geni data)
+- [ ] Backup restore and GEDCOM export of a Geni tree not re-checked on the phone (by design they touch no Geni data) 2026-12-24: Account offers only Tree as PDF, and GEDCOM export is left only in the hidden trees list; still to check: the ZIP backup in Settings and its restore
 
 ## 6. Photos
 
@@ -175,7 +175,7 @@ Plan: [2026-11-18-geni-6-photos.md](2026-11-18-geni-6-photos.md). Design: [2026-
 
 - [x] "Keep offline" with photos costs one extra API call per person; watch the rate limit on large branches (2026-12-24: every client of the app shares one limiter, which follows the limit Geni reports; on the sandbox (3 requests per window) a branch of 10 people was fetched with no refused request)
 - [x] Album repair racing a main-photo change has no per-profile lock; main status is read just before saving, which narrows the window (attaching and album clean-up both read main status under the tree's shared lock; PhotoSyncTest.reconcileKeepsAPhotoMadeMainWhileItRuns)
-- [ ] Album thumbnails load through Glide over plain https without auth; check they still work if Geni signs thumbnail URLs per request
+- [x] Album thumbnails load through Glide over plain https without auth; check they still work if Geni signs thumbnail URLs per request Checked 2026-12-24: the signed thumbnail addresses of the sandbox load
 
 ### Deferred from photos PR 4
 
@@ -229,11 +229,11 @@ One live screen, **Sync backlog** in the trees menu, for every Geni tree: what i
 
 ### Not checked by hand for the sync backlog
 
-- [ ] Crop hold and photo upload rows (the emulator's file picker crashes; needs the phone)
-- [ ] Interrupted photo add after stopping the process, then retry with the duplicate warning from Geni account
-- [ ] Failed and conflicting jobs under Needs attention, dismiss or resolve them in Geni account and watch the backlog update
-- [ ] Deleting the tree removes its rows; reopening signed out
-- [ ] Direct person refresh, daily refresh, album listing, a single photo and Download all one by one on a device (unit tests cover the loader side)
+- [ ] Crop hold and photo upload rows (the emulator's file picker crashes; needs the phone) 2026-12-24: choosing an app in the photo chooser no longer restarts Android 16, and the upload row shows; the crop hold row was not seen, the crop prompt covers Home
+- [x] Interrupted photo add after stopping the process, then retry with the duplicate warning from Geni account Checked 2026-12-24 on the emulator with the upload marked as interrupted in the database, not by stopping the process at that moment
+- [x] Failed and conflicting jobs under Needs attention, dismiss or resolve them in Geni account and watch the backlog update Checked 2026-12-24: an interrupted photo retried and a real conflict resolved in Account; both left Home
+- [x] Deleting the tree removes its rows; reopening signed out Checked 2026-12-24 with `SingleTreeTest`: all eight tables, the tree file and its photos are gone; signed out, the tree still opens and Account leads to the login. Users have no Delete tree any more (Tree settings left the menu in `01d2d31a`): they clear the app data
+- [ ] Direct person refresh, daily refresh, album listing, a single photo and Download all one by one on a device (unit tests cover the loader side) 2026-12-24: person refresh, daily refresh, album listing and Keep offline with all photos work on the emulator; a single photo by a tap and Download all were not run on their own
 - [x] A download still queued or running when its tree is deleted can show under a new tree that reuses the ID; bind rows to a tree incarnation, not the numeric ID (CodeRabbit security summary, PR #30) (deleting a tree takes its downloads off the list, with the work inside them; DownloadFeedTest.downloadsOfADeletedTreeNeverShowUnderANewTreeWithItsId)
 
 ## 9. Home screen: recent events
@@ -253,7 +253,7 @@ A **Home** screen opens with the tree: upcoming birthdays (next 14 days) and rec
 
 - [x] Every launch opens Home, whatever the old **Load tree at startup** setting said (the switch is gone from Settings): the last opened tree if it is still saved, else the sole saved tree (`StartupTree.pick`); the tree already in memory is reused, so unsaved edits survive; a launcher intent reaching the open trees list (`singleTask`) opens Home too, while Back from Home leaves the list open
 - [x] No trees list at launch: `LauncherActivity` loads the tree itself (`StartupTree.launch`) and starts Home alone; `TreesActivity`'s startup block and `onNewIntent` are upstream's again
-- [x] The trees list is hidden: Back from the last screen of a tree closes the app (`TreeMenu.leaveTree`, pickers still return to their caller); the drawer gets **Geni account**, **Sync backlog** and **Settings**; the Tree settings toolbar gets **Info**, **Export GEDCOM** and **Save ZIP backup** (expert) and **Delete tree** (then the empty list opens the Geni login). Pending edits are saved before an export and the open tree is reloaded after it. The list still opens when there is no tree to show (fresh install, after a crash, unreadable file), and Find errors stays there (bound to `TreesActivity`)
+- [x] The trees list is hidden: Back from the last screen of a tree closes the app (`TreeMenu.leaveTree`, pickers still return to their caller); the drawer gets **Geni account**, **Sync backlog** and **Settings**; the Tree settings toolbar gets **Info**, **Export GEDCOM** and **Save ZIP backup** (expert) and **Delete tree** (then the empty list opens the Geni login). Pending edits are saved before an export and the open tree is reloaded after it. The list still opens when there is no tree to show (fresh install, after a crash, unreadable file), and Find errors stays there (bound to `TreesActivity`) Since `01d2d31a` Tree settings is not in the menu, so its actions, Delete tree among them, are not reachable.
 - [x] After a crash the next launch stays on the trees list once (`StartupTree.skipNextLoad` from `Global.exceptionHandler`, replacing upstream's switch-off of `loadTree`)
 - [x] Home is MainActivity's default; callers that show a person in Tree pass `HomeFragment.OPEN_TREE` (`treeIntent`): birthday notification taps and `U.finishParentSelection` from a profile or family. `Choice.*` pickers unchanged
 - [x] Visible "Diagram" is **Tree** (each locale's own upstream word for tree) and its display settings are **Tree view settings**, generated by `scripts/gen_geni_strings.py`; resource IDs and the stored `diagram` settings key unchanged
@@ -264,9 +264,9 @@ A **Home** screen opens with the tree: upcoming birthdays (next 14 days) and rec
 
 ### Not checked by hand for Home
 
-- [ ] Fresh install → Geni onboarding → setup opens one Home screen (needs a sandbox login; `GeniLoginViewModelTest` passes)
+- [ ] Fresh install → Geni onboarding → setup opens one Home screen (needs a sandbox login; `GeniLoginViewModelTest` passes) 2026-12-24: with no tree and a saved login, setup made the tree and one Home, and Back closed the app; the login step of a fresh install is still to check
 - [x] A missing or unreadable tree file leaves the user at the tree list (checked 2026-11-25 with the startup change)
-- [ ] **Deleted or merged on Geni** and **Deleted on Geni** rows on the device (unit tests only); **Removed from this device** was checked
+- [x] **Deleted or merged on Geni** and **Deleted on Geni** rows on the device (unit tests only); **Removed from this device** was checked Checked 2026-12-24 on the emulator, both rows
 - [x] Geni `updated_at` of cached profiles as a second source of "Profile updated" (it would show edits made on Geni by others) (one row per person with the later of the two times; not on the day the profile was created; RecentEventsTest)
 
 ## 10. Profile editor fields
@@ -331,7 +331,7 @@ Design: [2026-12-10-app-log-and-reports-design.md](../specs/2026-12-10-app-log-a
 - [x] Turn on GitHub issues for `cheack/Treekin` (a fork: issues were off, so the issue form link answered 404) and push `geni`, so `.github/ISSUE_TEMPLATE/bug_report.yml` and the privacy policy text go live (2026-12-10)
 - [ ] Put the developer's address in `geni.properties` (`reportEmail`) for builds that should offer the email route
 - [x] Keep each release's `mapping.txt` (R8): stack traces in reports are obfuscated, the `gitCommit` line of `info.txt` names the build (2026-12-24: every release build copies it to the git-ignored `release-mappings/`, named after the version and the commit in info.txt)
-- [ ] Device checks not done: Geni API, upload and save lines with a signed-in account; a freeze (ANR) offer with its trace; the Changes not uploaded dialog's Send report; Android 10 and lower (no exit reasons, report left in the app folder)
+- [ ] Device checks not done: Geni API, upload and save lines with a signed-in account; a freeze (ANR) offer with its trace; the Changes not uploaded dialog's Send report; Android 10 and lower (no exit reasons, report left in the app folder) 2026-12-24 on the emulator: signed-in API, upload and save lines, the freeze offer and Send report from Changes not uploaded work; still open: the trace inside a freeze report, and Android 10 and lower
 - [x] Release builds: Geni lines reach only the app log, no longer logcat (only debug builds plant a logcat tree); add a WARN+ logcat tree if logcat is wanted in release (2026-12-24: warnings and errors now go to logcat too, redacted like the app log)
 
 ## Other tasks
@@ -361,11 +361,12 @@ Design: [2026-12-10-app-log-and-reports-design.md](../specs/2026-12-10-app-log-a
 
 - [x] RTL: the stripe corner radii in `person_border_*` (overlay) do not flip with `gravity="start"`; add `drawable-ldrtl` variants or drop the radii (no longer applies: the overlay stripes went with cc3de4b3, the drawables left have even corners)
 - [x] The overlay `person_border_*` drawables also restyle minicards, small person rows, the person list and the merge screens (all keep at least 5dp padding); check them on the phone and decide whether they should keep the stripe (no longer applies: the overlay drawables are gone, see above)
-- [ ] Not checked on the phone: light theme, a right-to-left locale, a 60-character name, PNG/PDF export of the diagram
+- [ ] Not checked on the phone: light theme, a right-to-left locale, a 60-character name, PNG/PDF export of the diagram 2026-12-24 on the emulator: light theme, right to left (names moved next to the portrait) and a 67-character name are fine; the exported PNG and PDF are still to check
 
 ## Progress log
 
 One line per merged PR or finished stage, newest first: what now works for the user, and the PR.
+- 2026-12-24: Checks on the tablet emulator signed in to the Geni sandbox, with the defects they found fixed: Home shows what a refresh brings at once, changes loaded from Geni are not sent back, Keep offline covers all photos of a branch, the photo chooser does not restart Android 16, and names sit next to the portrait in right-to-left trees. Committed directly, no PR.
 - 2026-12-10: Problem reports: after a crash or freeze Treekin offers to send a report on the next start; Send report also sits in the failed-changes dialog, on a failed sign-in and in Settings › About (with Clear app log). The report (log, versions, device, no names or tokens) goes by email or is saved to Downloads beside a pre-filled GitHub issue, and can be seen before sending. Committed directly, no PR.
 - 2026-12-10: Treekin keeps a log on the device (about 2 MB, 14 days, no names or tokens): screens, Geni calls, uploads, logins, and crashes with their trace. Sending it comes next. Committed directly, no PR.
 - 2026-12-09: Media in the main menu is a Treekin grid: each photo or document with whom it belongs to (a person, a couple, a source, or shared and how often used); a tap opens the Media card, a long press deletes; the media picker shows the shared media the same way. The Tree has a Full screen button, and the person panel under the tree is gone: a second tap on the selected card opens the profile. Committed directly, no PR.
