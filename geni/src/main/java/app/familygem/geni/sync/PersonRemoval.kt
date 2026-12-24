@@ -29,12 +29,14 @@ class PersonRemoval(private val store: SyncStore, private val host: TreeHost, pr
         var name: String? = null
         val unionLinks = store.unionLinks(treeId).associateBy { it.gedcomId }
         val saves = host.savesEdits(treeId)
-        host.edit(treeId) { gedcom ->
+        // Nothing found, nothing saved: each save looks for unfinished removals again, so saving here would never end
+        host.editIfChanged(treeId) { gedcom ->
             val person = find(gedcom, link.gedcomId, geniId)
             if (person != null) {
                 name = FeedRecords.displayName(person)
                 emptied = GoneProfiles.remove(gedcom, person.id, unionLinks)
             }
+            person != null
         }
         val families = emptied ?: return false
         if (!saves) {

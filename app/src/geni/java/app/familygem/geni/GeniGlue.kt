@@ -111,7 +111,8 @@ object GeniGlue {
                 return
             }
             GeniSync.onSaved(Global.context, treeId, LocalTree.capture(committed))
-            PersonRemoval(Geni.store(Global.context), AppTreeHost).finishDropped(treeId) // A removal made while Auto Save was off
+            // A removal made while Auto Save was off. Not here: it may save the tree, and this runs inside a save, under its locks
+            scope.launch { finishRemovals(treeId) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -384,11 +385,12 @@ object GeniGlue {
     private var loginToastShown = false
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
-    /** Removals of people that an earlier run of the app stopped before their end (see [PersonRemoval.finishDropped]). */
-    private suspend fun finishRemovals() {
+    /** Finishes the removals of people that stopped before their end (see [PersonRemoval.finishDropped]), in one tree or in all. */
+    private suspend fun finishRemovals(treeId: Int? = null) {
         try {
             val store = Geni.store(Global.context)
             for (tree in store.trees()) {
+                if (treeId != null && tree.treeId != treeId) continue
                 if (withContext(Dispatchers.Main) { AppTreeHost.treeExists(tree.treeId) }) PersonRemoval(store, AppTreeHost).finishDropped(tree.treeId)
             }
         } catch (e: kotlinx.coroutines.CancellationException) {

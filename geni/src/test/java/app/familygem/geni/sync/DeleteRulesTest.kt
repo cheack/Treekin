@@ -73,6 +73,8 @@ class DeleteRulesTest {
         val host = object : FakeTreeHost() {
             override suspend fun <T> edit(treeId: Int, block: (Gedcom) -> T): T =
                 if (failing) throw java.io.IOException("Tree $treeId could not be saved") else super.edit(treeId, block)
+
+            override suspend fun editIfChanged(treeId: Int, block: (Gedcom) -> Boolean): Boolean = edit(treeId, block)
         }
         host.trees[1] = Gedcom().apply { addPerson(person("I1", "profile-1")); addPerson(person("I2", "profile-2")) }
         val store = InMemorySyncStore()
@@ -106,6 +108,19 @@ class DeleteRulesTest {
         removal.finishDropped(1)
         assertEquals(listOf("I1"), host.trees.getValue(1).people.map { it.id })
         assertNull(store.link(1, "profile-2"))
+    }
+
+    @Test
+    fun aRemovalThatCannotTellThePersonSavesNothing() = runTest {
+        val host = FakeTreeHost()
+        // Two people carry the profile, neither under the linked ID
+        host.trees[1] = Gedcom().apply { addPerson(person("I1", "profile-1")); addPerson(person("I3", "profile-2")); addPerson(person("I4", "profile-2")) }
+        val store = InMemorySyncStore()
+        store.saveLinks(listOf(GeniLink(1, "profile-2", "I2", true, null, "{}", 0)))
+        store.dropProfile(1, "profile-2", FeedRecordKind.REMOVED_FROM_DEVICE)
+        PersonRemoval(store, host).finishDropped(1)
+        assertEquals(0, host.saves) // A save would start this again, without end
+        assertEquals(3, host.trees.getValue(1).people.size)
     }
 
     @Test
@@ -165,7 +180,8 @@ class DeleteRulesTest {
         var jobsAtSave: List<String>? = null
         // The save of the tree starts the uploads: the delete must be gone by then
         val host = object : FakeTreeHost() {
-            override suspend fun <T> edit(treeId: Int, block: (Gedcom) -> T): T = super.edit(treeId, block).also { jobsAtSave = store.jobMap.values.map { it.key } }
+            override suspend fun editIfChanged(treeId: Int, block: (Gedcom) -> Boolean): Boolean =
+                super.editIfChanged(treeId, block).also { jobsAtSave = store.jobMap.values.map { it.key } }
         }.apply { trees[1] = Gedcom().apply { addPerson(person("I2", "profile-2")) } }
         store.saveLinks(listOf(GeniLink(1, "profile-2", "I2", true, null, "{}", 0)))
         store.saveJob(UploadJob(treeId = 1, key = "delete:profile-2", kind = JobKind.DELETE_PROFILE, geniId = "profile-2",

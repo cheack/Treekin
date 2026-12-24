@@ -212,4 +212,24 @@ class TreeSaveTest {
         assertFalse(file().exists()) // No save wrote the tree back
         assertNoStaging()
     }
+
+    @Test
+    fun aRemovalLeftUnfinishedIsFinishedAfterTheSaveNotInsideIt() = runBlocking {
+        assumeTrue(Geni.isConfigured)
+        val store = Geni.store(context)
+        registered = true
+        Global.gc.addPerson(org.folg.gedcom.model.Person().apply { id = "I5"; GeniMapper.setGeniId(this, "profile-5") })
+        Global.gc.createIndexes()
+        store.saveTree(GeniTreeInfo(treeId, "profile-3"))
+        store.saveLinks(listOf(GeniLink(treeId, "profile-5", "I5", true, null, null, 0)))
+        // Removed from this device with Auto Save off, then discarded: the person is still in the tree when edits are saved again
+        store.dropProfile(treeId, "profile-5", app.familygem.geni.sync.FeedRecordKind.REMOVED_FROM_DEVICE)
+        Global.settings.autoSave = true
+        val saved = kotlinx.coroutines.withTimeoutOrNull(10_000) { TreeUtil.saveOpenTree(Global.gc, treeId, false) }
+        assertEquals("the save ended", true, saved)
+        kotlinx.coroutines.withTimeout(10_000) { while (store.link(treeId, "profile-5") != null) kotlinx.coroutines.delay(50) }
+        assertFalse(Global.gc.people.any { it.id == "I5" })
+        assertFalse(file().readText().contains("profile-5"))
+        assertEquals("a later save ends too", true, kotlinx.coroutines.withTimeoutOrNull(10_000) { TreeUtil.saveOpenTree(Global.gc, treeId, false) })
+    }
 }
