@@ -207,6 +207,15 @@ class DocumentSyncTest {
     }
 
     @Test
+    fun aListingServedBeforeAnUploadFinishedNeverRemovesThatDocument() = runTest {
+        documents.attach(treeId, "profile-1", "I1", doc)
+        assertEquals(0, documents.reconcile(treeId, "profile-1", "I1", emptyList(), knownBefore = emptySet()))
+        assertEquals(1, mediaOf("I1").size)
+        assertEquals(1, documents.reconcile(treeId, "profile-1", "I1", emptyList(), knownBefore = setOf(doc.id)))
+        assertTrue(person("I1").media.isEmpty())
+    }
+
+    @Test
     fun theAlbumNeverRemovesADocument() = runTest {
         documents.attach(treeId, "profile-1", "I1", doc)
         val photos = PhotoSync(store, host) { _, _ -> "image/jpeg" }

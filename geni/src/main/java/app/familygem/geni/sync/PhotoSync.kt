@@ -254,13 +254,16 @@ class PhotoSync(
      * Not touched: the main photo, photos not downloaded yet or waiting for upload or deletion, and photos
      * the user made their own with a title or a note (the media stays and so does its link).
      * @param album the photos Geni lists now
+     * @param knownBefore the photo IDs linked before the album was requested: only these can be removed, so a photo stored while the
+     * request was in flight (an upload that finished) survives an album that was served before it existed; null means every link
      * @return how many photos were removed
      */
-    suspend fun reconcileAlbum(treeId: Int, geniProfileId: String, personGedcomId: String, album: List<GeniPhoto>): Int {
+    suspend fun reconcileAlbum(treeId: Int, geniProfileId: String, personGedcomId: String, album: List<GeniPhoto>, knownBefore: Set<String>? = null): Int {
         val listed = album.map { it.id }.toSet()
         // Document and video links share the table: the album never touches them
         val gone = store.photoLinks(treeId, geniProfileId).filter {
-            !it.isMain && it.state == PhotoState.DOWNLOADED && it.geniPhotoId !in listed && !DocumentSync.isDocumentId(it.geniPhotoId) && !VideoSync.isVideoId(it.geniPhotoId)
+            !it.isMain && it.state == PhotoState.DOWNLOADED && it.geniPhotoId !in listed && !DocumentSync.isDocumentId(it.geniPhotoId) && !VideoSync.isVideoId(it.geniPhotoId) &&
+                (knownBefore == null || it.geniPhotoId in knownBefore)
         }
         var removed = 0
         for (link in gone) {

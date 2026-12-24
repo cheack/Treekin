@@ -75,6 +75,29 @@ class AlbumLoaderTest {
         assertEquals(listOf("geni-photo-1.jpg"), gedcom.people.single().media.map { it.file })
     }
 
+    @Test
+    fun anAlbumServedBeforeAnUploadFinishedNeverRemovesThatPhoto() = runTest {
+        sync.addAlbumPhoto(treeId, "profile-1", "I1", loaderPhoto(1))
+        // The upload stores its photo while the album, already answered without it, is on its way
+        var asked = false
+        val racing = object : SyncStore by store {
+            override suspend fun photoLinks(treeId: Int, geniProfileId: String): List<PhotoLink> {
+                val links = store.photoLinks(treeId, geniProfileId)
+                if (!asked) {
+                    asked = true
+                    sync.addAlbumPhoto(treeId, "profile-1", "I1", loaderPhoto(2))
+                }
+                return links
+            }
+        }
+        enqueueAlbum()
+        val client = GeniClient(server.url("/api/"), tokens, RateLimiter { testScheduler.currentTime }, now = { 1_000L })
+        val album = AlbumLoader(client, racing, sync, host::mediaDir).list(treeId, "profile-1", "I1")
+        assertEquals(1, album.removed) // photo-1 was known before and is gone from Geni
+        assertEquals(listOf("geni-photo-2.jpg"), gedcom.people.single().media.map { it.file })
+        assertEquals(listOf("photo-2"), store.photoLinks(treeId).map { it.geniPhotoId })
+    }
+
     private fun loaderPhoto(n: Int) = app.familygem.geni.api.parsePhoto(photoJson(n))
 
     @Test

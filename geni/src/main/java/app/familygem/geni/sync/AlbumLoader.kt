@@ -30,8 +30,10 @@ class AlbumLoader(
         feed.track(treeId, DownloadKind.ALBUM_LIST, geniProfileId) { listNow(treeId, geniProfileId, personGedcomId) }
 
     private suspend fun listNow(treeId: Int, geniProfileId: String, personGedcomId: String): Album {
+        // The links known before the request: a photo stored meanwhile (an upload that finished) is not in the album yet and must stay
+        val before = store.photoLinks(treeId, geniProfileId).map { it.geniPhotoId }.toSet()
         val photos = client.photos(geniProfileId)
-        val removed = this.photos.reconcileAlbum(treeId, geniProfileId, personGedcomId, photos)
+        val removed = this.photos.reconcileAlbum(treeId, geniProfileId, personGedcomId, photos, before)
         this.photos.refreshDetails(treeId, photos)
         val links = store.photoLinks(treeId, geniProfileId).associateBy { it.geniPhotoId }
         val dir = mediaDir(treeId)
