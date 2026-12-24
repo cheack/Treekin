@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
 
 enum class RunResult {
     /** No pending job left. */
@@ -66,6 +67,8 @@ class SyncQueue(
     private val uploader: Uploader,
     /** Read at every plan: the "send new photos" setting. */
     private val uploadPhotos: () -> Boolean = { true },
+    /** Reads a tree as it is saved on the device, for [replan] of a tree not saved since the app started; null if there is none. */
+    private val savedTree: suspend (treeId: Int) -> LocalTree? = { null },
     /** Told about every finished upload attempt (for the log); never given params or tokens. */
     private val onResult: (UploadJob, Outcome) -> Unit = { _, _ -> }
 ) {
@@ -140,8 +143,20 @@ class SyncQueue(
             ?.let { store.saveJob(it.copy(state = JobState.PENDING, error = null)) }
     }
 
-    /** Plans the last saved tree again, e.g. after the photos setting changed; nothing if no tree was saved yet. */
+    /**
+     * Plans the last saved tree again, e.g. after the photos setting changed. A tree not saved since the app started is read
+     * from the device; if it cannot be read nothing is planned, and its next save plans it.
+     */
     suspend fun replan(treeId: Int) = lock(treeId).withLock {
+        if (synchronized(lastLocal) { treeId !in lastLocal }) {
+            try {
+                savedTree(treeId)?.let { newer(treeId, it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.tag("GeniSync").w(e, "Tree $treeId not read for a new plan")
+            }
+        }
         synchronized(lastLocal) { lastLocal[treeId] }?.let { plan(treeId, it) }
     }
 

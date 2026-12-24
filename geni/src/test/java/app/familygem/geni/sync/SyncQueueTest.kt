@@ -208,6 +208,28 @@ class SyncQueueTest {
     }
 
     @Test
+    fun replanAfterARestartReadsTheSavedTree() = runTest {
+        linkBoth()
+        photosOn = false
+        val restarted = SyncQueue(store, uploader, { photosOn }, { treeWithPhoto() })
+        restarted.replan(1)
+        assertEquals(emptyList<UploadJob>(), store.jobs(1))
+        photosOn = true
+        restarted.replan(1)
+        assertEquals(listOf("photo:I1:me.jpg"), store.jobs(1).map { it.key })
+        photosOn = false // Off again after another restart: the waiting photo goes, so no count includes it
+        SyncQueue(store, uploader, { photosOn }, { treeWithPhoto() }).replan(1)
+        assertEquals(emptyList<UploadJob>(), store.jobs(1))
+    }
+
+    @Test
+    fun replanSkipsATreeThatCannotBeRead() = runTest {
+        linkBoth()
+        SyncQueue(store, uploader, { photosOn }, { throw java.io.IOException("being written") }).replan(1)
+        assertEquals(emptyList<UploadJob>(), store.jobs(1))
+    }
+
+    @Test
     fun replanWithoutSavedTreeDoesNothing() = runTest {
         queue.replan(1)
         assertEquals(emptyList<UploadJob>(), store.jobs(1))
