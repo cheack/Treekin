@@ -39,7 +39,12 @@ open class FakeTreeHost : TreeHost {
         return id
     }
 
-    override suspend fun <T> edit(treeId: Int, block: (Gedcom) -> T): T = block(trees.getValue(treeId))
+    /** How many edits wrote the tree. */
+    var saves = 0
+
+    override suspend fun <T> edit(treeId: Int, block: (Gedcom) -> T): T = block(trees.getValue(treeId)).also { saves++ }
+
+    override suspend fun editIfChanged(treeId: Int, block: (Gedcom) -> Boolean): Boolean = block(trees.getValue(treeId)).also { if (it) saves++ }
 
     override suspend fun openTree(activity: android.app.Activity, treeId: Int): Boolean {
         opened += treeId

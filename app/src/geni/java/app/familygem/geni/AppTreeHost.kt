@@ -58,7 +58,12 @@ object AppTreeHost : TreeHost {
     private fun hasLeftovers(id: Int, mediaRoot: File?) = File(Global.context.filesDir, "$id.json").exists()
         || (mediaRoot != null && File(mediaRoot, id.toString()).exists()) // getExternalFilesDir(name) would create the folder it looks for
 
-    override suspend fun <T> edit(treeId: Int, block: (Gedcom) -> T): T = mutex.withLock {
+    override suspend fun <T> edit(treeId: Int, block: (Gedcom) -> T): T = edit(treeId, { true }, block)
+
+    override suspend fun editIfChanged(treeId: Int, block: (Gedcom) -> Boolean): Boolean = edit(treeId, { it }, block)
+
+    /** @param changed From the result of [block], whether there is anything to save */
+    private suspend fun <T> edit(treeId: Int, changed: (T) -> Boolean, block: (Gedcom) -> T): T = mutex.withLock {
         if (!treeExists(treeId)) error("Tree $treeId does not exist")
         // Screens replace Global.gc on the main thread, so the open tree is picked there
         val (gedcom, result) = editOpened(treeId, block) ?: run {
@@ -67,6 +72,7 @@ object AppTreeHost : TreeHost {
             // If the tree was opened meanwhile, the live copy gets the change instead (merges are repeatable)
             editOpened(treeId, block) ?: (copy to copyResult)
         }
+        if (!changed(result)) return@withLock result
         val isOpen = withContext(Dispatchers.Main) { gedcom === Global.gc }
         if (isOpen) TreeUtil.markEdited() // The open tree changed in memory: a save that started earlier must not clear the unsaved flag
         if (isOpen && !Global.settings.autoSave) {

@@ -126,7 +126,7 @@ class DocumentSync(
         guard.withTree(treeId) {
             if (guard.isDeleted(treeId, documentId)) return@withTree false
             if (skipIfEditQueued && editQueued(treeId, documentId)) return@withTree false
-            host.edit(treeId) { gedcom ->
+            host.editIfChanged(treeId) { gedcom ->
                 var any = false
                 for (person in gedcom.people.orEmpty()) for (media in person.media.orEmpty()) {
                     if (GeniMapper.getTag(media, DOCUMENT_TAG) == documentId && change(media)) any = true

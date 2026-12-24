@@ -91,8 +91,10 @@ class PhotoDetailsSyncTest {
         assertEquals(1, sync.refreshDetails(treeId, listOf(photo())))
         assertEquals(PhotoDetails.EMPTY, PhotoDetails.shown(mediaOf("I1")))
         assertNull(mediaOf("I2").title)
-        // A repeat of the same refresh changes nothing
+        // A repeat of the same refresh changes nothing, and the tree is not written again
+        val saves = host.saves
         assertEquals(0, sync.refreshDetails(treeId, listOf(photo())))
+        assertEquals(saves, host.saves)
     }
 
     @Test

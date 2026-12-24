@@ -23,6 +23,9 @@ interface TreeHost {
      */
     suspend fun <T> edit(treeId: Int, block: (Gedcom) -> T): T
 
+    /** Like [edit] for a change that often turns out to be none: [block] tells if it changed the tree, which is not saved otherwise. */
+    suspend fun editIfChanged(treeId: Int, block: (Gedcom) -> Boolean): Boolean = edit(treeId, block)
+
     /**
      * False while [edit] of the tree only changes memory, waiting for the user's Save (the tree is open and Auto Save is off):
      * the user may still discard it, so a change whose links cannot be redone (a removal, a move) waits.
