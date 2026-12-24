@@ -8,7 +8,8 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Per tree, for the whole app: a load reads, merges and saves its links under it, and a removal changes the tree and the links
- * under it, so neither saves links from a view of the tree the other has just changed. Not reentrant.
+ * under it, so neither saves links from a view of the tree the other has just changed; the upload queue plans under it, so it
+ * never compares a tree with older links. Not reentrant; taken after the queue's lock, never before.
  */
 internal object LinkLock {
     private val locks = ConcurrentHashMap<Int, Mutex>()

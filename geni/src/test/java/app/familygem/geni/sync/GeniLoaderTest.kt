@@ -8,6 +8,7 @@ import app.familygem.geni.api.rawResults
 import app.familygem.geni.auth.AuthResult
 import app.familygem.geni.auth.InMemoryTokenStore
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.Dispatcher
@@ -32,6 +33,7 @@ class GeniLoaderTest {
     private val host = FakeTreeHost()
     private var batchCode = 200
     private var familyCode = 200
+    private var profilesBatch = Fixtures.read("profiles-batch.json")
 
     @Before
     fun setUp() {
@@ -40,7 +42,7 @@ class GeniLoaderTest {
                 val path = request.url.encodedPath
                 return when {
                     path == "/api/profile-36430/immediate-family" -> json(Fixtures.read("immediate-family-root.json"), familyCode)
-                    path == "/api/profile" && request.url.queryParameter("ids") != null -> json(Fixtures.read("profiles-batch.json"), batchCode)
+                    path == "/api/profile" && request.url.queryParameter("ids") != null -> json(profilesBatch, batchCode)
                     path == "/api/profile" -> json(rawResults(Fixtures.read("profiles-batch.json")).first(), 200)
                     path == "/api/union" -> json(Fixtures.read("unions-batch.json"), batchCode)
                     else -> MockResponse.Builder().code(404).build()
@@ -110,6 +112,37 @@ class GeniLoaderTest {
         first.await()
         second.await()
         assertEquals(listOf("read", "save", "read", "save"), events.toList())
+    }
+
+    @Test
+    fun aChangeLoadedFromGeniIsNotPlannedAsAnUpload() = runTest {
+        val treeId = geniTree()
+        val uploads = mutableListOf<UploadJob>()
+        val planning = mutableListOf<kotlinx.coroutines.Job>()
+        val recording = object : InMemorySyncStore() {
+            override suspend fun saveJob(job: UploadJob): Long {
+                uploads += job
+                return super.saveJob(job)
+            }
+        }.also { it.trees.putAll(store.trees) }
+        val queue = SyncQueue(recording, Uploader(GeniClient(server.url("/api/"), tokens, RateLimiter { testScheduler.currentTime }), recording, host), { false })
+        // Like the app: the save inside the edit starts the planning at once, before the load has stored its links
+        val saving = object : app.familygem.geni.TreeHost by host {
+            override suspend fun <T> edit(treeId: Int, block: (Gedcom) -> T): T = host.edit(treeId, block).also {
+                val local = LocalTree.capture(host.trees.getValue(treeId))
+                planning += launch { queue.onSaved(treeId, local) }
+                repeat(10) { kotlinx.coroutines.yield() }
+            }
+        }
+        val loader = GeniLoader(GeniClient(server.url("/api/"), tokens, RateLimiter { testScheduler.currentTime }), recording, saving, now = { 5_000L })
+        loader.load(treeId, "profile-36430")
+        planning.forEach { it.join() }
+        val before = uploads.toList()
+        profilesBatch = profilesBatch.replaceFirst("\"first_name\"", "\"occupation\":\"Baker\",\"first_name\"")
+        loader.load(treeId, "profile-36430")
+        planning.forEach { it.join() }
+        assertTrue(host.trees.getValue(treeId).people.any { p -> p.eventsFacts.any { it.value == "Baker" } })
+        assertEquals(before, uploads)
     }
 
     @Test

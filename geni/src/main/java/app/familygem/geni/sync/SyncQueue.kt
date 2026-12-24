@@ -117,8 +117,9 @@ class SyncQueue(
     private fun lock(treeId: Int) = synchronized(locks) { locks.getOrPut(treeId) { Mutex() } }
 
     /** Plans the jobs for a saved tree and merges them into the queue by key. */
-    suspend fun onSaved(treeId: Int, local: LocalTree) = lock(treeId).withLock {
-        if (newer(treeId, local)) plan(treeId, local)
+    suspend fun onSaved(treeId: Int, local: LocalTree) {
+        if (!newer(treeId, local)) return // Stored before the wait, so a plan already waiting starts from it
+        lock(treeId).withLock { plan(treeId, local) }
     }
 
     /** Stores [local] as the last saved tree unless a later capture is already stored; true if stored. */
@@ -326,8 +327,16 @@ class SyncQueue(
         store.saveJob(if (existing == null) job else job.copy(id = existing.id, version = existing.version + 1))
     }
 
-    /** Called with the tree lock held. */
-    private suspend fun plan(treeId: Int, local: LocalTree) {
+    /**
+     * Called with the tree lock held. Waits for a load or a removal in progress: it saves the tree before its links, and
+     * against the old links what came from Geni would look like an edit of the user and be sent back. The tree saved last
+     * is planned, because one captured before the wait is older than the links.
+     */
+    private suspend fun plan(treeId: Int, local: LocalTree) = LinkLock.writing(treeId) {
+        planLocked(treeId, synchronized(lastLocal) { lastLocal[treeId] }?.takeIf { it.stamp > local.stamp } ?: local)
+    }
+
+    private suspend fun planLocked(treeId: Int, local: LocalTree) {
         synchronized(planned) { planned[treeId] = local.stamp }
         val existing = store.jobs(treeId).associateBy { it.key }
         val links = store.links(treeId)
