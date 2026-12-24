@@ -234,7 +234,7 @@ One live screen, **Sync backlog** in the trees menu, for every Geni tree: what i
 - [ ] Failed and conflicting jobs under Needs attention, dismiss or resolve them in Geni account and watch the backlog update
 - [ ] Deleting the tree removes its rows; reopening signed out
 - [ ] Direct person refresh, daily refresh, album listing, a single photo and Download all one by one on a device (unit tests cover the loader side)
-- [ ] A download still queued or running when its tree is deleted can show under a new tree that reuses the ID; bind rows to a tree incarnation, not the numeric ID (CodeRabbit security summary, PR #30)
+- [x] A download still queued or running when its tree is deleted can show under a new tree that reuses the ID; bind rows to a tree incarnation, not the numeric ID (CodeRabbit security summary, PR #30) (deleting a tree takes its downloads off the list, with the work inside them; DownloadFeedTest.downloadsOfADeletedTreeNeverShowUnderANewTreeWithItsId)
 
 ## 9. Home screen: recent events
 

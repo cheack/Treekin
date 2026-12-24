@@ -115,4 +115,29 @@ class DownloadFeedTest {
         assertEquals(listOf(DownloadKind.PHOTO, DownloadKind.ALBUM_LIST), feed.tasks.value.map { it.kind })
         release.complete(Unit)
     }
+
+    @Test
+    fun downloadsOfADeletedTreeNeverShowUnderANewTreeWithItsId() = runTest {
+        val mutex = Mutex()
+        val loadNext = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        pass(mutex, DownloadKind.KEEP_OFFLINE) { progress ->
+            loadNext.await()
+            progress.step()
+            feed.track(1, DownloadKind.PERSON_REFRESH, "profile-2") { release.await() }
+        }
+        pass(mutex, DownloadKind.DAILY_REFRESH) { feed.track(1, DownloadKind.PERSON_REFRESH, "profile-3") { release.await() } }
+        launch { feed.track(2, DownloadKind.PHOTO, "profile-9") { release.await() } }
+        runCurrent()
+        assertEquals(3, feed.tasks.value.size)
+
+        feed.forget(1)
+        launch { feed.track(1, DownloadKind.ROOT_LOAD, "profile-5") { release.await() } } // The new tree
+        loadNext.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(DownloadKind.PHOTO, DownloadKind.ROOT_LOAD), feed.tasks.value.map { it.kind })
+        release.complete(Unit)
+        runCurrent()
+        assertEquals(emptyList<DownloadTask>(), feed.tasks.value)
+    }
 }

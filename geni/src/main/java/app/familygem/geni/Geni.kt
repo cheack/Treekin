@@ -83,6 +83,7 @@ object Geni {
     /** Forgets the Geni data of a deleted tree in [scope]. The ID stays taken until the rows are gone. */
     fun forgetTree(context: Context, treeId: Int, scope: kotlinx.coroutines.CoroutineScope) {
         GeniTrees.remove(treeId)
+        downloads.forget(treeId)
         cleaning.add(treeId)
         scope.launch { try { store(context).deleteTree(treeId) } finally { cleaning.remove(treeId) } }
     }

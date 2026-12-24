@@ -72,6 +72,8 @@ class DownloadFeed {
 
     private val state = MutableStateFlow<List<DownloadTask>>(emptyList())
     private val lastId = AtomicLong()
+    /** Tasks of deleted trees that may still run: neither they nor the work inside them is listed again. */
+    private val forgotten = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
 
     val tasks: StateFlow<List<DownloadTask>> = state.asStateFlow()
 
@@ -98,9 +100,21 @@ class DownloadFeed {
         return Queued(id)
     }
 
+    /**
+     * Takes the downloads of a deleted tree off the list. One still running ends unseen, so a new tree that gets
+     * the same ID never shows it as its own.
+     */
+    fun forget(treeId: Int) {
+        val ids = state.value.filter { it.treeId == treeId }.map { it.id }.toSet()
+        forgotten += ids
+        state.update { list -> list.filter { it.id !in ids } }
+    }
+
     /** Runs [block] as a download: a task of its own, or a stage of the download it runs in. */
     suspend fun <T> track(treeId: Int, kind: DownloadKind, geniId: String?, block: suspend (DownloadProgress) -> T): T {
-        val parent = currentCoroutineContext()[Current]?.takeIf { it.feed === this && state.value.any { task -> task.id == it.taskId } }
+        val current = currentCoroutineContext()[Current]
+        if (current != null && current.feed === this && current.taskId in forgotten) return block(UNSEEN)
+        val parent = current?.takeIf { it.feed === this && state.value.any { task -> task.id == it.taskId } }
         if (parent != null) return stage(parent.taskId, kind, geniId, block)
         val id = lastId.incrementAndGet()
         state.update { it + DownloadTask(id, treeId, kind, geniId, active = true) }
@@ -137,5 +151,16 @@ class DownloadFeed {
     private fun change(id: Long, update: (DownloadTask) -> DownloadTask) =
         state.update { list -> list.map { if (it.id == id) update(it) else it } }
 
-    private fun drop(id: Long) = state.update { list -> list.filter { it.id != id } }
+    private fun drop(id: Long) {
+        state.update { list -> list.filter { it.id != id } }
+        forgotten -= id
+    }
+
+    private companion object {
+        /** The steps of work inside a forgotten task: shown nowhere. */
+        val UNSEEN = object : DownloadProgress {
+            override fun total(count: Int?) = Unit
+            override fun step() = Unit
+        }
+    }
 }
