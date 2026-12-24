@@ -121,6 +121,8 @@ class PhotoSync(
         val details = detailsToApply(treeId, photo)
         // Read under the lock, so a main photo changed since the download is demoted, not a stale one
         val previous = if (asMain) store.photoLinks(treeId, profileId).firstOrNull { it.isMain } else null
+        // The file the photo already has here: an upload whose tag was not written leaves its media linked by file name only
+        val linkedFile = store.photoLinks(treeId, profileId).firstOrNull { it.geniPhotoId == photo.id }?.fileName
         val attached = host.edit(treeId) { gedcom ->
             val person = gedcom.people.orEmpty().firstOrNull { it.id == personGedcomId && GeniMapper.getGeniId(it) == profileId }
                 ?: return@edit false
@@ -129,6 +131,8 @@ class PhotoSync(
                 person.media.orEmpty().forEach { it.primary = null }
             }
             val existing = person.media.orEmpty().firstOrNull { GeniMapper.getTag(it, PHOTO_TAG) == photo.id }
+                ?: person.media.orEmpty().firstOrNull { linkedFile != null && it.file == linkedFile && GeniMapper.getTag(it, PHOTO_TAG) == null }
+                    ?.also { GeniMapper.setTag(it, PHOTO_TAG, photo.id) }
             existing?.file = fileName
             val media = existing ?: Media().apply {
                 file = fileName

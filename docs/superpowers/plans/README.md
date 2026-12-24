@@ -183,7 +183,7 @@ Plan: [2026-11-18-geni-6-photos.md](2026-11-18-geni-6-photos.md). Design: [2026-
 - [ ] `PhotoScaler`: huge images can decode to about 50 MB (an out-of-memory is now caught as a failed upload); PNG transparency turns black after re-encoding to JPEG; only EXIF orientation 6 is tested
 - [x] Switching the photo upload on re-plans only trees saved in this process; after a cold start the photos wait for the next save of each tree (a tree not saved since the start is read from the device; SyncQueueTest.replanAfterARestartReadsTheSavedTree)
 - [x] Local photos of Geni people from earlier builds upload on the first save after the update (the switch defaults to on), with no notice (not applicable: no build before this one was published, so no such data exists)
-- [ ] A photo whose tag edit failed after upload can get a second local media on the next photo sync (found by tag only)
+- [x] A photo whose tag edit failed after upload can get a second local media on the next photo sync (found by tag only) (a photo sync finds the media by its linked file too and tags it; PhotoSyncTest.uploadedPhotoWhoseTagWasNotWrittenGetsNoSecondMedia)
 - [x] A pending photo job of an ambiguous person (tag lost and snapshot differs) is kept and could be sent to the stored profile; drop PENDING photo jobs of ambiguous people (keep FAILED and DISMISSED) so they are planned again after the person is resolved
 - [x] Old photo jobs keep their old label; the pending count may include photo jobs while the switch is off (a plan refreshes the label of an unchanged job; switching photos off drops the waiting ones, also after a restart; SyncQueueTest.photoJobFollowsTheNameOfItsPerson)
 

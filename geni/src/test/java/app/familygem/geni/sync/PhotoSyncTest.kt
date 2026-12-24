@@ -114,6 +114,21 @@ class PhotoSyncTest {
     }
 
     @Test
+    fun uploadedPhotoWhoseTagWasNotWrittenGetsNoSecondMedia() = runTest {
+        // The upload stored its link, then the edit that tags the media failed
+        File(dir(), "me.jpg").writeBytes(bytes)
+        person.addMedia(Media().apply { file = "me.jpg"; title = "Me" })
+        store.savePhotoLink(PhotoLink(treeId, "profile-1", "photo-7", null, false, null, "me.jpg", PhotoState.DOWNLOADED))
+        assertTrue(sync.sync(treeId, profile("photo-7"), "I1"))
+        val media = person.media.single()
+        assertEquals("me.jpg", media.file)
+        assertEquals("Me", media.title)
+        assertEquals("Y", media.primary)
+        assertEquals("photo-7", GeniMapper.getTag(media, PhotoSync.PHOTO_TAG))
+        assertTrue(downloads.isEmpty())
+    }
+
+    @Test
     fun removalWithAutoSaveOffKeepsTheFile() = runTest {
         sync.sync(treeId, profile("photo-7"), "I1")
         host.savesEdits = false
