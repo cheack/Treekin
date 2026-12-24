@@ -169,7 +169,7 @@ object GeniPhotoEditor {
                                 kind)
                             if (video) Geni.videos(context).applyOwnEdit(treeId, photoId, wanted, fields)
                             else if (document) Geni.documents(context).applyOwnEdit(treeId, photoId, wanted, fields)
-                            else PhotoSync(Geni.store(context), AppTreeHost).applyOwnEdit(treeId, photoId, wanted, fields)
+                            else Geni.photos(context).applyOwnEdit(treeId, photoId, wanted, fields)
                         }
                         true
                     } catch (e: CancellationException) {

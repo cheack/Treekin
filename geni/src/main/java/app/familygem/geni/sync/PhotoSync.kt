@@ -210,11 +210,16 @@ class PhotoSync(
 
     /**
      * Removes a Geni photo from the person: its media, the photo link and the file when no other link uses it.
+     * @param keepMain leave the photo alone if it is the main one by now (a load may have made it so since the user was asked)
      * @return true if the tree changed
      */
-    suspend fun removeLocal(treeId: Int, geniProfileId: String, personGedcomId: String, geniPhotoId: String): Boolean {
+    suspend fun removeLocal(
+        treeId: Int, geniProfileId: String, personGedcomId: String, geniPhotoId: String, keepMain: Boolean = false
+    ): Boolean = guard.withTree(treeId) {
+        // Read under the tree's lock, with the removal: an attachment that makes the photo main finishes first or comes after
         val link = store.photoLinks(treeId, geniProfileId).firstOrNull { it.geniPhotoId == geniPhotoId }
-        return removeLink(treeId, geniProfileId, personGedcomId, link ?: PhotoLink(treeId, geniProfileId, geniPhotoId, null, false, null, null, PhotoState.DOWNLOADED))
+        if (keepMain && link?.isMain == true) false
+        else removeLink(treeId, geniProfileId, personGedcomId, link ?: PhotoLink(treeId, geniProfileId, geniPhotoId, null, false, null, null, PhotoState.DOWNLOADED))
     }
 
     /**

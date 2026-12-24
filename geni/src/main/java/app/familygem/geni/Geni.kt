@@ -124,6 +124,9 @@ object Geni {
         )
     }
 
+    /** Photo sync over the process-wide deletion guard, for the app's own removals and edits. */
+    fun photos(context: Context): PhotoSync = PhotoSync(store(context), host ?: error("Geni tree host not installed"), photoGuard, feed = downloads)
+
     /** Document sync over the process-wide deletion guard, for the app's own removals and edits. */
     fun documents(context: Context): DocumentSync = DocumentSync(store(context), host ?: error("Geni tree host not installed"), photoGuard, feed = downloads)
 

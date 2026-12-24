@@ -282,6 +282,17 @@ class PhotoSyncTest {
     }
 
     @Test
+    fun removeLocalKeepsAPhotoThatBecameTheMainOne() = runTest {
+        sync.addAlbumPhoto(treeId, "profile-1", "I1", albumPhoto(7))
+        sync.sync(treeId, profile("photo-7"), "I1") // Promoted while the user was being asked
+        assertFalse(sync.removeLocal(treeId, "profile-1", "I1", "photo-7", keepMain = true))
+        assertEquals("Y", person.media.single().primary)
+        assertTrue(File(dir(), "geni-photo-7.jpg").isFile)
+        sync.addAlbumPhoto(treeId, "profile-1", "I1", albumPhoto(8))
+        assertTrue(sync.removeLocal(treeId, "profile-1", "I1", "photo-8", keepMain = true))
+    }
+
+    @Test
     fun removeLocalCancelledAfterTheLinkIsGoneStillDeletesTheFile() = runTest {
         // The caller is cancelled right as the link goes: the file delete must still run, or nothing would ever remove the file
         lateinit var job: kotlinx.coroutines.Job
