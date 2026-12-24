@@ -276,7 +276,12 @@ class PhotoSync(
         }
         var removed = 0
         for (link in gone) {
-            if (removeLink(treeId, geniProfileId, personGedcomId, link, keepIfEdited = true)) removed++
+            val taken = guard.withTree(treeId) {
+                // Read again under the tree's lock: a load meanwhile may have made the photo the main one
+                val now = store.photoLinks(treeId, geniProfileId).firstOrNull { it.geniPhotoId == link.geniPhotoId }
+                now != null && !now.isMain && removeLink(treeId, geniProfileId, personGedcomId, now, keepIfEdited = true)
+            }
+            if (taken) removed++
         }
         return removed
     }

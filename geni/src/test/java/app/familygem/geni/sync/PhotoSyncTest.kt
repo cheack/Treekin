@@ -349,6 +349,24 @@ class PhotoSyncTest {
     }
 
     @Test
+    fun reconcileKeepsAPhotoMadeMainWhileItRuns() = runTest {
+        addAlbum(1)
+        // The first read still sees an album photo; the load that makes it the main one ends right after
+        var reads = 0
+        val racing = object : SyncStore by store {
+            override suspend fun photoLinks(treeId: Int, geniProfileId: String): List<PhotoLink> {
+                val links = store.photoLinks(treeId, geniProfileId)
+                if (++reads == 1) sync.sync(treeId, profile("photo-1"), "I1")
+                return links
+            }
+        }
+        val album = PhotoSync(racing, host, sync.guard) { _, _ -> error("no download") }
+        assertEquals(0, album.reconcileAlbum(treeId, "profile-1", "I1", emptyList()))
+        assertEquals("Y", person.media.single().primary)
+        assertTrue(store.photoLinks(treeId).single().isMain)
+    }
+
+    @Test
     fun reconcileKeepsPhotoWithLocalTitleNoteOrSource() = runTest {
         addAlbum(1, 2, 3)
         person.media.single { it.file == "geni-photo-1.jpg" }.title = "Wedding"
