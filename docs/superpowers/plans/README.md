@@ -337,7 +337,8 @@ Design: [2026-12-10-app-log-and-reports-design.md](../specs/2026-12-10-app-log-a
 - [x] Release builds could not read Geni's answers: the minified build renamed the fields Gson needs, so sign-in and sync failed in every release build (2026-12-24, keep rules in `geni/consumer-rules.pro`; the signed-in Account page checked)
 - [x] Sign-in, editing and uploads in a release build (2026-12-24, Android 16 tablet, sandbox): log out and in again, edit and upload a name, add, crop, upload and delete a photo
 - [x] Error reports come with a recording of the screens before the error, without texts and photos (2026-12-24, Sentry Session Replay, errors only; checked in a release build on Android 16)
-- [ ] The rest of the app in a release build: a conflict, the map
+- [x] A conflict and the map point of a place in a release build (2026-12-24, Android 16 tablet, sandbox; the app has no map screen): a name changed on both sides was held back, the choice was kept through Later and reached Geni; an impossible latitude was refused, valid coordinates survived a rotation and reached Geni
+- [ ] The sync list makes initials from the first two words of a name ("ML" for MergeC LocalSide Dup), every other screen from the first and last ("MD")
 - [ ] An unsaved Edit profile form is lost when Android ends the app in the background: coming back opens Home (debug and release alike, seen 2026-12-24)
 
 ## Other tasks
