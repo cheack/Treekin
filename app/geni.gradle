@@ -60,16 +60,18 @@ def builtCommit = providers.exec {
 }.standardOutput.asText.map { it.trim() ?: 'unknown' }
 def builtVersion = android.defaultConfig.versionName
 def mappingName = builtCommit.map { "treekin-${builtVersion}-${it}.txt".toString() }
+// The mapping is final only after the Compose plugin has merged its part into the one R8 wrote
 def keepReleaseMapping = tasks.register('keepReleaseMapping') {
     def mapping = layout.buildDirectory.file('outputs/mapping/release/mapping.txt')
     def folder = rootProject.file('release-mappings')
     def name = mappingName
+    mustRunAfter('minifyReleaseWithR8', 'mergeReleaseComposeMapping')
     doLast {
         folder.mkdirs()
         new File(folder, name.get()).bytes = mapping.get().asFile.bytes
     }
 }
-tasks.configureEach { if (it.name == 'minifyReleaseWithR8') it.finalizedBy(keepReleaseMapping) }
+tasks.configureEach { if (it.name in ['minifyReleaseWithR8', 'mergeReleaseComposeMapping']) it.finalizedBy(keepReleaseMapping) }
 
 dependencies {
     implementation project(':geni')
