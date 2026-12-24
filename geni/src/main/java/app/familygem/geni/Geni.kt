@@ -4,6 +4,7 @@ import android.content.Context
 import app.familygem.geni.api.GeniClient
 import app.familygem.geni.api.RateLimiter
 import app.familygem.geni.auth.EncryptedTokenStore
+import app.familygem.geni.report.ErrorReports
 import app.familygem.geni.sync.AlbumLoader
 import app.familygem.geni.sync.ConflictResolver
 import app.familygem.geni.sync.DownloadFeed
@@ -107,6 +108,7 @@ object Geni {
             val quiet = outcome is Outcome.Done || outcome is Outcome.Superseded || outcome is Outcome.Deferred
             val line = "Job ${job.id} of tree ${job.treeId} ${job.kind} ${logKey(job.key)}: $outcome"
             if (quiet) Timber.tag("GeniSync").i(line) else Timber.tag("GeniSync").w(line)
+            if (outcome is Outcome.Failed) ErrorReports.uploadFailed(job.kind, outcome)
         }
             .also { queue -> uploader.onTreeEdited = queue::setLocal }
     }.also { queue = it }

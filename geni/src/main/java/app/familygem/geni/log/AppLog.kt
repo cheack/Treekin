@@ -6,6 +6,7 @@ import android.os.Build
 import android.util.Log
 import androidx.core.content.pm.PackageInfoCompat
 import app.familygem.geni.BuildConfig
+import app.familygem.geni.report.ErrorReports
 import app.familygem.geni.report.ReportOffer
 import timber.log.Timber
 import java.io.File
@@ -13,6 +14,7 @@ import java.io.File
 /**
  * The app log: installed once from the Application (GENI-HOOK in Global.onCreate). Plants the file tree and logcat (only warnings and errors in release builds),
  * records crashes and logs the screens. The log stays on the device; it leaves only in a report the user sends.
+ * Errors alone go to the developer by themselves if the user agreed ([ErrorReports]).
  */
 object AppLog {
 
@@ -30,6 +32,7 @@ object AppLog {
         Timber.plant(if (BuildConfig.DEBUG) Timber.DebugTree() else ReleaseLogcatTree())
         val tree = FileLogTree(logFile, if (BuildConfig.DEBUG) Log.DEBUG else Log.INFO)
         Timber.plant(tree)
+        ErrorReports.start(app) // Before the recorder: a crash is written to the log first, then sent
         // Wraps the handler set before (upstream's, which skips loading the tree at the next start)
         Thread.setDefaultUncaughtExceptionHandler(
             CrashRecorder(tree, File(dir(app), CRASH_MARKER), System::currentTimeMillis, Thread.getDefaultUncaughtExceptionHandler()))

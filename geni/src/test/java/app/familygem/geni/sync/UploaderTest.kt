@@ -782,6 +782,7 @@ class UploaderTest {
         server.enqueue(error(403, """{"error":{"type":"ApiException","message":"Access Denied"}}"""))
         val outcome = uploader().run(stored(updateProfile.copy(params = listOf("public" to "true"))))
         assertEquals(Outcome.Failed("Access Denied"), outcome)
+        assertEquals(403, (outcome as Outcome.Failed).geniCode)
         assertEquals(99, store.link(1, "profile-36430")!!.verifiedHash) // Not marked as verified
         assertEquals("{}", store.link(1, "profile-36430")!!.snapshot) // No overlay of a write Geni refused
     }

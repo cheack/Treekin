@@ -1,6 +1,6 @@
 # Treekin privacy policy
 
-Last updated: 2026-12-10.
+Last updated: 2026-12-24.
 
 Treekin is a free, open-source family tree app (GPL-3.0). It is an independent app, not made or endorsed by Geni.com or MyHeritage.
 
@@ -24,6 +24,15 @@ Treekin is a free, open-source family tree app (GPL-3.0). It is an independent a
   - by email: your email app sends the report to the developer;
   - on GitHub: the report is saved to your Downloads folder and an issue form opens in your browser. Issues on GitHub are public, and you decide whether to attach the file.
 
+## Automatic error reports
+
+Treekin asks once whether it may tell the developer about errors by itself. Until you agree nothing is sent, and you can change your answer at any time in Settings › Send error reports automatically. Turning it off also deletes the reports not sent yet. Versions of the app built without this service neither ask nor send.
+
+- **When:** the app crashes, stops responding, meets an unexpected error, or cannot upload a change.
+- **What:** the kind of error and the place in the app's code, the names of the app's screens opened before it, the app and Android versions, the device model and its state (memory, free storage, battery, screen, language, online or not, permissions given to the app), and a random number that tells one installation from another. It is not tied to your Geni account.
+- **What is left out:** your tree, photos, the app log, Geni's answers, profile IDs and login data. The text of an error is cut down before it is sent: quoted text, file names, links, email addresses and words not in Latin letters are removed from it. This is automatic, so in a rare case a single word, such as a name in Latin letters, could remain in the text of an error.
+- **Where:** the reports go to Sentry (Functional Software, Inc., https://sentry.io), which stores them for the developer in the European Union for up to 90 days. Sentry receives your IP address, as any server you connect to does; the developer's project is set not to store it, nor a location worked out from it. Sentry's privacy policy: https://sentry.io/privacy/
+
 ## What is sent to Geni
 
 When you log in with your Geni account, Treekin talks to the Geni API (geni.com) on your behalf:
@@ -36,7 +45,7 @@ Geni processes this data under its own terms and privacy policy: https://www.gen
 ## What we do not do
 
 - No analytics, advertising or tracking libraries.
-- No data is sent to the developer or to any server other than Geni, except a problem report you choose to send.
+- No data is sent to the developer or to any server other than Geni, except a problem report you choose to send and, if you agreed, automatic error reports.
 - No data is sold or shared with third parties.
 
 ## Your choices

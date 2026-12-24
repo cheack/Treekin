@@ -19,6 +19,7 @@ import app.familygem.geni.GeniAppearance
 import app.familygem.geni.GeniSettings
 import app.familygem.geni.home.AccountActions
 import app.familygem.geni.log.AppLog
+import app.familygem.geni.report.ErrorReports
 import app.familygem.geni.report.ReportOffer
 import app.familygem.geni.ui.GeniPrivacyPolicy
 import app.familygem.geni.ui.GeniTerms
@@ -54,6 +55,8 @@ object SettingsHost {
             state.wallpaperAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             state.wallpaperColors = GeniSettings.wallpaperColors(activity)
             state.language = AccountActions.languageName(activity)
+            state.errorReportsAvailable = ErrorReports.available
+            state.errorReports = ErrorReports.isOn(activity)
         }
         read()
         // The exact alarm page and the system language are left and come back: read again
@@ -87,6 +90,11 @@ object SettingsHost {
             }
 
             override fun chooseLanguage() = AccountActions.chooseLanguage(activity)
+            override fun setErrorReports(on: Boolean) {
+                ErrorReports.set(activity, on)
+                state.errorReports = on
+            }
+
             override fun about() = activity.startActivity(Intent(activity, AboutActivity::class.java))
         }
         host(activity) { SettingsScreen(state, actions) }

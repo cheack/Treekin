@@ -52,6 +52,10 @@ object ReportOffer {
     /** A crash or freeze read at start and not shown yet; main thread only. */
     private var waiting: PendingReport? = null
 
+    /** The user still has to say whether errors may be sent automatically; main thread only. */
+    private var asking = false
+    private var question: AlertDialog? = null
+
     /** Shows the dialog. [cause]: what went wrong, when the user came from an error; [pending]: the crash or freeze offered. */
     fun show(activity: AppCompatActivity, cause: String? = null, pending: PendingReport? = null) {
         val causeText = cause?.let(Redactor::redact)
@@ -91,7 +95,7 @@ object ReportOffer {
         override fun onActivityResumed(activity: Activity) {
             if (activity !is AppCompatActivity) return
             front = WeakReference(activity)
-            if (waiting != null) offerOn(activity)
+            if (waiting != null) offerOn(activity) else if (asking) askOn(activity)
             if (!checked.compareAndSet(false, true)) return
             scope.launch {
                 val pending = try {
@@ -99,10 +103,16 @@ object ReportOffer {
                 } catch (e: Exception) {
                     Timber.tag("Report").w(e, "Pending report not read")
                     null
-                } ?: return@launch
+                }
+                if (pending != null && pending.kind != ExitEntry.Kind.NATIVE_CRASH && ErrorReports.covers(activity, pending.timestamp)) {
+                    PendingReports.settle(activity.applicationContext, pending) // Sent already: nothing to ask
+                    return@launch
+                }
+                asking = pending == null && ErrorReports.mustAsk(activity) // One question at a start
+                if (pending == null && !asking) return@launch
                 delay(SETTLE_MILLIS) // The launcher passes on to the real first screen at once
                 waiting = pending
-                front?.get()?.let(::offerOn) // Else the next resumed screen takes it
+                front?.get()?.let { if (asking) askOn(it) else offerOn(it) } // Else the next resumed screen takes it
             }
         }
 
@@ -114,7 +124,9 @@ object ReportOffer {
         override fun onActivityStarted(activity: Activity) = Unit
         override fun onActivityStopped(activity: Activity) = Unit
         override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
-        override fun onActivityDestroyed(activity: Activity) = Unit
+        override fun onActivityDestroyed(activity: Activity) {
+            if (question?.ownerActivity === activity) question = question?.run { dismiss(); null } // Rotated: asked again on the new screen
+        }
     }
 
     private fun offerOn(activity: AppCompatActivity) {
@@ -122,6 +134,27 @@ object ReportOffer {
         val pending = waiting ?: return
         waiting = null
         show(activity, pending = pending)
+    }
+
+    /** Asks once whether errors may be sent automatically. Only the buttons and Back answer it. */
+    private fun askOn(activity: AppCompatActivity) {
+        if (activity.isFinishing || question != null || !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        fun answer(on: Boolean) {
+            asking = false
+            question = null
+            ErrorReports.set(activity, on)
+        }
+        question = AlertDialog.Builder(activity)
+            .setTitle(R.string.geni_errors_ask_title)
+            .setMessage(R.string.geni_errors_ask_text)
+            .setPositiveButton(R.string.geni_errors_ask_yes) { _, _ -> answer(true) }
+            .setNegativeButton(R.string.geni_errors_ask_no) { _, _ -> answer(false) }
+            .setOnCancelListener { answer(false) }
+            .create().apply {
+                setOwnerActivity(activity)
+                setCanceledOnTouchOutside(false)
+                show()
+            }
     }
 
     /** Lets the next resumed screen look for a pending report again (tests). */

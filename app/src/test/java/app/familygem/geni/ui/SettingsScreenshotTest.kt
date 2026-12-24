@@ -34,6 +34,8 @@ class SettingsScreenshotTest {
         appearance = AppearanceMode.GENI_LIGHT
         wallpaperAvailable = true
         language = "System language"
+        errorReportsAvailable = true
+        errorReports = true
     }
 
     private val noSettingsActions = object : SettingsActions {
@@ -46,6 +48,7 @@ class SettingsScreenshotTest {
         override fun setAppearance(mode: AppearanceMode) {}
         override fun setWallpaperColors(on: Boolean) {}
         override fun chooseLanguage() {}
+        override fun setErrorReports(on: Boolean) {}
         override fun about() {}
     }
 

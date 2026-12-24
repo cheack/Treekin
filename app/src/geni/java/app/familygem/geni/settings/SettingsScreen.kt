@@ -57,6 +57,9 @@ class SettingsState {
     var wallpaperAvailable by mutableStateOf(false)
     var wallpaperColors by mutableStateOf(false)
     var language by mutableStateOf("")
+    /** The build has an address for automatic error reports; without it the row is not offered. */
+    var errorReportsAvailable by mutableStateOf(false)
+    var errorReports by mutableStateOf(false)
 }
 
 /** What the Settings screen asks of its host. */
@@ -70,6 +73,7 @@ interface SettingsActions {
     fun setAppearance(mode: AppearanceMode)
     fun setWallpaperColors(on: Boolean)
     fun chooseLanguage()
+    fun setErrorReports(on: Boolean)
     fun about()
 }
 
@@ -111,6 +115,10 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions) {
                 }
                 SettingsDivider()
                 SettingsRow(stringResource(GR.string.geni_account_language), state.language, onClick = actions::chooseLanguage)
+                if (state.errorReportsAvailable) {
+                    SettingsDivider()
+                    SettingsSwitchRow(stringResource(GR.string.geni_errors_switch), stringResource(GR.string.geni_errors_switch_note), state.errorReports, actions::setErrorReports)
+                }
                 SettingsDivider()
                 SettingsRow(stringResource(app.familygem.R.string.about), onClick = actions::about)
             }

@@ -7,6 +7,7 @@ plugins {
 
 // Geni app settings: geni.properties in the project root (git-ignored).
 // Keys: geniAppId, geniHost (default www.geni.com, sandbox.geni.com for the sandbox), reportEmail (optional),
+// sentryDsn (optional: the address of the Sentry project that gets the error reports), sentryProject (<org>/<project>, for uploadReleaseMapping),
 // geniRedirectUri (default net.cheack.treekin://authorize; it must equal the Callback URL in the Geni app settings).
 // Geni cannot redirect to the <appId>://authorize URI from its docs: a numeric app ID is not a valid URI scheme.
 // The app never needs the Geni app secret: the mobile OAuth flow uses only the app ID.
@@ -22,6 +23,9 @@ def geniRedirectUri = geniProperties.getProperty('geniRedirectUri', 'net.cheack.
 // Developer's address for problem reports (geni.properties, reportEmail); empty hides the email route.
 // Not credential.properties: when that file exists app/build.gradle expects the signing keys in it
 def reportEmail = geniProperties.getProperty('reportEmail', '').trim()
+
+// Sentry project for automatic error reports; empty: the build has no such reports and does not ask about them
+def sentryDsn = geniProperties.getProperty('sentryDsn', '').trim()
 
 // The commit the app is built from, for problem reports; empty without git
 def gitCommit = ''
@@ -52,6 +56,7 @@ android {
         buildConfigField 'String', 'GENI_REDIRECT_URI', javaString(geniRedirectUri)
         buildConfigField 'String', 'GIT_COMMIT', javaString(gitCommit)
         buildConfigField 'String', 'REPORT_EMAIL', javaString(reportEmail)
+        buildConfigField 'String', 'SENTRY_DSN', javaString(sentryDsn)
         manifestPlaceholders = [geniRedirectScheme: geniRedirectScheme]
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         consumerProguardFiles 'consumer-rules.pro'
@@ -78,6 +83,8 @@ dependencies {
     // Log facade of the app log (app.familygem.geni.log); api: the app glue in app/src/geni logs through it too
     api 'com.jakewharton.timber:timber:5.0.1'
     implementation 'com.google.code.gson:gson:2.14.0'
+    // Automatic error reports (app.familygem.geni.report.ErrorReports); the core only: no native code, no replay
+    implementation 'io.sentry:sentry-android-core:8.69.1'
     implementation 'org.familysearch.gedcom:gedcom:1.15.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
     implementation 'androidx.security:security-crypto:1.1.0'

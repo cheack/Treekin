@@ -73,6 +73,23 @@ def keepReleaseMapping = tasks.register('keepReleaseMapping') {
 }
 tasks.configureEach { if (it.name in ['minifyReleaseWithR8', 'mergeReleaseComposeMapping']) it.finalizedBy(keepReleaseMapping) }
 
+// Sends the kept mapping of the current version and commit to Sentry, so the errors of that release show real names.
+// Needs `sentry` (cli.sentry.dev, signed in) and sentryProject=<org>/<project> in geni.properties; run it after a release build
+tasks.register('uploadReleaseMapping', Exec) {
+    def properties = new Properties()
+    def propertiesFile = rootProject.file('geni.properties')
+    if (propertiesFile.exists()) propertiesFile.withInputStream { properties.load(it) }
+    def project = properties.getProperty('sentryProject', '').trim()
+    def mapping = new File(rootProject.file('release-mappings'), mappingName.get())
+    // The same ID as ErrorReports.mappingId in the app
+    def id = UUID.nameUUIDFromBytes(mapping.name.replaceFirst(/\.txt$/, '').getBytes('UTF-8')).toString()
+    commandLine 'sentry', 'proguard', 'upload', project, mapping.path, '--uuid', id
+    doFirst {
+        if (!project) throw new GradleException('sentryProject is not set in geni.properties')
+        if (!mapping.exists()) throw new GradleException("No ${mapping}: build the release first")
+    }
+}
+
 dependencies {
     implementation project(':geni')
     implementation platform('androidx.compose:compose-bom:2026.11.01')

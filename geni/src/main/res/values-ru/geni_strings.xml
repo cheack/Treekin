@@ -828,4 +828,10 @@
     <string name="geni_about_report_note">По почте или на GitHub, с журналом приложения</string>
     <string name="geni_about_clear_log">Очистить журнал приложения</string>
     <string name="geni_about_log_cleared">Журнал приложения очищен</string>
+    <string name="geni_errors_switch">Отправлять отчёты об ошибках автоматически</string>
+    <string name="geni_errors_switch_note">Сбои и неудачные отправки, без имён людей</string>
+    <string name="geni_errors_ask_title">Помочь исправлять ошибки?</string>
+    <string name="geni_errors_ask_text">Treekin может сам сообщать разработчику, когда приложение закрылось с ошибкой, перестало отвечать или не смогло отправить изменение.\n\nВ отчёте — ошибка, открытые перед ней экраны, версии приложения и Android и модель устройства. Ваше дерево, имена людей и данные входа не отправляются. Отчёты хранит сервис Sentry (sentry.io) в ЕС.\n\nЭто можно изменить в настройках.</string>
+    <string name="geni_errors_ask_yes">Отправлять</string>
+    <string name="geni_errors_ask_no">Не отправлять</string>
 </resources>

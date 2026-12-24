@@ -40,7 +40,11 @@ sealed interface Outcome {
     /** Temporary problem (network, Geni server error): try again later. */
     data class Retry(val reason: String) : Outcome
     /** Geni refused the change, or it cannot be sent: the user decides. */
-    data class Failed(val message: String) : Outcome
+    data class Failed(val message: String) : Outcome {
+        /** The HTTP code when Geni refused the change: [message] is then Geni's own text, which may name the person. */
+        var geniCode: Int? = null
+            internal set
+    }
     data object NeedsLogin : Outcome
     /** Geni changed these field groups since the snapshot, and the user changed them too: nothing was sent. */
     data class Conflict(val groups: List<String>) : Outcome
@@ -108,7 +112,7 @@ open class Uploader(
     } catch (e: GeniAuthRequiredException) {
         Outcome.NeedsLogin
     } catch (e: GeniApiException) {
-        if (e.code in 400..499 && e.code != 408 && e.code != 429) Outcome.Failed(geniMessage(e.message))
+        if (e.code in 400..499 && e.code != 408 && e.code != 429) refused(e)
         else Outcome.Retry(retryReason(e))
     } catch (e: IOException) {
         Outcome.Retry(e.message ?: e.javaClass.simpleName)
@@ -135,7 +139,7 @@ open class Uploader(
             client.post("$geniId/update", params)
         } catch (e: GeniApiException) {
             // A locale Geni refuses never works on a retry; only the POST can say so, and only for a locale this job sent
-            if (refusesSentLocale(e, params)) return Outcome.Failed(geniMessage(e.message))
+            if (refusesSentLocale(e, params)) return refused(e)
             throw e
         }
         // Geni took the change. Without its new version, the old snapshot would make this change look like someone else's:
@@ -376,7 +380,7 @@ open class Uploader(
             return Outcome.NeedsLogin // Refused before anything was created
         } catch (e: GeniApiException) {
             if (e.code == 429) return Outcome.Retry("HTTP 429") // Not processed
-            return Outcome.Failed("${geniMessage(e.message)}; $CHECK_GENI")
+            return refused(e, CHECK_GENI)
         } catch (e: UnknownHostException) {
             return Outcome.Retry("offline: ${e.message}") // No connection was made: nothing reached Geni
         } catch (e: ConnectException) {
@@ -492,7 +496,7 @@ open class Uploader(
             return Outcome.NeedsLogin // Refused before anything was stored
         } catch (e: GeniApiException) {
             if (e.code == 429) return Outcome.Retry("HTTP 429") // Not processed
-            return Outcome.Failed("${geniMessage(e.message)}; $CHECK_PHOTO")
+            return refused(e, CHECK_PHOTO)
         } catch (e: UnknownHostException) {
             return Outcome.Retry("offline: ${e.message}") // No connection was made: nothing reached Geni
         } catch (e: ConnectException) {
@@ -568,7 +572,7 @@ open class Uploader(
             return Outcome.NeedsLogin
         } catch (e: GeniApiException) {
             if (e.code == 429) return Outcome.Retry("HTTP 429")
-            return Outcome.Failed("${geniMessage(e.message)}; $checkDocument")
+            return refused(e, checkDocument)
         } catch (e: UnknownHostException) {
             return Outcome.Retry("offline: ${e.message}")
         } catch (e: ConnectException) {
@@ -714,7 +718,7 @@ open class Uploader(
             return Outcome.NeedsLogin
         } catch (e: GeniApiException) {
             if (e.code == 429) return Outcome.Retry("HTTP 429")
-            return Outcome.Failed("${geniMessage(e.message)}; $checkVideo")
+            return refused(e, checkVideo)
         } catch (e: UnknownHostException) {
             return Outcome.Retry("offline: ${e.message}")
         } catch (e: ConnectException) {
@@ -937,6 +941,10 @@ open class Uploader(
         }.getOrNull()?.ifBlank { null }
         return if (message == null) "HTTP ${e.code}" else "HTTP ${e.code}: ${message.take(200)}"
     }
+
+    /** Geni's refusal [e] in its own words, with [advice] on what to check first. */
+    private fun refused(e: GeniApiException, advice: String? = null) =
+        Outcome.Failed(listOfNotNull(geniMessage(e.message), advice).joinToString("; ")).apply { geniCode = e.code }
 
     private fun geniMessage(body: String?): String {
         val message = runCatching {

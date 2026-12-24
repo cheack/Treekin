@@ -15,6 +15,8 @@ object GeniSettings {
     private const val WALLPAPER_COLORS = "wallpaper_colors"
     private const val LAST_EXIT_SEEN = "last_exit_seen"
     private const val LAST_EXIT_LOGGED = "last_exit_logged"
+    private const val ERROR_REPORTS_SINCE = "error_reports_since"
+    private const val ERROR_REPORTS_ASKED = "error_reports_asked"
 
     /** The appearance read once per process: the diagram asks for it while drawing every line. */
     @Volatile
@@ -31,6 +33,16 @@ object GeniSettings {
     fun lastExitLogged(context: Context): Long = prefs(context).getLong(LAST_EXIT_LOGGED, 0)
 
     fun setLastExitLogged(context: Context, value: Long) = prefs(context).edit().putLong(LAST_EXIT_LOGGED, value).apply()
+
+    /** When the user agreed to send errors automatically; 0 (the default) while they did not. Nothing from before that time is sent. */
+    fun errorReportsSince(context: Context): Long = prefs(context).getLong(ERROR_REPORTS_SINCE, 0)
+
+    /** True once the user answered the question about automatic error reports, or used the switch in Settings. */
+    fun errorReportsAsked(context: Context): Boolean = prefs(context).getBoolean(ERROR_REPORTS_ASKED, false)
+
+    /** Saves the answer: [since] is the time of a yes, 0 a no. */
+    fun setErrorReports(context: Context, since: Long) =
+        prefs(context).edit().putLong(ERROR_REPORTS_SINCE, since).putBoolean(ERROR_REPORTS_ASKED, true).apply()
 
     /** True (the default) to send new photos of Geni people to Geni. */
     fun uploadPhotos(context: Context): Boolean = prefs(context).getBoolean(UPLOAD_PHOTOS, true)

@@ -790,4 +790,10 @@
     <string name="geni_about_report_note">By email or on GitHub, with the app log</string>
     <string name="geni_about_clear_log">Clear app log</string>
     <string name="geni_about_log_cleared">App log cleared</string>
+    <string name="geni_errors_switch">Send error reports automatically</string>
+    <string name="geni_errors_switch_note">Crashes and failed uploads, without names of people</string>
+    <string name="geni_errors_ask_title">Help fix problems?</string>
+    <string name="geni_errors_ask_text">Treekin can tell the developer by itself when it crashes, stops responding or fails to upload a change.\n\nA report holds the error, the screens opened before it, the app and Android versions and the device model. Your tree, names of people and login data are not sent. The reports are stored by Sentry (sentry.io) in the EU.\n\nYou can change this in Settings.</string>
+    <string name="geni_errors_ask_yes">Send</string>
+    <string name="geni_errors_ask_no">Don\'t send</string>
 </resources>
