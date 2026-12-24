@@ -169,7 +169,7 @@ Plan: [2026-11-18-geni-6-photos.md](2026-11-18-geni-6-photos.md). Design: [2026-
 
 - [x] Decode a downloaded photo fully (not only its first bytes) before it replaces the current one; a truncated JPEG now passes (needs Android `BitmapFactory`; maybe compare with `Content-Length` in `PhotoDownloader` instead) (a body shorter than its Content-Length fails in OkHttp before the rename, so the current file stays; PhotoDownloaderTest.truncatedPhotoFailsAndKeepsTheCurrentFile; a file cut short on the server with a matching length is not detected)
 - [x] With auto-save off, a photo change is only in memory: the old file is deleted and the link saved before the tree is saved, so closing without saving leaves a media entry with no file; tie the link and file retirement to the deferred save, and check the real media attachment, not only the link, before skipping a sync (files are not deleted while the open tree does not save edits; a sync skips only when the open tree has the media; PhotoSyncTest)
-- [ ] Photos of a whole family download one after another on load; consider a background pass with a second refresh per photo
+- [x] Photos of a whole family download one after another on load; consider a background pass with a second refresh per photo (the opened person's photo comes first and shows at once, the relatives' then download three at a time; GeniLoaderTest.relativesPhotosDownloadTogetherAfterTheOpenedPersons)
 
 ### Deferred from photos PR 3
 

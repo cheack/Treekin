@@ -8,8 +8,13 @@ import app.familygem.geni.api.GeniProfile
 import app.familygem.geni.api.geniId
 import app.familygem.geni.map.GeniMapper
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import org.folg.gedcom.model.Gedcom
 
 sealed interface LoadResult {
@@ -87,7 +92,10 @@ class GeniLoader(
                 existing to links
             }
             host.refreshScreens() // Before the photos: a download must not delay the card
-            if (syncPhotos(treeId, profiles.values.map { it.first }, links)) host.refreshScreens()
+            // The opened person's photo first and shown at once, then the relatives' together
+            val (own, relatives) = profiles.values.map { it.first }.partition { it.id == geniProfileId }
+            if (syncPhotos(treeId, own, links)) host.refreshScreens()
+            if (syncPhotos(treeId, relatives, links)) host.refreshScreens()
             LoadResult.Loaded(newPeople = links.count { it.geniId.startsWith("profile-") && it.geniId !in existing }, profileId = geniProfileId)
         } catch (e: CancellationException) {
             throw e
@@ -98,23 +106,26 @@ class GeniLoader(
         }
     }
 
-    /** Main photos of the loaded profiles; a failure is reported and never fails the load. */
+    /** Main photos of the loaded profiles, a few at a time; a failure is reported and never fails the load. */
     private suspend fun syncPhotos(treeId: Int, profiles: List<GeniProfile>, links: List<GeniLink>): Boolean {
         val sync = photos ?: return false
-        var changed = false
         val gedcomIds = links.associate { it.geniId to it.gedcomId }
-        for (profile in profiles) {
-            if (profile.deleted == true) continue
-            val gedcomId = gedcomIds[profile.id] ?: continue
-            try {
-                if (sync.sync(treeId, profile, gedcomId)) changed = true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                onPhotoError(profile.id, e)
-            }
+        val slots = Semaphore(PHOTOS_AT_ONCE)
+        return coroutineScope {
+            profiles.filter { it.deleted != true }.mapNotNull { profile ->
+                val gedcomId = gedcomIds[profile.id] ?: return@mapNotNull null
+                async {
+                    try {
+                        slots.withPermit { sync.sync(treeId, profile, gedcomId) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        onPhotoError(profile.id, e)
+                        false
+                    }
+                }
+            }.awaitAll().any { it }
         }
-        return changed
     }
 
     private enum class GoneAction {
@@ -265,6 +276,9 @@ class GeniLoader(
     private companion object {
         /** One setup at a time for the whole app: every screen builds its own loader. */
         val setupLock = Mutex()
+
+        /** Photo files downloaded together during one load. */
+        const val PHOTOS_AT_ONCE = 3
     }
 }
 

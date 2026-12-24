@@ -200,6 +200,30 @@ class GeniLoaderTest {
     }
 
     @Test
+    fun relativesPhotosDownloadTogetherAfterTheOpenedPersons() = runTest {
+        val treeId = geniTree()
+        val running = mutableListOf<String>()
+        var most = 0
+        val finished = mutableListOf<String>()
+        val photos = object : PhotoSync(store, host) {
+            override suspend fun sync(treeId: Int, profile: app.familygem.geni.api.GeniProfile, personGedcomId: String): Boolean {
+                running += profile.id
+                most = maxOf(most, running.size)
+                kotlinx.coroutines.delay(100)
+                running -= profile.id
+                finished += profile.id
+                return true
+            }
+        }
+        val loader = GeniLoader(GeniClient(server.url("/api/"), tokens, RateLimiter { testScheduler.currentTime }), store, host, now = { 5_000L }, photos = photos)
+        assertTrue(loader.load(treeId, "profile-36430") is LoadResult.Loaded)
+        assertEquals("profile-36430", finished.first())
+        assertEquals(8, finished.size)
+        assertEquals(3, most)
+        assertEquals(3, host.refreshes) // The family, the person's photo, the relatives' photos
+    }
+
+    @Test
     fun photoFailureDoesNotFailTheLoad() = runTest {
         val treeId = geniTree()
         val errors = mutableListOf<String>()

@@ -19,7 +19,7 @@ import java.io.File
  * Upstream's card and diagram then show it like any other media.
  * @param download saves the photo at a URL to a file and returns its content type
  */
-class PhotoSync(
+open class PhotoSync(
     private val store: SyncStore,
     private val host: TreeHost,
     /** Share one guard between every [PhotoSync] of the process (see [PhotoDeletionGuard]). */
@@ -38,7 +38,7 @@ class PhotoSync(
      * A photo whose deletion Geni confirmed is never attached, even if [profile] was fetched before the deletion.
      * @return true if the tree changed
      */
-    suspend fun sync(treeId: Int, profile: GeniProfile, personGedcomId: String): Boolean {
+    open suspend fun sync(treeId: Int, profile: GeniProfile, personGedcomId: String): Boolean {
         val photo = mugshotToPhoto(profile)
         val links = store.photoLinks(treeId, profile.id)
         val main = links.firstOrNull { it.isMain }
