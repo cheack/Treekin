@@ -29,7 +29,8 @@ class DocumentLoader(
             // The links known before the request: a document stored meanwhile (an upload that finished) is not in the listing yet and must stay
             val before = store.photoLinks(treeId, geniProfileId).map { it.geniPhotoId }.toSet()
             val listed = client.documents(geniProfileId)
-            val removed = documents.reconcile(treeId, geniProfileId, personGedcomId, listed, before)
+            val doubtful = listed.isEmpty() && EmptyListing.isDoubtful(store, treeId, geniProfileId, { DocumentSync.isDocumentId(it.geniPhotoId) }) { client.document(it)?.id }
+            val removed = if (doubtful) 0 else documents.reconcile(treeId, geniProfileId, personGedcomId, listed, before)
             documents.refreshDetails(treeId, listed)
             val links = store.photoLinks(treeId, geniProfileId).associateBy { it.geniPhotoId }
             val dir = mediaDir(treeId)

@@ -1,6 +1,5 @@
 package app.familygem.geni.sync
 
-import app.familygem.geni.api.GeniApiException
 import app.familygem.geni.api.GeniClient
 import app.familygem.geni.api.GeniPhoto
 import kotlinx.coroutines.CancellationException
@@ -45,24 +44,9 @@ class AlbumLoader(
         }, removed)
     }
 
-    /**
-     * An empty album would take every photo of the profile off the device, so one of them is asked for first: if Geni still has it,
-     * or does not say that it is gone (hidden, no answer), the album is not taken at its word and the photos stay.
-     */
-    private suspend fun anyStillOnGeni(treeId: Int, geniProfileId: String): Boolean {
-        val known = store.photoLinks(treeId, geniProfileId).firstOrNull {
-            !it.isMain && it.state == PhotoState.DOWNLOADED && !DocumentSync.isDocumentId(it.geniPhotoId) && !VideoSync.isVideoId(it.geniPhotoId)
-        } ?: return false
-        return try {
-            client.photo(known.geniPhotoId).id == known.geniPhotoId
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: GeniApiException) {
-            e.code != 404 && e.code != 200 // 200: an answer without a photo, as Geni gives for a deleted object
-        } catch (e: Exception) {
-            true
-        }
-    }
+    /** See [EmptyListing]. The main photo is never removed by an album, so it is not asked for. */
+    private suspend fun anyStillOnGeni(treeId: Int, geniProfileId: String): Boolean = EmptyListing.isDoubtful(store, treeId, geniProfileId,
+        { !it.isMain && !DocumentSync.isDocumentId(it.geniPhotoId) && !VideoSync.isVideoId(it.geniPhotoId) }) { client.photo(it).id }
 
     /**
      * Downloads one photo into the person's media.

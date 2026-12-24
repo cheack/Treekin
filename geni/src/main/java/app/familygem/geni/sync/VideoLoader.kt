@@ -29,7 +29,8 @@ class VideoLoader(
             // The links known before the request: a video stored meanwhile (an upload that finished) is not in the listing yet and must stay
             val before = store.photoLinks(treeId, geniProfileId).map { it.geniPhotoId }.toSet()
             val listed = client.videos(geniProfileId)
-            val removed = videos.reconcile(treeId, geniProfileId, personGedcomId, listed, before)
+            val doubtful = listed.isEmpty() && EmptyListing.isDoubtful(store, treeId, geniProfileId, { VideoSync.isVideoId(it.geniPhotoId) }) { client.video(it)?.id }
+            val removed = if (doubtful) 0 else videos.reconcile(treeId, geniProfileId, personGedcomId, listed, before)
             videos.refreshDetails(treeId, listed)
             val links = store.photoLinks(treeId, geniProfileId).associateBy { it.geniPhotoId }
             val dir = mediaDir(treeId)

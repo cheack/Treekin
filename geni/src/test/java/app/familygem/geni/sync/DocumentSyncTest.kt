@@ -241,6 +241,21 @@ class DocumentSyncTest {
     }
 
     @Test
+    fun anEmptyListingRemovesNothingWhileGeniStillHasTheDocument() = runTest {
+        documents.attach(treeId, "profile-1", "I1", doc)
+        fun answer(code: Int, body: String) = server.enqueue(MockResponse.Builder().code(code).body(body).build())
+        val empty = "{\"results\":[]}"
+        answer(200, empty); answer(200, "{\"id\":\"document-11416\"}")
+        assertEquals(0, loader().list(treeId, "profile-1", "I1").removed)
+        answer(200, empty); answer(403, "{}")
+        assertEquals(0, loader().list(treeId, "profile-1", "I1").removed)
+        assertEquals(1, mediaOf("I1").size)
+        answer(200, empty); answer(200, empty) // As Geni answers for a deleted one
+        assertEquals(1, loader().list(treeId, "profile-1", "I1").removed)
+        assertTrue(mediaOf("I1").isEmpty())
+    }
+
+    @Test
     fun anIncompleteListingWithAFailedSecondPageKeepsEveryCachedCopy() = runTest {
         documents.attach(treeId, "profile-1", "I1", doc)
         server.enqueue(MockResponse.Builder().code(200).body("""{"results":[{"id":"document-1","title":"Other"}]}""").build())
