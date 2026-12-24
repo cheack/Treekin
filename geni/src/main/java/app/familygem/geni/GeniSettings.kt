@@ -17,6 +17,7 @@ object GeniSettings {
     private const val LAST_EXIT_LOGGED = "last_exit_logged"
     private const val ERROR_REPORTS_SINCE = "error_reports_since"
     private const val ERROR_REPORTS_ASKED = "error_reports_asked"
+    private const val REPORTS_TODAY = "error_reports_today"
 
     /** The appearance read once per process: the diagram asks for it while drawing every line. */
     @Volatile
@@ -43,6 +44,15 @@ object GeniSettings {
     /** Saves the answer: [since] is the time of a yes, 0 a no. */
     fun setErrorReports(context: Context, since: Long) =
         prefs(context).edit().putLong(ERROR_REPORTS_SINCE, since).putBoolean(ERROR_REPORTS_ASKED, true).apply()
+
+    /** What was sent today by the automatic error reports ([app.familygem.geni.report.DailyLimit]). */
+    fun reportsToday(context: Context): String = prefs(context).getString(REPORTS_TODAY, null).orEmpty()
+
+    /** Written at once: after a crash the process ends. */
+    @android.annotation.SuppressLint("ApplySharedPref")
+    fun setReportsToday(context: Context, value: String) {
+        prefs(context).edit().putString(REPORTS_TODAY, value).commit()
+    }
 
     /** True (the default) to send new photos of Geni people to Geni. */
     fun uploadPhotos(context: Context): Boolean = prefs(context).getBoolean(UPLOAD_PHOTOS, true)

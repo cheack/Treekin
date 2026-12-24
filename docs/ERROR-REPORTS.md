@@ -27,10 +27,10 @@ It sends `release-mappings/treekin-<version>-<commit>.txt` with the [Sentry CLI]
 
 ## Screen recordings
 
-A report may come with a recording of the screens around the error (Sentry Session Replay, Android 8 and later).
+A report may come with a recording of the screens around the error (Sentry Session Replay, Android 10 and later). On Android 9 the system cannot copy the redrawn screen (`PixelCopy` fails), so recording is off there and below; Android 16 is checked, the versions between are not.
 
 - Only with an error: `sessionSampleRate` stays off. Users agreed to error reports, not to being recorded in normal use, and the free plan has few recordings.
-- Every crash has one, and the first other error of a run. After an error that did not end the app, it stops 10 seconds later; Sentry alone would go on for up to an hour.
+- Every crash and every freeze that ended the app has one, and the first other error of a run, up to 3 a day on one device (`DailyLimit`). After an error that did not end the app, it stops 10 seconds later; Sentry alone would go on for up to an hour.
 - Texts and pictures are never in it. `ScreenshotStrategyType.CANVAS` redraws the screen without them. The default strategy looks for views to cover and sends what it does not recognize, so do not switch to it.
 - A screen where a password is typed calls `ScreenRecording.secretOpened()` and `secretClosed()`; the Geni login does.
 - After updating the Sentry library, look at a recording again. `CANVAS` is marked experimental. On a debug build the pictures are in `cache/sentry/*/replay_*/` until they are sent.
@@ -41,5 +41,6 @@ A report may come with a recording of the screens around the error (Sentry Sessi
 - A crash is saved on the device and sent at the next start, or when the network is back.
 - From Android 11 on, a freeze is reported when it ended the app; one that the user waited out is not. Below Android 11 it is reported as soon as Android declares it.
 - With the reports on, the "Send a problem report" dialog is not offered after a crash or freeze that was sent. A native crash is still offered there: it is not sent automatically.
-- The same error is sent once per run of the app, and not more than 20 different ones, to stay within the free plan.
+- To stay within the free plan one device sends the same error once a day per app version, and not more than 20 different ones a day, also when the app crashes at every start (`DailyLimit`). So the event count of an issue is about devices and days, not about how often it happened.
+- If many devices send an error at once, disable the client key (**Settings › Projects › treekin › Client Keys**): Sentry then takes nothing until it is enabled again, without a new version of the app.
 - Network failures, ended logins and Geni's own server errors are not reported.

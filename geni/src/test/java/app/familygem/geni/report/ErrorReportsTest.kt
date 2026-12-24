@@ -122,10 +122,12 @@ class ErrorReportsTest {
     /** Only with an error, and with the strategy that cannot draw texts and pictures. */
     @Test
     fun recordingsAreForErrorsAndWithoutTexts() {
-        val options = SentryOptions().also(ScreenRecording::configure).sessionReplay
+        fun recordings(android: Int) = SentryOptions().also { ScreenRecording.configure(it, DailyLimit(1, { 1 }, { "" }, {}), android) }.sessionReplay
+        val options = recordings(29)
         assertFalse(options.isSessionReplayEnabled)
         assertTrue(options.isSessionReplayForErrorsEnabled)
         assertEquals(ScreenshotStrategyType.CANVAS, options.screenshotStrategy)
+        assertFalse(recordings(28).isSessionReplayForErrorsEnabled) // Android 9 cannot make them
     }
 
     @Test

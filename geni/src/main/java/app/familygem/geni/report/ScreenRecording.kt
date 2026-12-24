@@ -1,6 +1,7 @@
 package app.familygem.geni.report
 
 import android.app.ActivityManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import io.sentry.ScreenshotStrategyType
@@ -12,7 +13,8 @@ import io.sentry.protocol.SentryId
 import io.sentry.util.TracingUtils
 
 /**
- * The short recording of the screens before an error (Sentry Session Replay) that goes with an error report; Android 8 and later.
+ * The short recording of the screens before an error (Sentry Session Replay) that goes with an error report; Android 10 and later:
+ * on Android 9 the system cannot copy the redrawn screen (PixelCopy fails, also with a real graphics card), so nothing would ever be recorded.
  * The last 30 seconds are kept on the device and leave it only with an error: sessions without errors are never sent.
  * Texts and pictures are not in it: the canvas strategy redraws the screen without them, only blocks in their place. The other strategy
  * looks for views to cover, and one it does not know would be sent as it is, so do not change it: the screens show living people.
@@ -27,23 +29,28 @@ internal object ScreenRecording {
     /** True once an error that did not end the app was sent with a recording: one per run, to stay within the free plan. */
     private var sent = false
 
+    /** How many recordings may still go today; none before [configure]. */
+    private var limit: DailyLimit? = null
+
     /** The secret screens open now. */
     private var secrets = 0
 
-    fun configure(all: SentryOptions) {
+    fun configure(all: SentryOptions, limit: DailyLimit, android: Int = Build.VERSION.SDK_INT) {
+        this.limit = limit
         val options = all.sessionReplay
-        options.onErrorSampleRate = 1.0
+        options.onErrorSampleRate = if (android >= Build.VERSION_CODES.Q) 1.0 else null
         options.sessionSampleRate = null
         options.screenshotStrategy = ScreenshotStrategyType.CANVAS
         options.quality = SentryReplayOptions.SentryReplayQuality.LOW
         options.setBeforeErrorSampling { event, _ -> wanted(event).also { if (it) link(all.replayController.replayId) } }
     }
 
-    /** True if [event] goes with a recording: every crash, and the first other error of a run. */
+    /** True if [event] goes with a recording: every crash, and the first other error of a run, while [limit] allows it. */
     @Synchronized
     internal fun wanted(event: SentryEvent): Boolean {
+        if (!event.isCrashed && sent) return false
+        if (limit?.recording() != true) return false
         if (event.isCrashed) return true
-        if (sent) return false
         sent = true
         main.postDelayed(::restart, AFTER_ERROR)
         return true

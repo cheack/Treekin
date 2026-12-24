@@ -46,7 +46,7 @@ object ErrorReports {
     /** What the library may note about the way to an error: screens opened and the app going to the background. */
     private val BREADCRUMBS = setOf("ui.lifecycle", "app.lifecycle", "navigation")
 
-    /** An error that comes back in a loop must not use up the free plan: each one is sent once per run, and not more than this many. */
+    /** An error that comes back in a loop: each one is made into a report once per run, and not more than this many. [DailyLimit] goes on across restarts. */
     private const val MAX_PER_RUN = 20
 
     private val sent = HashSet<String>()
@@ -135,8 +135,10 @@ object ErrorReports {
         options.isEnableNetworkEventBreadcrumbs = false
         options.isEnableUserInteractionBreadcrumbs = false
         options.setBeforeBreadcrumb { crumb, _ -> clean(crumb) }
-        options.setBeforeSend { event, _ -> clean(event, since) }
-        ScreenRecording.configure(options)
+        val limit = DailyLimit(PackageInfoCompat.getLongVersionCode(info), { System.currentTimeMillis() / 86_400_000 },
+            { GeniSettings.reportsToday(context) }, { GeniSettings.setReportsToday(context, it) })
+        options.setBeforeSend { event, _ -> clean(event, since)?.takeIf(limit::event) }
+        ScreenRecording.configure(options, limit)
         options.setBeforeSendReplay { event, _ -> event.also(::cleanCommon) }
     }
 
