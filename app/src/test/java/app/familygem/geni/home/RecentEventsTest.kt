@@ -42,8 +42,8 @@ class RecentEventsTest {
 
     private fun build(
         vararg people: Person, now: Instant = at("2026-11-25"), lifeSpan: Int = 120, families: List<Family> = emptyList(),
-        records: List<FeedRecord> = emptyList()
-    ) = RecentEvents.build(people.toList(), families, lifeSpan, now, zone, records)
+        records: List<FeedRecord> = emptyList(), geniUpdates: Map<String, Instant> = emptyMap()
+    ) = RecentEvents.build(people.toList(), families, lifeSpan, now, zone, records, geniUpdates)
 
     private fun family(id: String, vararg partners: String, marriage: String? = null, divorced: Boolean = false) = Family().apply {
         this.id = id
@@ -212,6 +212,21 @@ class RecentEventsTest {
 
     private fun record(kind: FeedRecordKind, geniId: String, at: Instant, gedcomId: String? = null, name: String? = null) =
         FeedRecord(1, kind, geniId, gedcomId, name, at.toEpochMilli())
+
+    @Test
+    fun `an edit made on Geni shows once, with the later of the two times`() {
+        val feed = build(
+            person("I1"), person("I2", change = "20 NOV 2026", changeTime = "10:00"), person("I3", change = "24 NOV 2026", changeTime = "10:00"),
+            geniPerson("I4", "profile-4"), person("I5"),
+            records = listOf(record(FeedRecordKind.ADDED, "profile-4", at("2026-11-24", "08:00"), gedcomId = "I4")),
+            geniUpdates = mapOf(
+                "I1" to at("2026-11-24", "11:00"), "I2" to at("2026-11-24", "09:00"), "I3" to at("2026-11-20"),
+                "I4" to at("2026-11-24", "08:01"), // The moment it was created
+                "I5" to at("2026-06-01"), "I6" to at("2026-11-24") // Too old; not in the tree
+            )
+        )
+        assertEquals(listOf("I1", "I3", "I2"), feed.recent.flatMap { it.second }.filter { it.kind == PROFILE_UPDATED }.map { it.personId })
+    }
 
     private fun geniPerson(id: String, geniId: String) = person(id).also { GeniMapper.setGeniId(it, geniId) }
 

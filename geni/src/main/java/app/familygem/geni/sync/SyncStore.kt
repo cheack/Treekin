@@ -115,6 +115,8 @@ interface SyncStore {
     suspend fun saveFeedRecords(records: List<FeedRecord>, keepSinceMillis: Long)
     /** Feed records of a tree at or after [sinceMillis]. */
     suspend fun feedRecords(treeId: Int, sinceMillis: Long): List<FeedRecord>
+    /** When Geni last changed the profiles of the tree, in milliseconds by GEDCOM ID; only those changed at or after [sinceMillis]. */
+    suspend fun updatedOnGeni(treeId: Int, sinceMillis: Long): Map<String, Long>
     /** Emails typed for new relatives that are not created on Geni yet, by GEDCOM ID of the person. */
     suspend fun newEmails(treeId: Int): Map<String, String>
     /** Keeps the [email] of a new person until its add is sent; a null or blank one forgets it. */

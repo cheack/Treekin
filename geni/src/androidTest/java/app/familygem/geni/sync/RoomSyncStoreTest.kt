@@ -75,6 +75,15 @@ class RoomSyncStoreTest {
     }
 
     @Test
+    fun updatedOnGeniGivesRecentProfilesOnly() = runTest {
+        store.saveLinks(listOf(
+            link("profile-1", "I1").copy(geniUpdatedAt = "1794854547"), link("profile-2", "I2").copy(geniUpdatedAt = "1700000000"),
+            link("profile-3", "I3").copy(geniUpdatedAt = null), link("profile-4", "I4").copy(geniUpdatedAt = "1794854547", orphaned = true)
+        ))
+        assertEquals(mapOf("I1" to 1794854547000L), store.updatedOnGeni(1, 1794000000000L))
+    }
+
+    @Test
     fun deleteTreeRemovesLinks() = runTest {
         store.saveTree(GeniTreeInfo(1, "profile-1"))
         store.saveLinks(listOf(link("profile-1", "I1"), link("union-1", "F1")))

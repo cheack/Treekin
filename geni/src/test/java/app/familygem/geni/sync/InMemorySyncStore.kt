@@ -63,6 +63,8 @@ open class InMemorySyncStore : SyncStore {
         dropped[treeId to geniId] = why
     }
     override suspend fun droppedProfiles(treeId: Int) = dropped.filterKeys { it.first == treeId }.mapKeys { it.key.second }
+    override suspend fun updatedOnGeni(treeId: Int, sinceMillis: Long) = links(treeId).filter { it.geniId.startsWith("profile-") && !it.orphaned }
+        .mapNotNull { link -> link.geniUpdatedAt?.toLongOrNull()?.let { link.gedcomId to it * 1000 } }.filter { it.second >= sinceMillis }.toMap()
     val deletedMediaIds = linkedSetOf<Pair<Int, String>>()
     override suspend fun saveDeletedMedia(treeId: Int, geniId: String) {
         deletedMediaIds += treeId to geniId

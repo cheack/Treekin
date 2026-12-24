@@ -84,6 +84,9 @@ data class DeletedMediaEntity(val treeId: Int, val geniId: String)
 @Entity(tableName = "feed_event", primaryKeys = ["treeId", "kind", "geniId"])
 data class FeedRecordEntity(val treeId: Int, val kind: String, val geniId: String, val gedcomId: String?, val name: String?, val atMillis: Long)
 
+/** Geni's `updated_at` of a linked profile, in seconds. */
+data class GeniUpdateRow(val gedcomId: String, val seconds: Long)
+
 @Dao
 interface SyncDao {
     @Query("SELECT * FROM tree WHERE treeId = :treeId")
@@ -196,6 +199,10 @@ interface SyncDao {
 
     @Query("SELECT * FROM dropped_profile WHERE treeId = :treeId")
     suspend fun droppedProfiles(treeId: Int): List<DroppedProfileEntity>
+
+    @Query("SELECT gedcomId, CAST(geniUpdatedAt AS INTEGER) AS seconds FROM link WHERE treeId = :treeId AND geniId LIKE 'profile-%' AND orphaned = 0 " +
+            "AND geniUpdatedAt IS NOT NULL AND CAST(geniUpdatedAt AS INTEGER) >= :sinceSeconds")
+    suspend fun updatedOnGeni(treeId: Int, sinceSeconds: Long): List<GeniUpdateRow>
 
     @Upsert
     suspend fun saveDeletedMedia(entity: DeletedMediaEntity)
@@ -389,6 +396,9 @@ class RoomSyncStore(private val dao: SyncDao) : SyncStore {
     override suspend fun droppedProfiles(treeId: Int) = dao.droppedProfiles(treeId).associate { row ->
         row.geniId to (FeedRecordKind.entries.firstOrNull { it.name == row.why } ?: FeedRecordKind.REMOVED_FROM_DEVICE)
     }
+
+    override suspend fun updatedOnGeni(treeId: Int, sinceMillis: Long) =
+        dao.updatedOnGeni(treeId, sinceMillis / 1000).associate { it.gedcomId to it.seconds * 1000 }
 
     override suspend fun saveDeletedMedia(treeId: Int, geniId: String) = dao.saveDeletedMedia(DeletedMediaEntity(treeId, geniId))
 

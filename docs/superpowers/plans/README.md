@@ -267,7 +267,7 @@ A **Home** screen opens with the tree: upcoming birthdays (next 14 days) and rec
 - [ ] Fresh install → Geni onboarding → setup opens one Home screen (needs a sandbox login; `GeniLoginViewModelTest` passes)
 - [x] A missing or unreadable tree file leaves the user at the tree list (checked 2026-11-25 with the startup change)
 - [ ] **Deleted or merged on Geni** and **Deleted on Geni** rows on the device (unit tests only); **Removed from this device** was checked
-- [ ] Geni `updated_at` of cached profiles as a second source of "Profile updated" (it would show edits made on Geni by others)
+- [x] Geni `updated_at` of cached profiles as a second source of "Profile updated" (it would show edits made on Geni by others) (one row per person with the later of the two times; not on the day the profile was created; RecentEventsTest)
 
 ## 10. Profile editor fields
 

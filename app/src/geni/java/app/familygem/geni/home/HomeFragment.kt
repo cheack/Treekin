@@ -181,24 +181,25 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
         loading?.cancel()
         loading = viewLifecycleOwner.lifecycleScope.launch {
             val since = Instant.now().minus(RecentEvents.RECENT_DAYS + 1, ChronoUnit.DAYS).toEpochMilli()
-            val records = try {
-                withContext(Dispatchers.IO) { Geni.store(context).feedRecords(treeId, since) }
+            val (records, updates) = try {
+                withContext(Dispatchers.IO) { Geni.store(context).let { it.feedRecords(treeId, since) to it.updatedOnGeni(treeId, since) } }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.tag("GeniHome").w(e, "Feed records not read")
-                emptyList()
+                emptyList<FeedRecord>() to emptyMap()
             }
-            if (Global.settings.openTree == treeId) render(records)
+            if (Global.settings.openTree == treeId) render(records, updates)
         }
     }
 
-    private fun render(records: List<FeedRecord>) {
+    private fun render(records: List<FeedRecord>, geniUpdates: Map<String, Long>) {
         val gedcom = Global.gc ?: return
         val zone = ZoneId.systemDefault()
         val now = Instant.now()
         val feed = RecentEvents.build(
-            gedcom.people.orEmpty(), gedcom.families.orEmpty(), Global.settings.currentTree.settings.lifeSpan, now, zone, records
+            gedcom.people.orEmpty(), gedcom.families.orEmpty(), Global.settings.currentTree.settings.lifeSpan, now, zone, records,
+            geniUpdates.mapValues { Instant.ofEpochMilli(it.value) }
         )
         upcoming = feed.upcoming.mapNotNull { row(gedcom, it) }
         recent = feed.recent.flatMap { (_, events) -> events.mapNotNull { row(gedcom, it) } }

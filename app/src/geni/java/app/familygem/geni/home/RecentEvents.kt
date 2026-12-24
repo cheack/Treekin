@@ -62,9 +62,11 @@ object RecentEvents {
 
     /**
      * @param records What the sync recorded and the tree cannot tell: profiles created on Geni, people who left the tree
+     * @param geniUpdates When Geni last changed a profile, by person: edits made there by others too. A person has one update, the latest
      */
     fun build(
-        people: List<Person>, families: List<Family>, lifeSpan: Int, now: Instant, zone: ZoneId, records: List<FeedRecord> = emptyList()
+        people: List<Person>, families: List<Family>, lifeSpan: Int, now: Instant, zone: ZoneId, records: List<FeedRecord> = emptyList(),
+        geniUpdates: Map<String, Instant> = emptyMap()
     ): Feed {
         val today = now.atZone(zone).toLocalDate()
         val upcomingEnd = today.plusDays(UPCOMING_DAYS)
@@ -84,14 +86,18 @@ object RecentEvents {
             }
         }
 
+        // Geni sets the update time when a profile is created: that day it is an addition, not an update
+        val addedOn = records.filter { it.kind == FeedRecordKind.ADDED && it.gedcomId != null }
+            .associate { it.gedcomId to Instant.ofEpochMilli(it.atMillis).atZone(zone).toLocalDate() }
         val living = mutableMapOf<String, Person>()
         for (person in people) {
             val id = person.id ?: continue
             if (!isDead(person)) living[id] = person
             birthDate(person)?.let { birth -> yearly(birth) { date, years -> FeedEvent(FeedEvent.Kind.BIRTHDAY, id, date, years) } }
             deathDate(person)?.let { death -> yearly(death) { date, years -> FeedEvent(FeedEvent.Kind.MEMORIAL, id, date, years) } }
-            changeInstant(person, zone)?.let { changedAt ->
-                if (changedAt.isAfter(now)) return@let // A clock set wrong somewhere: not a recent change
+            // A time after now comes from a clock set wrong somewhere: not a recent change
+            val onGeni = geniUpdates[id]?.takeIf { it.atZone(zone).toLocalDate() != addedOn[id] }
+            listOfNotNull(changeInstant(person, zone), onGeni).filter { !it.isAfter(now) }.maxOrNull()?.let { changedAt ->
                 val date = changedAt.atZone(zone).toLocalDate()
                 if (!date.isBefore(recentStart)) recent += FeedEvent(FeedEvent.Kind.PROFILE_UPDATED, id, date, changedAt = changedAt)
             }
