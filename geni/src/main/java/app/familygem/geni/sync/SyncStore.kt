@@ -71,7 +71,9 @@ enum class FeedRecordKind {
      * The profile was deleted or merged on Geni, and its person holds data Geni never had (notes, sources, media, other facts):
      * it stays here as a local person, still tagged with the old Geni ID.
      */
-    KEPT_ON_DEVICE
+    KEPT_ON_DEVICE,
+    /** A photo of the profile was deleted on Geni, and stays here because the user gave it a title or a note. */
+    PHOTO_KEPT
 }
 
 /**

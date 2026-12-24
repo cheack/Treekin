@@ -26,6 +26,7 @@ class PhotoSync(
     val guard: PhotoDeletionGuard = PhotoDeletionGuard(),
     /** Where file transfers show in the sync backlog; a photo already on the device shows nothing. */
     private val feed: DownloadFeed = DownloadFeed(),
+    private val now: () -> Long = System::currentTimeMillis,
     private val download: suspend (String, File) -> String = PhotoDownloader()::download
 ) {
 
@@ -260,8 +261,8 @@ class PhotoSync(
 
     /**
      * Removes the album photos of a profile that Geni no longer lists: media, link and file, as [removeLocal] does.
-     * Not touched: the main photo, photos not downloaded yet or waiting for upload or deletion, and photos
-     * the user made their own with a title or a note (the media stays and so does its link).
+     * Not touched: the main photo and photos not downloaded yet or waiting for upload or deletion. A photo the user made
+     * their own with a title or a note stays as a plain local one, never uploaded again, and Home says so.
      * @param album the photos Geni lists now
      * @param knownBefore the photo IDs linked before the album was requested: only these can be removed, so a photo stored while the
      * request was in flight (an upload that finished) survives an album that was served before it existed; null means every link
@@ -276,37 +277,34 @@ class PhotoSync(
         }
         var removed = 0
         for (link in gone) {
+            var kept = false
             val taken = guard.withTree(treeId) {
                 // Read again under the tree's lock: a load meanwhile may have made the photo the main one
                 val now = store.photoLinks(treeId, geniProfileId).firstOrNull { it.geniPhotoId == link.geniPhotoId }
-                now != null && !now.isMain && removeLink(treeId, geniProfileId, personGedcomId, now, keepIfEdited = true)
+                now != null && !now.isMain && removeLink(treeId, geniProfileId, personGedcomId, now, detachIfEdited = true) { kept = true }
             }
-            if (taken) removed++
+            if (kept) FeedRecords.photoKept(store, treeId, geniProfileId, personGedcomId, now()) else if (taken) removed++
         }
         return removed
     }
 
     /**
-     * @param keepIfEdited leave everything as it is when the media carries a title or notes of the user
-     * @param detachIfEdited such media stays as the user's own: it loses its Geni tag and primary mark, and keeps its file
+     * @param detachIfEdited media with a title or notes of the user stays as their own: it loses its Geni tag and primary mark, keeps
+     * its file and is marked, so it is not taken for a new photo to upload; [onDetached] tells of it
      */
     private suspend fun removeLink(
         treeId: Int, profileId: String, personGedcomId: String, link: PhotoLink,
-        keepIfEdited: Boolean = false, detachIfEdited: Boolean = false
+        detachIfEdited: Boolean = false, onDetached: () -> Unit = {}
     ): Boolean {
-        var kept = false
         var found = false
         var detached = false
         val changed = host.edit(treeId) { gedcom ->
             val person = gedcom.people.orEmpty().firstOrNull { it.id == personGedcomId && GeniMapper.getGeniId(it) == profileId }
             val before = person?.media.orEmpty().size
             found = person?.media.orEmpty().any { GeniMapper.getTag(it, PHOTO_TAG) == link.geniPhotoId }
-            if (keepIfEdited && person?.media.orEmpty().any { GeniMapper.getTag(it, PHOTO_TAG) == link.geniPhotoId && isEdited(it) }) {
-                kept = true
-                return@edit false
-            }
             if (detachIfEdited) person?.media.orEmpty().filter { GeniMapper.getTag(it, PHOTO_TAG) == link.geniPhotoId && isEdited(it) }.forEach {
                 GeniMapper.setTag(it, PHOTO_TAG, null)
+                GeniMapper.setTag(it, DETACHED_TAG, "Y") // Without it the next save would send the photo back to Geni
                 it.primary = null
                 detached = true
             }
@@ -314,8 +312,9 @@ class PhotoSync(
             person != null && (person.media.size != before || detached)
         }
         // No inline media with the tag (e.g. made a shared media): the user owns it, so its link and file stay
-        if (kept || !found) return false
+        if (!found) return false
         MediaFiles.unlink(store, host, treeId, profileId, link.geniPhotoId, link.fileName, deleteFile = !detached)
+        if (detached) onDetached()
         return changed
     }
 
@@ -326,6 +325,9 @@ class PhotoSync(
     companion object {
         /** Custom tag of a media that came from Geni. */
         const val PHOTO_TAG = "_GENI_PHOTO_ID"
+
+        /** Set on a photo that was deleted on Geni and stays here with the user's own data: it is never uploaded again. */
+        const val DETACHED_TAG = "_GENI_PHOTO_DETACHED"
 
         /** Size order: medium is enough for the card and the diagram and keeps downloads small. */
         private val SIZES = arrayOf("medium", "large", "original", "small")

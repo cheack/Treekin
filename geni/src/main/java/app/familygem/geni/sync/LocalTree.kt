@@ -48,8 +48,9 @@ data class LocalTree(val people: List<LocalPerson>, val families: List<LocalFami
             val label = listOfNotNull(fields.given, fields.surname).joinToString(" ").ifEmpty { person.id }
             val media = person.media.orEmpty().mapNotNull { m ->
                 if (m.file?.contains("://") != false) return@mapNotNull null // Not a file of this device
+                // A photo deleted on Geni that stays here is not sent back.
                 // A Geni document or video (or one queued for upload) is never a photo, even a scan saved as a JPEG
-                if (GeniMapper.getTag(m, DocumentSync.DOCUMENT_TAG) != null || GeniMapper.getTag(m, DocumentSync.QUEUED_TAG) != null ||
+                if (GeniMapper.getTag(m, PhotoSync.DETACHED_TAG) != null || GeniMapper.getTag(m, DocumentSync.DOCUMENT_TAG) != null || GeniMapper.getTag(m, DocumentSync.QUEUED_TAG) != null ||
                     GeniMapper.getTag(m, DocumentSync.DETACHED_TAG) != null ||
                     GeniMapper.getTag(m, VideoSync.VIDEO_TAG) != null || GeniMapper.getTag(m, VideoSync.QUEUED_TAG) != null ||
                     GeniMapper.getTag(m, VideoSync.DETACHED_TAG) != null) return@mapNotNull null

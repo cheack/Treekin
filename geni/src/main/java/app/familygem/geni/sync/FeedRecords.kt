@@ -36,6 +36,10 @@ object FeedRecords {
     suspend fun keptOnDevice(store: SyncStore, treeId: Int, geniId: String, gedcomId: String, nowMillis: Long) =
         save(store, listOf(FeedRecord(treeId, FeedRecordKind.KEPT_ON_DEVICE, geniId, gedcomId, null, nowMillis)), nowMillis)
 
+    /** Records that a photo of [geniId] went from Geni and stays here with the user's data (see [FeedRecordKind.PHOTO_KEPT]). */
+    suspend fun photoKept(store: SyncStore, treeId: Int, geniId: String, gedcomId: String, nowMillis: Long) =
+        save(store, listOf(FeedRecord(treeId, FeedRecordKind.PHOTO_KEPT, geniId, gedcomId, null, nowMillis)), nowMillis)
+
     /** Records that the person of [geniId], named [name], left the tree. */
     suspend fun removed(store: SyncStore, treeId: Int, kind: FeedRecordKind, geniId: String, name: String?, nowMillis: Long) =
         save(store, listOf(FeedRecord(treeId, kind, geniId, null, name, nowMillis)), nowMillis)

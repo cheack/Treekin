@@ -34,7 +34,7 @@ data class FeedEvent(
 ) {
     /** In the order they are listed within one day. */
     enum class Kind {
-        BIRTHDAY, WEDDING_ANNIVERSARY, MEMORIAL, PROFILE_ADDED, LOCAL_ONLY_RELATION, PROFILE_UPDATED, KEPT_ON_DEVICE, GONE_ON_GENI, DELETED_ON_GENI, REMOVED_FROM_DEVICE;
+        BIRTHDAY, WEDDING_ANNIVERSARY, MEMORIAL, PROFILE_ADDED, LOCAL_ONLY_RELATION, PROFILE_UPDATED, KEPT_ON_DEVICE, PHOTO_KEPT, GONE_ON_GENI, DELETED_ON_GENI, REMOVED_FROM_DEVICE;
 
         /** The person has left the tree: the row has only a name. */
         val isRemoval get() = this == GONE_ON_GENI || this == DELETED_ON_GENI || this == REMOVED_FROM_DEVICE
@@ -113,7 +113,7 @@ object RecentEvents {
             val date = at.atZone(zone).toLocalDate()
             if (date.isBefore(recentStart)) continue
             recent += when (record.kind) {
-                FeedRecordKind.ADDED, FeedRecordKind.LOCAL_ONLY_RELATION, FeedRecordKind.KEPT_ON_DEVICE -> {
+                FeedRecordKind.ADDED, FeedRecordKind.LOCAL_ONLY_RELATION, FeedRecordKind.KEPT_ON_DEVICE, FeedRecordKind.PHOTO_KEPT -> {
                     // Only while the person is still in the tree under that profile: the recorded GEDCOM ID if it still has
                     // that Geni tag, else the only person with it (the ID was edited; a reused ID belongs to another profile)
                     val person = record.gedcomId?.let { byId[it] }?.takeIf { GeniMapper.getGeniId(it) == record.geniId }
@@ -121,6 +121,7 @@ object RecentEvents {
                     val kind = when (record.kind) {
                         FeedRecordKind.ADDED -> FeedEvent.Kind.PROFILE_ADDED
                         FeedRecordKind.LOCAL_ONLY_RELATION -> FeedEvent.Kind.LOCAL_ONLY_RELATION
+                        FeedRecordKind.PHOTO_KEPT -> FeedEvent.Kind.PHOTO_KEPT
                         else -> FeedEvent.Kind.KEPT_ON_DEVICE
                     }
                     FeedEvent(kind, person.id, date, changedAt = at)

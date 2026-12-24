@@ -237,10 +237,11 @@ class RecentEventsTest {
             geniPerson("I3", "profile-50"),
             records = listOf(
                 record(FeedRecordKind.KEPT_ON_DEVICE, "profile-50", at("2026-11-24", "09:00"), gedcomId = "I3"),
+                record(FeedRecordKind.PHOTO_KEPT, "profile-50", at("2026-11-24", "09:00"), gedcomId = "I3"),
                 record(FeedRecordKind.KEPT_ON_DEVICE, "profile-60", at("2026-11-24"), gedcomId = "I6") // Deleted since
             )
         )
-        assertEquals(listOf(FeedEvent(FeedEvent.Kind.KEPT_ON_DEVICE, "I3", LocalDate.of(2026, 11, 24), changedAt = at("2026-11-24", "09:00"))),
+        assertEquals(listOf(FeedEvent.Kind.KEPT_ON_DEVICE, FeedEvent.Kind.PHOTO_KEPT).map { FeedEvent(it, "I3", LocalDate.of(2026, 11, 24), changedAt = at("2026-11-24", "09:00")) },
             feed.recent.flatMap { it.second })
     }
 

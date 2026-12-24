@@ -193,7 +193,7 @@ class PhotoDetailsSyncTest {
         sync.addAlbumPhoto(treeId, "profile-1", "I1", photo("photo-9", title = "Mine later"))
         mediaOf("I1", "photo-9").title = "Changed by the user"
         assertEquals(1, sync.reconcileAlbum(treeId, "profile-1", "I1", emptyList()))
-        assertEquals(listOf("photo-9"), person("I1").media.map { GeniMapper.getTag(it, PhotoSync.PHOTO_TAG) })
+        assertEquals(listOf("Changed by the user"), person("I1").media.map { it.title })
         assertFalse(File(host.mediaDir(treeId), "geni-photo-8.jpg").exists())
         assertTrue(File(host.mediaDir(treeId), "geni-photo-9.jpg").exists())
     }

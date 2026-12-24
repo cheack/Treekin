@@ -308,6 +308,18 @@ class PhotoSyncTest {
     }
 
     @Test
+    fun aPhotoOfTheUserDeletedOnGeniIsNeverUploadedAgain() = runTest {
+        sync.sync(treeId, profile("photo-7"), "I1")
+        person.media.single().title = "Wedding"
+        sync.guard.confirm(treeId, "photo-7")
+        assertTrue(sync.mainDeleted(treeId, "profile-1", "I1", "photo-7", { null }, {}))
+        assertEquals("Wedding", person.media.single().title)
+        store.saveLinks(listOf(GeniLink(treeId, "profile-1", "I1", true, null, null, 0)))
+        val plan = UploadPlanner.plan(treeId, LocalTree.capture(gedcom), store.links(treeId), emptyList(), store.photoLinks(treeId))
+        assertTrue(plan.upserts.none { it.kind == JobKind.ADD_PHOTO })
+    }
+
+    @Test
     fun removeLocalCancelledAfterTheLinkIsGoneStillDeletesTheFile() = runTest {
         // The caller is cancelled right as the link goes: the file delete must still run, or nothing would ever remove the file
         lateinit var job: kotlinx.coroutines.Job
@@ -374,8 +386,12 @@ class PhotoSyncTest {
         person.media.single { it.file == "geni-photo-3.jpg" }.addNoteRef(org.folg.gedcom.model.NoteRef().apply { ref = "N1" })
         assertEquals(0, sync.reconcileAlbum(treeId, "profile-1", "I1", emptyList()))
         assertEquals(3, person.media.size)
-        assertEquals(3, store.photoLinks(treeId).size)
         assertTrue(File(dir(), "geni-photo-2.jpg").isFile)
+        // They are the user's own now: no link, never uploaded, and Home tells of them
+        assertTrue(store.photoLinks(treeId).isEmpty())
+        assertTrue(LocalTree.capture(gedcom).people.single().media.isEmpty())
+        val record = store.feedRecords(treeId, 0).single()
+        assertEquals(FeedRecordKind.PHOTO_KEPT to "profile-1", record.kind to record.geniId)
     }
 
     @Test

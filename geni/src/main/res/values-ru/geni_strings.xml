@@ -311,6 +311,7 @@
     <string name="geni_home_deleted_on_geni">Удалён на Geni</string>
     <string name="geni_home_removed_from_device">Удалён с этого устройства</string>
     <string name="geni_home_kept_on_device">Удалён с Geni; оставлен на этом устройстве с вашими данными</string>
+    <string name="geni_home_photo_kept">Фото удалено с Geni; оставлено на этом устройстве с вашим названием или заметкой</string>
     <string name="geni_home_local_only_relation">Добавлен на Geni; другая семья осталась только на этом устройстве</string>
     <string name="geni_delete_tree">Удалить дерево</string>
     <string name="geni_baptism">Крещение</string>
