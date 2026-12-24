@@ -324,6 +324,18 @@ class ProfileDraftTest {
     }
 
     @Test
+    fun theBirthNameFollowsTheGivenNameUnlessItHasItsOwn() {
+        fun withBirth(value: String) = anna().apply { addName(Name().apply { this.value = value; type = "birth" }) }
+        val same = withBirth("Anna Petrovna /Ivanova/")
+        val sent = params(same) { it.with(ProfileKey.FIRST, "Maria") }
+        assertEquals("Maria Petrovna /Ivanova/", LocaleNames.birth(same)!!.value)
+        assertTrue(sent.none { it.first == "maiden_name" })
+        val own = withBirth("Anya /Ivanova/")
+        params(own) { it.with(ProfileKey.FIRST, "Maria") }
+        assertEquals("Anya /Ivanova/", LocaleNames.birth(own)!!.value)
+    }
+
+    @Test
     fun aNewBirthSurnameIsAnExportableBirthName() {
         val person = anna()
         params(person) { it.with(ProfileKey.BIRTH_SURNAME, "Ivanova") }

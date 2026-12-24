@@ -153,6 +153,7 @@ data class ProfileDraft(
             GeniMapper.setTag(person, GeniMapper.ADD_IDENTITY_TAG, java.util.UUID.randomUUID().toString())
         val first = clean(ProfileKey.FIRST)
         val middle = clean(ProfileKey.MIDDLE)
+        val givenBefore = given(LocaleNames.main(person)?.value)
         val nameChanged = isNew || changed(ProfileKey.FIRST) || changed(ProfileKey.MIDDLE) || changed(ProfileKey.LAST)
         if (nameChanged) writeMainName(person, join(first, middle), clean(ProfileKey.LAST))
         if (sex != null && sex != initialSex) {
@@ -169,6 +170,7 @@ data class ProfileDraft(
         if (!local && changed(ProfileKey.TITLE)) GeniMapper.setTag(person, GeniMapper.NAME_TITLE_TAG, this[ProfileKey.TITLE].trim())
         applyLocales(person)
         if (changed(ProfileKey.BIRTH_SURNAME)) setBirthSurname(person, clean(ProfileKey.BIRTH_SURNAME))
+        else if (!local && nameChanged) followGivenName(person, givenBefore)
         if (changed(ProfileKey.SUFFIX) || changed(ProfileKey.NICKNAMES)) {
             val main = LocaleNames.main(person) ?: Name().also { person.addName(it) }
             if (changed(ProfileKey.SUFFIX)) main.suffix = this[ProfileKey.SUFFIX].trim().ifEmpty { null }
@@ -276,6 +278,13 @@ data class ProfileDraft(
             hasLocalData(birth) -> birth.value = given // Kept for its notes, sources or media, without a surname
             else -> person.names = person.names.orEmpty().filter { it !== birth }.toMutableList()
         }
+    }
+
+    /** Geni has one given name for both names: a birth name that repeats the old one follows it; one of its own stays. */
+    private fun followGivenName(person: Person, before: String) {
+        val birth = LocaleNames.birth(person) ?: return
+        val surname = surname(birth.value)?.takeIf { it.isNotEmpty() } ?: return
+        if (birth.value == "$before /$surname/".trim()) birth.value = "${given(LocaleNames.main(person)?.value)} /$surname/".trim()
     }
 
     private fun setOccupation(person: Person, text: String) {

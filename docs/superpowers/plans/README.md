@@ -282,7 +282,7 @@ The person editor of a Geni tree offers the fields Geni's profile API can write 
 ### Deferred from the profile editor fields
 
 - [x] `ProfileFields` gained fields, so its hash changed: a link without a snapshot but with a verified hash looks edited once after the upgrade (Geni then only fills empty fields; a gone profile is kept rather than removed) (not applicable: no build before this one was published, so no such data exists)
-- [ ] The birth name keeps the old given part when the first or middle name changes locally (until Geni's next name change)
+- [x] The birth name keeps the old given part when the first or middle name changes locally (until Geni's next name change) (a birth name that repeats the old given name follows it, one with its own given name stays; ProfileDraftTest.theBirthNameFollowsTheGivenNameUnlessItHasItsOwn)
 
 ## 11. Full editing (everything the API can write)
 
