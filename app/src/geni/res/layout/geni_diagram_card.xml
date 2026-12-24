@@ -58,6 +58,7 @@
 
             <TextView
                 android:id="@+id/card_name"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
@@ -67,6 +68,7 @@
 
             <TextView
                 android:id="@+id/card_title"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
@@ -78,6 +80,7 @@
             <!-- No taller line for a fallback font (an Arabic month name): the fixed card would push the badge off its bottom -->
             <TextView
                 android:id="@+id/card_data"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
