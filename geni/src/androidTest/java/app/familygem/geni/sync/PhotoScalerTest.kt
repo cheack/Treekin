@@ -2,6 +2,9 @@ package app.familygem.geni.sync
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -81,5 +84,55 @@ class PhotoScalerTest {
         val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         assertEquals(100, decoded.width)
         assertEquals(200, decoded.height)
+    }
+
+    @Test
+    fun transparencyBecomesWhite() = runTest {
+        val file = File(dir, "clear.png")
+        val bitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).drawRect(0f, 0f, 50f, 100f, Paint().apply { color = Color.RED })
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val bytes = PhotoScaler.scaled(file)
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        assertEquals("red", nameOf(decoded.getPixel(20, 50)))
+        assertEquals("white", nameOf(decoded.getPixel(80, 50)))
+    }
+
+    /** Each EXIF orientation, with the corners of the upright photo: top left, top right, bottom left, bottom right. */
+    @Test
+    fun everyExifOrientationIsTurnedUpright() = runTest {
+        val expected = mapOf(
+            ExifInterface.ORIENTATION_NORMAL to listOf("red", "green", "blue", "white"),
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL to listOf("green", "red", "white", "blue"),
+            ExifInterface.ORIENTATION_ROTATE_180 to listOf("white", "blue", "green", "red"),
+            ExifInterface.ORIENTATION_FLIP_VERTICAL to listOf("blue", "white", "red", "green"),
+            ExifInterface.ORIENTATION_TRANSPOSE to listOf("red", "blue", "green", "white"),
+            ExifInterface.ORIENTATION_ROTATE_90 to listOf("blue", "red", "white", "green"),
+            ExifInterface.ORIENTATION_TRANSVERSE to listOf("white", "green", "blue", "red"),
+            ExifInterface.ORIENTATION_ROTATE_270 to listOf("green", "white", "red", "blue")
+        )
+        for ((orientation, corners) in expected) {
+            val file = File(dir, "corners$orientation.jpg")
+            val bitmap = Bitmap.createBitmap(200, 100, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            fun fill(left: Float, top: Float, paint: Int) = canvas.drawRect(left, top, left + 100, top + 50, Paint().apply { color = paint })
+            fill(0f, 0f, Color.RED); fill(100f, 0f, Color.GREEN); fill(0f, 50f, Color.BLUE); fill(100f, 50f, Color.WHITE)
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+            ExifInterface(file.path).apply { setAttribute(ExifInterface.TAG_ORIENTATION, orientation.toString()); saveAttributes() }
+            val bytes = PhotoScaler.scaled(file)
+            val out = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            val (w, h) = out.width to out.height
+            assertEquals("orientation $orientation", corners,
+                listOf(w / 4 to h / 4, w * 3 / 4 to h / 4, w / 4 to h * 3 / 4, w * 3 / 4 to h * 3 / 4).map { (x, y) -> nameOf(out.getPixel(x, y)) })
+        }
+    }
+
+    /** JPEG shifts colors a little: each channel counts as on or off. */
+    private fun nameOf(pixel: Int) = when (listOf(Color.red(pixel), Color.green(pixel), Color.blue(pixel)).map { it > 127 }) {
+        listOf(true, false, false) -> "red"
+        listOf(false, true, false) -> "green"
+        listOf(false, false, true) -> "blue"
+        listOf(true, true, true) -> "white"
+        else -> "#" + Integer.toHexString(pixel)
     }
 }

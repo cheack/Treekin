@@ -180,7 +180,7 @@ Plan: [2026-11-18-geni-6-photos.md](2026-11-18-geni-6-photos.md). Design: [2026-
 ### Deferred from photos PR 4
 
 - [x] Crop right after adding a photo uploaded the uncropped file; new photo jobs now wait for the crop decision (PR #23)
-- [ ] `PhotoScaler`: huge images can decode to about 50 MB (an out-of-memory is now caught as a failed upload); PNG transparency turns black after re-encoding to JPEG; only EXIF orientation 6 is tested
+- [x] `PhotoScaler`: huge images can decode to about 50 MB (an out-of-memory is now caught as a failed upload); PNG transparency turns black after re-encoding to JPEG; only EXIF orientation 6 is tested (transparency is drawn on white and all eight orientations are tested on the emulator, PhotoScalerTest; the memory peak stays, a failure is reported)
 - [x] Switching the photo upload on re-plans only trees saved in this process; after a cold start the photos wait for the next save of each tree (a tree not saved since the start is read from the device; SyncQueueTest.replanAfterARestartReadsTheSavedTree)
 - [x] Local photos of Geni people from earlier builds upload on the first save after the update (the switch defaults to on), with no notice (not applicable: no build before this one was published, so no such data exists)
 - [x] A photo whose tag edit failed after upload can get a second local media on the next photo sync (found by tag only) (a photo sync finds the media by its linked file too and tags it; PhotoSyncTest.uploadedPhotoWhoseTagWasNotWrittenGetsNoSecondMedia)

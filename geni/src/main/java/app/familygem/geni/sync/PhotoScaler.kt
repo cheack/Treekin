@@ -2,6 +2,8 @@ package app.familygem.geni.sync
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Matrix
 import android.media.ExifInterface
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +42,7 @@ object PhotoScaler {
         val factor = maxSide.toFloat() / maxOf(decoded.width, decoded.height)
         val scaled = if (factor < 1f) Bitmap.createScaledBitmap(decoded, maxOf(1, (decoded.width * factor).toInt()),
             maxOf(1, (decoded.height * factor).toInt()), true).also { if (it !== decoded) decoded.recycle() } else decoded
-        val bitmap = upright(scaled, orientation)
+        val bitmap = opaque(upright(scaled, orientation))
         try {
             ByteArrayOutputStream().use { out ->
                 if (!bitmap.compress(Bitmap.CompressFormat.JPEG, QUALITY, out)) throw IOException("Cannot encode: ${file.name}")
@@ -49,6 +51,18 @@ object PhotoScaler {
         } finally {
             bitmap.recycle()
         }
+    }
+
+    /** The bitmap on white if it can be transparent: a JPEG has no transparency and would show it black. The given one is recycled then. */
+    private fun opaque(bitmap: Bitmap): Bitmap {
+        if (!bitmap.hasAlpha()) return bitmap
+        val filled = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+        Canvas(filled).apply {
+            drawColor(Color.WHITE)
+            drawBitmap(bitmap, 0f, 0f, null)
+        }
+        bitmap.recycle()
+        return filled
     }
 
     /** The bitmap turned or flipped as its EXIF [orientation] says; the given one is recycled when a new one is made. */
