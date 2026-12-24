@@ -64,6 +64,17 @@ class RoomSyncStoreTest {
     }
 
     @Test
+    fun deletedMediaIsKeptPerTreeAndForgottenWithTheTree() = runTest {
+        store.saveDeletedMedia(1, "photo-2")
+        store.saveDeletedMedia(1, "photo-2")
+        store.saveDeletedMedia(2, "video-3")
+        assertEquals(setOf("photo-2"), store.deletedMedia(1))
+        store.deleteTree(1)
+        assertEquals(emptySet<String>(), store.deletedMedia(1))
+        assertEquals(setOf("video-3"), store.deletedMedia(2))
+    }
+
+    @Test
     fun deleteTreeRemovesLinks() = runTest {
         store.saveTree(GeniTreeInfo(1, "profile-1"))
         store.saveLinks(listOf(link("profile-1", "I1"), link("union-1", "F1")))

@@ -126,7 +126,11 @@ interface SyncStore {
     suspend fun dropProfile(treeId: Int, geniId: String, why: FeedRecordKind)
     /** Profiles of [dropProfile], with why they were dropped. */
     suspend fun droppedProfiles(treeId: Int): Map<String, FeedRecordKind>
-    /** Deletes the tree with its links, photo links, jobs, feed records and dropped profiles. */
+    /** Remembers that Geni confirmed the deletion of this photo, document or video. Kept as long as the tree: there are few, and Geni never reuses an ID. */
+    suspend fun saveDeletedMedia(treeId: Int, geniId: String)
+    /** The IDs of [saveDeletedMedia]. */
+    suspend fun deletedMedia(treeId: Int): Set<String>
+    /** Deletes the tree with its links, photo links, jobs, feed records, dropped profiles and deleted media. */
     suspend fun deleteTree(treeId: Int)
 
     /** Upload jobs of a tree in upload order. */

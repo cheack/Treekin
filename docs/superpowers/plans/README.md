@@ -197,7 +197,7 @@ Plan: [2026-11-18-geni-6-photos.md](2026-11-18-geni-6-photos.md). Design: [2026-
 - [x] The photo dialog is built before the removal runs: if `PhotoSync.sync` promotes the photo to main in between, local removal can still take the current main photo off the device (check main status inside `removeLocal`) (checked inside removeLocal under the shared tree lock, which the app's own removals and edits now use; PhotoSyncTest.removeLocalKeepsAPhotoThatBecameTheMainOne)
 - [x] `PhotoSync.deleteFileIfUnused`: a coroutine cancelled after the link is deleted but before the file delete leaves an orphan file; run the delete in `NonCancellable` (`MediaFiles.unlink`, also for documents and videos)
 - [x] A profile load that fetched before a "Delete on Geni" finished can still name the deleted photo as main, and `PhotoSync.sync` would download and attach it again; a process-lifetime `PhotoDeletionGuard` records confirmed deletions and serializes attachment per tree (also covers the album download)
-- [ ] The deletion record is in memory only: a stale Geni response after a process restart can still bring a deleted photo back (needs a persisted record and a retention policy)
+- [x] The deletion record is in memory only: a stale Geni response after a process restart can still bring a deleted photo back (needs a persisted record and a retention policy) (stored per tree (Room 12) and kept as long as the tree, for documents and videos too; PhotoSyncTest.aPhotoDeletedOnGeniStaysAwayAfterARestart)
 
 ## 7. Geni-first onboarding
 

@@ -77,6 +77,10 @@ data class PhotoLinkEntity(
 @Entity(tableName = "dropped_profile", primaryKeys = ["treeId", "geniId"])
 data class DroppedProfileEntity(val treeId: Int, val geniId: String, val why: String)
 
+/** A photo, document or video whose deletion Geni confirmed: an older Geni response must not bring it back. */
+@Entity(tableName = "deleted_media", primaryKeys = ["treeId", "geniId"])
+data class DeletedMediaEntity(val treeId: Int, val geniId: String)
+
 @Entity(tableName = "feed_event", primaryKeys = ["treeId", "kind", "geniId"])
 data class FeedRecordEntity(val treeId: Int, val kind: String, val geniId: String, val gedcomId: String?, val name: String?, val atMillis: Long)
 
@@ -193,11 +197,20 @@ interface SyncDao {
     @Query("SELECT * FROM dropped_profile WHERE treeId = :treeId")
     suspend fun droppedProfiles(treeId: Int): List<DroppedProfileEntity>
 
+    @Upsert
+    suspend fun saveDeletedMedia(entity: DeletedMediaEntity)
+
+    @Query("SELECT geniId FROM deleted_media WHERE treeId = :treeId")
+    suspend fun deletedMedia(treeId: Int): List<String>
+
+    @Query("DELETE FROM deleted_media WHERE treeId = :treeId")
+    suspend fun forgetDeletedMedia(treeId: Int)
+
     @Query("DELETE FROM dropped_profile WHERE treeId = :treeId")
     suspend fun deleteDroppedProfiles(treeId: Int)
 }
 
-@Database(entities = [GeniTreeEntity::class, GeniLinkEntity::class, UploadJobEntity::class, PhotoLinkEntity::class, FeedRecordEntity::class, NewEmailEntity::class, DroppedProfileEntity::class], version = 11, exportSchema = false)
+@Database(entities = [GeniTreeEntity::class, GeniLinkEntity::class, UploadJobEntity::class, PhotoLinkEntity::class, FeedRecordEntity::class, NewEmailEntity::class, DroppedProfileEntity::class, DeletedMediaEntity::class], version = 12, exportSchema = false)
 abstract class SyncDatabase : RoomDatabase() {
     abstract fun dao(): SyncDao
 
@@ -293,8 +306,17 @@ abstract class SyncDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 12: photos, documents and videos deleted on Geni. */
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `deleted_media` (`treeId` INTEGER NOT NULL, `geniId` TEXT NOT NULL, PRIMARY KEY(`treeId`, `geniId`))"
+                )
+            }
+        }
+
         /** Every migration, in order: the app and the tests open the database with this same list. */
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
     }
 }
 
@@ -368,7 +390,12 @@ class RoomSyncStore(private val dao: SyncDao) : SyncStore {
         row.geniId to (FeedRecordKind.entries.firstOrNull { it.name == row.why } ?: FeedRecordKind.REMOVED_FROM_DEVICE)
     }
 
+    override suspend fun saveDeletedMedia(treeId: Int, geniId: String) = dao.saveDeletedMedia(DeletedMediaEntity(treeId, geniId))
+
+    override suspend fun deletedMedia(treeId: Int) = dao.deletedMedia(treeId).toSet()
+
     override suspend fun deleteTree(treeId: Int) {
+        dao.forgetDeletedMedia(treeId)
         dao.deleteDroppedProfiles(treeId)
         dao.deleteNewEmails(treeId)
         dao.deleteFeedRecords(treeId)

@@ -320,6 +320,15 @@ class PhotoSyncTest {
     }
 
     @Test
+    fun aPhotoDeletedOnGeniStaysAwayAfterARestart() = runTest {
+        PhotoDeletionGuard(store).confirm(treeId, "photo-7")
+        val restarted = PhotoSync(store, host, PhotoDeletionGuard(store)) { _, _ -> error("no download") }
+        assertFalse(restarted.sync(treeId, profile("photo-7"), "I1"))
+        assertFalse(restarted.addAlbumPhoto(treeId, "profile-1", "I1", albumPhoto(7)))
+        assertTrue(person.media.isEmpty())
+    }
+
+    @Test
     fun removeLocalCancelledAfterTheLinkIsGoneStillDeletesTheFile() = runTest {
         // The caller is cancelled right as the link goes: the file delete must still run, or nothing would ever remove the file
         lateinit var job: kotlinx.coroutines.Job

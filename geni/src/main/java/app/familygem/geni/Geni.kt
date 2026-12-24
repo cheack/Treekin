@@ -39,7 +39,10 @@ object Geni {
     private val limiter by lazy { RateLimiter { System.currentTimeMillis() } }
 
     /** Photos Geni confirmed deleted, shared by the uploader and both loaders for the life of the process. */
-    private val photoGuard = PhotoDeletionGuard()
+    private var photoGuard: PhotoDeletionGuard? = null
+
+    @Synchronized
+    private fun photoGuard(context: Context): PhotoDeletionGuard = photoGuard ?: PhotoDeletionGuard(store(context)).also { photoGuard = it }
 
     /** Downloads running or queued now, for the sync backlog. */
     val downloads = DownloadFeed()
@@ -97,9 +100,9 @@ object Geni {
     @Synchronized
     fun queue(context: Context): SyncQueue = queue ?: run {
         val uploader = Uploader(client(context), store(context), host ?: error("Geni tree host not installed"),
-            prepare = PhotoScaler::scaled, photos = PhotoSync(store(context), host ?: error("Geni tree host not installed"), photoGuard, feed = downloads),
-            documents = DocumentSync(store(context), host ?: error("Geni tree host not installed"), photoGuard, feed = downloads),
-            videos = VideoSync(store(context), host ?: error("Geni tree host not installed"), photoGuard, feed = downloads))
+            prepare = PhotoScaler::scaled, photos = PhotoSync(store(context), host ?: error("Geni tree host not installed"), photoGuard(context), feed = downloads),
+            documents = DocumentSync(store(context), host ?: error("Geni tree host not installed"), photoGuard(context), feed = downloads),
+            videos = VideoSync(store(context), host ?: error("Geni tree host not installed"), photoGuard(context), feed = downloads))
         SyncQueue(store(context), uploader, { GeniSettings.uploadPhotos(context) }, { host?.savedTree(it) }) { job, outcome ->
             val quiet = outcome is Outcome.Done || outcome is Outcome.Superseded || outcome is Outcome.Deferred
             val line = "Job ${job.id} of tree ${job.treeId} ${job.kind} ${logKey(job.key)}: $outcome"
@@ -119,35 +122,35 @@ object Geni {
         val store = store(context)
         return GeniLoader(
             client(context), store, treeHost,
-            photos = PhotoSync(store, treeHost, photoGuard, feed = downloads),
+            photos = PhotoSync(store, treeHost, photoGuard(context), feed = downloads),
             onPhotoError = { profileId, e -> Timber.tag("GeniSync").w(e, "Photo of $profileId not synced") },
             feed = downloads
         )
     }
 
     /** Photo sync over the process-wide deletion guard, for the app's own removals and edits. */
-    fun photos(context: Context): PhotoSync = PhotoSync(store(context), host ?: error("Geni tree host not installed"), photoGuard, feed = downloads)
+    fun photos(context: Context): PhotoSync = PhotoSync(store(context), host ?: error("Geni tree host not installed"), photoGuard(context), feed = downloads)
 
     /** Document sync over the process-wide deletion guard, for the app's own removals and edits. */
-    fun documents(context: Context): DocumentSync = DocumentSync(store(context), host ?: error("Geni tree host not installed"), photoGuard, feed = downloads)
+    fun documents(context: Context): DocumentSync = DocumentSync(store(context), host ?: error("Geni tree host not installed"), photoGuard(context), feed = downloads)
 
     fun documentLoader(context: Context): DocumentLoader {
         val treeHost = host ?: error("Geni tree host not installed")
         val store = store(context)
-        return DocumentLoader(client(context), store, DocumentSync(store, treeHost, photoGuard, feed = downloads), treeHost::mediaDir, downloads)
+        return DocumentLoader(client(context), store, DocumentSync(store, treeHost, photoGuard(context), feed = downloads), treeHost::mediaDir, downloads)
     }
 
     /** Video sync over the process-wide deletion guard, for the app's own removals and edits. */
-    fun videos(context: Context): VideoSync = VideoSync(store(context), host ?: error("Geni tree host not installed"), photoGuard, feed = downloads)
+    fun videos(context: Context): VideoSync = VideoSync(store(context), host ?: error("Geni tree host not installed"), photoGuard(context), feed = downloads)
 
     fun videoLoader(context: Context): VideoLoader {
         val treeHost = host ?: error("Geni tree host not installed")
         val store = store(context)
-        return VideoLoader(client(context), store, VideoSync(store, treeHost, photoGuard, feed = downloads), treeHost::mediaDir, downloads)
+        return VideoLoader(client(context), store, VideoSync(store, treeHost, photoGuard(context), feed = downloads), treeHost::mediaDir, downloads)
     }
 
     fun albumLoader(context: Context): AlbumLoader {
         val treeHost = host ?: error("Geni tree host not installed")
-        return AlbumLoader(client(context), store(context), PhotoSync(store(context), treeHost, photoGuard, feed = downloads), treeHost::mediaDir, downloads)
+        return AlbumLoader(client(context), store(context), PhotoSync(store(context), treeHost, photoGuard(context), feed = downloads), treeHost::mediaDir, downloads)
     }
 }
