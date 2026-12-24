@@ -404,6 +404,19 @@ class PhotoSyncTest {
     }
 
     @Test
+    fun aKeptPhotoThatGeniListsAgainIsLinkedAgainNotDoubled() = runTest {
+        addAlbum(1)
+        person.media.single().title = "Wedding"
+        sync.reconcileAlbum(treeId, "profile-1", "I1", emptyList())
+        addAlbum(1)
+        val media = person.media.single()
+        assertEquals("Wedding", media.title)
+        assertEquals("photo-1", GeniMapper.getTag(media, PhotoSync.PHOTO_TAG))
+        assertNull(GeniMapper.getTag(media, PhotoSync.DETACHED_TAG))
+        assertEquals("photo-1", store.photoLinks(treeId).single().geniPhotoId)
+    }
+
+    @Test
     fun keepsLinkAndFileWhenTaggedMediaIsNotInline() = runTest {
         addAlbum(1, 2)
         // "Make shared media": the media left the person, which holds only a reference

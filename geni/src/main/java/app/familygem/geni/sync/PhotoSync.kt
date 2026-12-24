@@ -134,6 +134,9 @@ open class PhotoSync(
             val existing = person.media.orEmpty().firstOrNull { GeniMapper.getTag(it, PHOTO_TAG) == photo.id }
                 ?: person.media.orEmpty().firstOrNull { linkedFile != null && it.file == linkedFile && GeniMapper.getTag(it, PHOTO_TAG) == null }
                     ?.also { GeniMapper.setTag(it, PHOTO_TAG, photo.id) }
+                // Kept here when Geni stopped listing it, and listed again: the same photo, not a second one
+                ?: person.media.orEmpty().firstOrNull { GeniMapper.getTag(it, DETACHED_TAG) == photo.id }
+                    ?.also { GeniMapper.setTag(it, DETACHED_TAG, null); GeniMapper.setTag(it, PHOTO_TAG, photo.id) }
             existing?.file = fileName
             val media = existing ?: Media().apply {
                 file = fileName
@@ -304,7 +307,7 @@ open class PhotoSync(
             found = person?.media.orEmpty().any { GeniMapper.getTag(it, PHOTO_TAG) == link.geniPhotoId }
             if (detachIfEdited) person?.media.orEmpty().filter { GeniMapper.getTag(it, PHOTO_TAG) == link.geniPhotoId && isEdited(it) }.forEach {
                 GeniMapper.setTag(it, PHOTO_TAG, null)
-                GeniMapper.setTag(it, DETACHED_TAG, "Y") // Without it the next save would send the photo back to Geni
+                GeniMapper.setTag(it, DETACHED_TAG, link.geniPhotoId) // Without it the next save would send the photo back to Geni
                 it.primary = null
                 detached = true
             }
@@ -326,7 +329,7 @@ open class PhotoSync(
         /** Custom tag of a media that came from Geni. */
         const val PHOTO_TAG = "_GENI_PHOTO_ID"
 
-        /** Set on a photo that was deleted on Geni and stays here with the user's own data: it is never uploaded again. */
+        /** The Geni ID of a photo that was deleted on Geni and stays here with the user's own data: it is never uploaded again. */
         const val DETACHED_TAG = "_GENI_PHOTO_DETACHED"
 
         /** Size order: medium is enough for the card and the diagram and keeps downloads small. */
