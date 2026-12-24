@@ -230,6 +230,17 @@ class SyncQueueTest {
     }
 
     @Test
+    fun photoJobFollowsTheNameOfItsPerson() = runTest {
+        linkBoth()
+        queue.onSaved(1, treeWithPhoto())
+        val before = store.jobs(1).single()
+        store.saveJob(before.copy(state = JobState.FAILED, error = "no"))
+        queue.onSaved(1, treeWithPhoto().let { it.copy(people = listOf(it.people[0].copy(label = "Ivan Petrov"), it.people[1])) })
+        // Only the label changes: the failed job is neither sent again nor taken for a new change
+        assertEquals(before.copy(label = "Photo: me.jpg (Ivan Petrov)", state = JobState.FAILED, error = "no"), store.jobs(1).single())
+    }
+
+    @Test
     fun replanWithoutSavedTreeDoesNothing() = runTest {
         queue.replan(1)
         assertEquals(emptyList<UploadJob>(), store.jobs(1))

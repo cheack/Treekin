@@ -185,7 +185,7 @@ Plan: [2026-11-18-geni-6-photos.md](2026-11-18-geni-6-photos.md). Design: [2026-
 - [x] Local photos of Geni people from earlier builds upload on the first save after the update (the switch defaults to on), with no notice (not applicable: no build before this one was published, so no such data exists)
 - [ ] A photo whose tag edit failed after upload can get a second local media on the next photo sync (found by tag only)
 - [x] A pending photo job of an ambiguous person (tag lost and snapshot differs) is kept and could be sent to the stored profile; drop PENDING photo jobs of ambiguous people (keep FAILED and DISMISSED) so they are planned again after the person is resolved
-- [ ] Old photo jobs keep their old label; the pending count may include photo jobs while the switch is off
+- [x] Old photo jobs keep their old label; the pending count may include photo jobs while the switch is off (a plan refreshes the label of an unchanged job; switching photos off drops the waiting ones, also after a restart; SyncQueueTest.photoJobFollowsTheNameOfItsPerson)
 
 ### Deferred from photos PR 5
 

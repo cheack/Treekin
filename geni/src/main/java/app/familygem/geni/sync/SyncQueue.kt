@@ -340,7 +340,8 @@ class SyncQueue(
             when {
                 wanted.kind == JobKind.UPDATE_PROFILE && wanted.geniId in deleting -> Unit
                 job == null -> store.saveJob(wanted)
-                job.sameChange(wanted) -> Unit // Keep it as it is, also when failed, dismissed or being sent
+                // Keep it as it is, also when failed, dismissed or being sent; only the name the user sees follows the tree
+                job.sameChange(wanted) -> if (job.label != wanted.label) store.saveJob(job.copy(label = wanted.label))
                 // An add that was sent, failed or dismissed may exist on Geni: new details, but only the user sends it again
                 job.isRelativeAdd() && job.state == JobState.SENDING && job.addIdentity != wanted.addIdentity -> Unit
                 job.isAdd() && job.state != JobState.PENDING ->
