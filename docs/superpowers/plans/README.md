@@ -214,7 +214,7 @@ Plan: `docs/superpowers/plans/2026-11-20-geni-onboarding.md`. Decision (2026-11-
 
 - [x] Several Geni trees: no, by design. One tree per installation, owned by the account that made it (`ownerGeniId`, separate from the root that can move on a merge); another account is refused until **Delete tree**. Managed profiles stay out of scope
 - [x] Hide the upstream new-tree entries: Add tree screen, GEDCOM and share-link intents, shared-tree banner and install referrer, backup Recover tab are gone; the empty trees list offers the Geni account button
-- [ ] The "Tap to add a family tree" bubble does not show after Back from the login on a fresh install (the first-start branch waits for the Play install referrer, which Treekin does not use)
+- [x] The "Tap to add a family tree" bubble does not show after Back from the login on a fresh install (the first-start branch waits for the Play install referrer, which Treekin does not use) (no longer applies: since e4f46d23 the app opens Geni login directly and the Trees list with its bubble never shows)
 
 ## 8. Sync backlog
 
@@ -359,8 +359,8 @@ Design: [2026-12-10-app-log-and-reports-design.md](../specs/2026-12-10-app-log-a
 
 ### Deferred from the review of the cards branch
 
-- [ ] RTL: the stripe corner radii in `person_border_*` (overlay) do not flip with `gravity="start"`; add `drawable-ldrtl` variants or drop the radii
-- [ ] The overlay `person_border_*` drawables also restyle minicards, small person rows, the person list and the merge screens (all keep at least 5dp padding); check them on the phone and decide whether they should keep the stripe
+- [x] RTL: the stripe corner radii in `person_border_*` (overlay) do not flip with `gravity="start"`; add `drawable-ldrtl` variants or drop the radii (no longer applies: the overlay stripes went with cc3de4b3, the drawables left have even corners)
+- [x] The overlay `person_border_*` drawables also restyle minicards, small person rows, the person list and the merge screens (all keep at least 5dp padding); check them on the phone and decide whether they should keep the stripe (no longer applies: the overlay drawables are gone, see above)
 - [ ] Not checked on the phone: light theme, a right-to-left locale, a 60-character name, PNG/PDF export of the diagram
 
 ## Progress log
