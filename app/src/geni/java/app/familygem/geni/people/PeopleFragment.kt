@@ -13,7 +13,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import app.familygem.Global
 import app.familygem.Memory
 import app.familygem.PersonEditorActivity
@@ -108,6 +110,12 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
         interfacer = ScreenHost.insets(composeView, top = { app.familygem.geni.home.MainShell.ownsTop(requireActivity() as app.familygem.main.MainActivity, this) }) {}
         ViewCompat.requestApplyInsets(view)
         observeSync()
+        // The daily refresh often ends while this screen is open
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                Geni.downloads.finished { Global.settings.openTree }.collect { showContent() }
+            }
+        }
         if (!picking) viewLifecycleOwner.lifecycleScope.launch {
             app.familygem.geni.home.ProfileSplit.beside(requireActivity()).collect { beside = it }
         }
@@ -156,7 +164,7 @@ class PeopleFragment : BaseFragment(R.layout.geni_people_fragment), PeopleAction
         bar.title = ""
     }
 
-    /** Rebuilt at every return: edits, deletions and newly loaded relatives show up at once. */
+    /** Rebuilt at every return, and when a download ends: edits, deletions and newly loaded relatives show up at once. */
     override fun onResume() {
         mayShow = true
         super.onResume()

@@ -57,7 +57,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.ViewCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import app.familygem.Global
 import app.familygem.Memory
 import app.familygem.R
@@ -129,6 +131,12 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
         // Side margins live in the list; the shared bar is outside the page; no toolbar above, so the page pads the status bar
         interfacer = ScreenHost.insets(composeView, top = { MainShell.ownsTop(requireActivity() as MainActivity, this) }) {}
         ViewCompat.requestApplyInsets(view)
+        // The daily refresh often ends while this screen is open
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                Geni.downloads.finished { Global.settings.openTree }.collect { showContent() }
+            }
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val context = requireContext().applicationContext
@@ -166,7 +174,7 @@ class HomeFragment : BaseFragment(R.layout.geni_home_fragment) {
         bar.title = getString(GR.string.geni_home)
     }
 
-    /** Rebuilt at every return to Home: edits and newly loaded relatives show up at once. */
+    /** Rebuilt at every return to Home, and when a download ends: edits and newly loaded relatives show up at once. */
     override fun onResume() {
         mayShow = true
         super.onResume()

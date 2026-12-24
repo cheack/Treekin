@@ -1,9 +1,11 @@
 package app.familygem.geni.sync
 
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicLong
@@ -76,6 +78,17 @@ class DownloadFeed {
     private val forgotten = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
 
     val tasks: StateFlow<List<DownloadTask>> = state.asStateFlow()
+
+    /** Emits each time downloads of the tree [treeId] names end while collected: what a screen shows of the tree may have changed. */
+    fun finished(treeId: () -> Int): Flow<Unit> = flow {
+        var running = emptySet<Long>()
+        state.collect { tasks ->
+            val now = tasks.filter { it.treeId == treeId() }.map { it.id }.toSet()
+            val ended = !now.containsAll(running)
+            running = now
+            if (ended) emit(Unit)
+        }
+    }
 
     /** Marks the coroutine of a running task, so nested downloads find it. */
     private class Current(val feed: DownloadFeed, val taskId: Long) : AbstractCoroutineContextElement(Current) {

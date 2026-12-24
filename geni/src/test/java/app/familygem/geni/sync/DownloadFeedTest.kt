@@ -140,4 +140,22 @@ class DownloadFeedTest {
         runCurrent()
         assertEquals(emptyList<DownloadTask>(), feed.tasks.value)
     }
+
+    @Test
+    fun aScreenLearnsWhenADownloadOfItsTreeEnds() = runTest {
+        var ended = 0
+        val screen = launch { feed.finished { 1 }.collect { ended++ } }
+        val own = CompletableDeferred<Unit>()
+        val other = CompletableDeferred<Unit>()
+        launch { feed.track(1, DownloadKind.PERSON_REFRESH, "profile-1") { own.await() } }
+        launch { feed.track(2, DownloadKind.PERSON_REFRESH, "profile-2") { other.await() } }
+        runCurrent()
+        other.complete(Unit)
+        runCurrent()
+        assertEquals(0, ended) // Another tree's
+        own.complete(Unit)
+        runCurrent()
+        assertEquals(1, ended)
+        screen.cancel()
+    }
 }
