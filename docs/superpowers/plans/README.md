@@ -338,7 +338,7 @@ Design: [2026-12-10-app-log-and-reports-design.md](../specs/2026-12-10-app-log-a
 - [x] Sign-in, editing and uploads in a release build (2026-12-24, Android 16 tablet, sandbox): log out and in again, edit and upload a name, add, crop, upload and delete a photo
 - [x] Error reports come with a recording of the screens before the error, without texts and photos (2026-12-24, Sentry Session Replay, errors only; checked in a release build on Android 16)
 - [x] A conflict and the map point of a place in a release build (2026-12-24, Android 16 tablet, sandbox; the app has no map screen): a name changed on both sides was held back, the choice was kept through Later and reached Geni; an impossible latitude was refused, valid coordinates survived a rotation and reached Geni
-- [ ] The sync list makes initials from the first two words of a name ("ML" for MergeC LocalSide Dup), every other screen from the first and last ("MD")
+- [x] The sync list shows the same initials as every other screen, from the first and last word of a name (2026-12-24)
 - [ ] An unsaved Edit profile form is lost when Android ends the app in the background: coming back opens Home (debug and release alike, seen 2026-12-24)
 
 ## Other tasks

@@ -425,7 +425,7 @@ class GeniSyncBacklogActivity : AppCompatActivity(), WallpaperPainted {
             val line = listOfNotNull(operation.takeIf { target != null }, treeTitle).joinToString(" · ")
             detail.text = line
             detail.visibility = if (line.isEmpty()) View.GONE else View.VISIBLE
-            val letters = target?.split(' ')?.mapNotNull { word -> word.firstOrNull { it.isLetterOrDigit() } }?.take(2)?.joinToString("")?.uppercase().orEmpty()
+            val letters = target?.let(::initialsOf).orEmpty()
             initials.text = letters
             initials.visibility = if (letters.isEmpty()) View.GONE else View.VISIBLE
             mark.visibility = if (letters.isEmpty()) View.VISIBLE else View.GONE
