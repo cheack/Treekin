@@ -9,3 +9,4 @@ geni.properties
 
 # Kotlin compiler session data
 .kotlin/
+/release-mappings/

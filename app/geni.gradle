@@ -52,6 +52,25 @@ android {
 android.defaultConfig.resourceConfigurations.clear()
 android.defaultConfig.resourceConfigurations.addAll(['en', 'ru'])
 
+// Stack traces of release builds are obfuscated: each release build leaves its R8 mapping in release-mappings/ (git-ignored),
+// named after the version and the commit that a problem report gives in info.txt
+def builtCommit = providers.exec {
+    commandLine 'git', 'rev-parse', '--short', 'HEAD'
+    ignoreExitValue = true
+}.standardOutput.asText.map { it.trim() ?: 'unknown' }
+def builtVersion = android.defaultConfig.versionName
+def mappingName = builtCommit.map { "treekin-${builtVersion}-${it}.txt".toString() }
+def keepReleaseMapping = tasks.register('keepReleaseMapping') {
+    def mapping = layout.buildDirectory.file('outputs/mapping/release/mapping.txt')
+    def folder = rootProject.file('release-mappings')
+    def name = mappingName
+    doLast {
+        folder.mkdirs()
+        new File(folder, name.get()).bytes = mapping.get().asFile.bytes
+    }
+}
+tasks.configureEach { if (it.name == 'minifyReleaseWithR8') it.finalizedBy(keepReleaseMapping) }
+
 dependencies {
     implementation project(':geni')
     implementation platform('androidx.compose:compose-bom:2026.11.01')
