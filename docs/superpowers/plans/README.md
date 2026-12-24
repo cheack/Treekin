@@ -147,7 +147,7 @@ Plan: [2026-11-18-geni-5-upstream-ui.md](2026-11-18-geni-5-upstream-ui.md)
 - [x] A removal with Auto Save on does not check that the file write succeeded before dropping links (AppTreeHost.edit throws when the save fails, before any link is dropped)
 - [x] The save hook of a removal can start the worker before a queued delete on Geni is cancelled (the removal cancels it before the tree edit; DeleteRulesTest.removeFromTreeCancelsAQueuedDeleteOnGeni)
 - [x] `enqueueDelete` and the removal of the waiting edit are not one transaction (the next plan drops an edit left next to a waiting delete; SyncQueueTest.editLeftNextToAQueuedDeleteIsDroppedByTheNextPlan)
-- [ ] Backup restore and GEDCOM export of a Geni tree not re-checked on the phone (by design they touch no Geni data) 2026-12-24: Account offers only Tree as PDF, and GEDCOM export is left only in the hidden trees list; still to check: the ZIP backup in Settings and its restore
+- [ ] Backup restore and GEDCOM export of a Geni tree not re-checked on the phone (by design they touch no Geni data) 2026-12-24: Account offers only Tree as PDF, and GEDCOM export is left only in the hidden trees list; the ZIP backup in Settings holds the whole tree and all its media. Open, for the owner to decide: nothing users can reach restores that ZIP (`BackupActivity` opens only from the hidden trees list)
 
 ## 6. Photos
 
