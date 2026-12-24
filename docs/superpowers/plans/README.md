@@ -335,7 +335,9 @@ Design: [2026-12-10-app-log-and-reports-design.md](../specs/2026-12-10-app-log-a
 - [x] Release builds: Geni lines reach only the app log, no longer logcat (only debug builds plant a logcat tree); add a WARN+ logcat tree if logcat is wanted in release (2026-12-24: warnings and errors now go to logcat too, redacted like the app log)
 - [x] 3. Automatic error reports (2026-12-24): crashes, freezes, unexpected errors and refused uploads go to the developer's Sentry project if the user agrees (a question at the first start, a switch in Settings), without names of people. Checked with real errors on Android 9 and 16, debug and release: names cut, location and IP not stored, offline reports sent later, release traces readable. Setup and the settings of the Sentry project: [docs/ERROR-REPORTS.md](../../ERROR-REPORTS.md)
 - [x] Release builds could not read Geni's answers: the minified build renamed the fields Gson needs, so sign-in and sync failed in every release build (2026-12-24, keep rules in `geni/consumer-rules.pro`; the signed-in Account page checked)
-- [ ] Go through the app once in a release build, signed in (edit, upload, photo, conflict, map): until 2026-12-24 every device check ran on debug builds, which are not minified
+- [x] Sign-in, editing and uploads in a release build (2026-12-24, Android 16 tablet, sandbox): log out and in again, edit and upload a name, add, crop, upload and delete a photo
+- [ ] The rest of the app in a release build: a conflict, the map
+- [ ] An unsaved Edit profile form is lost when Android ends the app in the background: coming back opens Home (debug and release alike, seen 2026-12-24)
 
 ## Other tasks
 
