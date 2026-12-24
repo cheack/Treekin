@@ -173,7 +173,7 @@ Plan: [2026-11-18-geni-6-photos.md](2026-11-18-geni-6-photos.md). Design: [2026-
 
 ### Deferred from photos PR 3
 
-- [ ] "Keep offline" with photos costs one extra API call per person; watch the rate limit on large branches
+- [x] "Keep offline" with photos costs one extra API call per person; watch the rate limit on large branches (2026-12-24: every client of the app shares one limiter, which follows the limit Geni reports; on the sandbox (3 requests per window) a branch of 10 people was fetched with no refused request)
 - [x] Album repair racing a main-photo change has no per-profile lock; main status is read just before saving, which narrows the window (attaching and album clean-up both read main status under the tree's shared lock; PhotoSyncTest.reconcileKeepsAPhotoMadeMainWhileItRuns)
 - [ ] Album thumbnails load through Glide over plain https without auth; check they still work if Geni signs thumbnail URLs per request
 

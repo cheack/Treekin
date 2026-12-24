@@ -63,6 +63,22 @@ class PrefetcherTest {
     }
 
     @Test
+    fun everyoneWithinTheDepthGetsTheirPhotosOnce() = runTest {
+        val people = mutableListOf<String>()
+        val prefetcher = Prefetcher(
+            loader = { loaded += it; if (it == "mother") LoadResult.Gone(true) else LoadResult.Loaded(0) },
+            relatives = { graph[it].orEmpty() }, isFresh = { it == "father" }, onPerson = { people += it }
+        )
+        prefetcher.run("root", depth = 1)
+        assertEquals(listOf("root", "father", "mother", "wife", "child"), people) // The last step too, although only root is loaded
+        assertEquals(listOf("root"), loaded)
+        people.clear()
+        prefetcher.run("root", depth = 2)
+        assertEquals(setOf("root", "father", "wife", "child", "grandfather", "grandchild"), people.toSet()) // "mother" is gone
+        assertEquals(people.distinct(), people)
+    }
+
+    @Test
     fun continuesFromTheSurvivorOfAMerge() = runTest {
         // "father" was merged into "grandfather" on Geni: its relatives are now the survivor's
         prefetcher(result = { LoadResult.Loaded(0, if (it == "father") "grandfather" else it) }).run("root", depth = 3)

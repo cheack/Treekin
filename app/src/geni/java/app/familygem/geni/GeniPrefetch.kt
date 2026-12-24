@@ -92,17 +92,13 @@ object GeniPrefetch {
         val prefetcher = Prefetcher(
             loader = { id ->
                 loader.load(treeId, id).also { result ->
-                    if (album != null && result is LoadResult.Loaded) downloadAlbum(album, store, treeId, result.profileId ?: id)
                     if (result is LoadResult.Loaded) progress.step() // People loaded; the total of a branch pass is not known
                 }
             },
             relatives = { RelativesIndex.relatives(store.unionLinks(treeId), it) },
-            isFresh = { id ->
-                val fresh = store.link(treeId, id)?.let { !LoadPolicy.shouldLoad(it, System.currentTimeMillis()) } ?: false
-                // A person loaded earlier is skipped, but its photos may still be missing
-                if (fresh && album != null) downloadAlbum(album, store, treeId, id)
-                fresh
-            },
+            isFresh = { id -> store.link(treeId, id)?.let { !LoadPolicy.shouldLoad(it, System.currentTimeMillis()) } ?: false },
+            // Also of a person loaded earlier: the photos may still be missing
+            onPerson = album?.let { { id -> downloadAlbum(it, store, treeId, id) } },
             mayLoad = { !unmeteredOnly || (!metered(context) && GeniSettings.dailyRefresh(context)) } // The background pass also stops when switched off
         )
         val loads = prefetcher.run(start, depth)
