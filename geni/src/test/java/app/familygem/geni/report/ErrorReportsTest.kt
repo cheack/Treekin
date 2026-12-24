@@ -3,7 +3,10 @@ package app.familygem.geni.report
 import app.familygem.geni.api.GeniApiException
 import app.familygem.geni.api.GeniAuthRequiredException
 import io.sentry.Breadcrumb
+import io.sentry.ScreenshotStrategyType
 import io.sentry.SentryEvent
+import io.sentry.SentryOptions
+import io.sentry.SentryReplayEvent
 import io.sentry.protocol.Device
 import io.sentry.protocol.Message
 import io.sentry.protocol.SentryException
@@ -105,6 +108,24 @@ class ErrorReportsTest {
         val crumb = event.breadcrumbs!!.single()
         assertNull(crumb.message)
         assertEquals(setOf("screen"), crumb.data.keys)
+    }
+
+    @Test
+    fun recordingLosesPersonalParts() {
+        val event = SentryReplayEvent()
+        event.contexts.setDevice(Device().apply { name = "Ivan's phone"; model = "Pixel" })
+        ErrorReports.cleanCommon(event)
+        assertNull(event.contexts.device!!.name)
+        assertEquals("Pixel", event.contexts.device!!.model)
+    }
+
+    /** Only with an error, and with the strategy that cannot draw texts and pictures. */
+    @Test
+    fun recordingsAreForErrorsAndWithoutTexts() {
+        val options = SentryOptions().also(ScreenRecording::configure).sessionReplay
+        assertFalse(options.isSessionReplayEnabled)
+        assertTrue(options.isSessionReplayForErrorsEnabled)
+        assertEquals(ScreenshotStrategyType.CANVAS, options.screenshotStrategy)
     }
 
     @Test

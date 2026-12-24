@@ -1,6 +1,6 @@
 # Automatic error reports
 
-Treekin sends crashes, freezes, unexpected errors and refused uploads to a Sentry project (sentry.io), if the user agreed. Code: `app.familygem.geni.report.ErrorReports` (what is sent), `ErrorText` (what is cut from texts). What users are told: [PRIVACY.md](PRIVACY.md).
+Treekin sends crashes, freezes, unexpected errors and refused uploads to a Sentry project (sentry.io), if the user agreed. Code: `app.familygem.geni.report.ErrorReports` (what is sent), `ErrorText` (what is cut from texts), `ScreenRecording` (the recording of the screens before an error). What users are told: [PRIVACY.md](PRIVACY.md).
 
 ## Setup
 
@@ -24,6 +24,16 @@ A release build is minified, so Sentry needs its R8 mapping to show real names. 
     gradle :app:uploadReleaseMapping
 
 It sends `release-mappings/treekin-<version>-<commit>.txt` with the [Sentry CLI](https://cli.sentry.dev), which must be signed in. The app and the task work out the same mapping ID from the version and the commit, so build releases from a committed state.
+
+## Screen recordings
+
+A report may come with a recording of the screens around the error (Sentry Session Replay, Android 8 and later).
+
+- Only with an error: `sessionSampleRate` stays off. Users agreed to error reports, not to being recorded in normal use, and the free plan has few recordings.
+- Every crash has one, and the first other error of a run. After an error that did not end the app, it stops 10 seconds later; Sentry alone would go on for up to an hour.
+- Texts and pictures are never in it. `ScreenshotStrategyType.CANVAS` redraws the screen without them. The default strategy looks for views to cover and sends what it does not recognize, so do not switch to it.
+- A screen where a password is typed calls `ScreenRecording.secretOpened()` and `secretClosed()`; the Geni login does.
+- After updating the Sentry library, look at a recording again. `CANVAS` is marked experimental. On a debug build the pictures are in `cache/sentry/*/replay_*/` until they are sent.
 
 ## Good to know
 

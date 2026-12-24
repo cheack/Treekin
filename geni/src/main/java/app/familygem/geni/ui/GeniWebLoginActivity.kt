@@ -33,6 +33,7 @@ import androidx.core.view.WindowInsetsCompat
 import app.familygem.geni.Geni
 import app.familygem.geni.R
 import app.familygem.geni.auth.AuthorizePage
+import app.familygem.geni.report.ScreenRecording
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.ByteArrayInputStream
@@ -63,6 +64,7 @@ class GeniWebLoginActivity : AppCompatActivity(), WallpaperPainted {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ScreenRecording.secretOpened() // The password is typed here
         val url = intent.getStringExtra(EXTRA_URL)
         if (url == null || !Geni.isConfigured) {
             finish()
@@ -163,6 +165,7 @@ class GeniWebLoginActivity : AppCompatActivity(), WallpaperPainted {
             (web.parent as? ViewGroup)?.removeView(web)
             web.destroy()
         }
+        ScreenRecording.secretClosed()
         super.onDestroy()
     }
 

@@ -14,6 +14,7 @@ import app.familygem.geni.sync.JobKind
 import app.familygem.geni.sync.Outcome
 import io.sentry.Breadcrumb
 import io.sentry.Sentry
+import io.sentry.SentryBaseEvent
 import io.sentry.SentryEvent
 import io.sentry.SentryLevel
 import io.sentry.android.core.SentryAndroid
@@ -34,7 +35,8 @@ import javax.net.ssl.SSLException
  * Error reports sent by themselves to the developer's Sentry project (sentry.io): crashes, freezes, unexpected errors and uploads Geni refused.
  * Off until the user agrees, and never there in a build without `sentryDsn` in geni.properties. Everything sent goes through [clean].
  * The project itself has to be set in Sentry not to keep the IP address nor the place worked out from it (docs/ERROR-REPORTS.md).
- * No tracing, sessions, screenshots, logs or native code: only errors. The library is `sentry-android-core` (MIT).
+ * No tracing, sessions, screenshots, logs or native code: only errors, with a recording of the screens before them that has no texts and
+ * pictures ([ScreenRecording]). The libraries are `sentry-android-core` and `sentry-android-replay` (MIT).
  */
 object ErrorReports {
 
@@ -134,6 +136,8 @@ object ErrorReports {
         options.isEnableUserInteractionBreadcrumbs = false
         options.setBeforeBreadcrumb { crumb, _ -> clean(crumb) }
         options.setBeforeSend { event, _ -> clean(event, since) }
+        ScreenRecording.configure(options)
+        options.setBeforeSendReplay { event, _ -> event.also(::cleanCommon) }
     }
 
     /** The ID that joins a release build with its R8 mapping; `uploadReleaseMapping` in app/geni.gradle makes the same one. */
@@ -153,6 +157,12 @@ object ErrorReports {
             val text = ErrorText.clean(message.formatted ?: message.message ?: "")
             event.message = Message().apply { formatted = text }
         }
+        cleanCommon(event)
+        return event
+    }
+
+    /** What errors and recordings have in common: the device and the way to the error. */
+    internal fun cleanCommon(event: SentryBaseEvent) {
         event.contexts.device?.apply {
             name = null // Often the owner's name
             timezone = null
@@ -161,7 +171,6 @@ object ErrorReports {
         event.serverName = null
         event.request = null
         event.breadcrumbs = event.breadcrumbs?.mapNotNull(::clean)
-        return event
     }
 
     /** Only the known notes about screens, and of their details only the screen and its state. */
