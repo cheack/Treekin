@@ -155,16 +155,23 @@ class TreeSaveTest {
         throw AssertionError("Timed out")
     }
 
+    /** The planned uploads of a test tree would really run on a signed-in device that is online. */
+    private fun assumeNothingIsSent() {
+        assumeTrue("needs a build with a Geni app ID", Geni.isConfigured)
+        val online = context.getSystemService(android.net.ConnectivityManager::class.java).activeNetwork != null
+        assumeTrue("signed in and online: turn on airplane mode", !online || app.familygem.geni.auth.EncryptedTokenStore(context).get() == null)
+    }
+
     /** Anna (I3) linked to Geni in a registered Geni tree: a save of her edit plans an upload. Needs a configured build. */
     private fun registerAsGeniTree() {
-        assumeTrue("needs a build with a Geni app ID", Geni.isConfigured)
+        assumeNothingIsSent()
         val store = Geni.store(context)
         assumeTrue("the fixture tree already has Geni data", runBlocking { store.tree(treeId) == null && store.links(treeId).isEmpty() })
         GeniMapper.setGeniId(Global.gc.getPerson("I3"), "profile-1")
         registered = true
         runBlocking {
             store.saveTree(GeniTreeInfo(treeId, "profile-1"))
-            store.saveLinks(listOf(GeniLink(treeId, "profile-1", "I3", true, null, null, System.currentTimeMillis())))
+            store.saveLinks(listOf(GeniLink(treeId, "profile-1", "I3", true, null, """{"id":"profile-1","first_name":"Anna","last_name":"Orlova"}""", System.currentTimeMillis())))
         }
         GeniTrees.add(treeId)
         TreeUtil.commitListener = null // Not needed here: the queue is the evidence
@@ -186,9 +193,9 @@ class TreeSaveTest {
 
         TreeFile.faults = null
         assertTrue(save())
-        waitFor { jobs().any { it.personGedcomId == "I3" } } // The committed edit is queued
+        waitFor { jobs().any { it.geniId == "profile-1" } } // The committed edit is queued
         assertTrue(file().readText().contains("Petra"))
-        assertTrue(jobs().any { job -> job.personGedcomId == "I3" && job.params.any { "Petra" in it.toString() } })
+        assertTrue(jobs().any { job -> job.geniId == "profile-1" && job.params.any { "Petra" in it.toString() } })
     }
 
     @Test
@@ -215,7 +222,7 @@ class TreeSaveTest {
 
     @Test
     fun aRemovalLeftUnfinishedIsFinishedAfterTheSaveNotInsideIt() = runBlocking {
-        assumeTrue(Geni.isConfigured)
+        assumeNothingIsSent()
         val store = Geni.store(context)
         registered = true
         Global.gc.addPerson(org.folg.gedcom.model.Person().apply { id = "I5"; GeniMapper.setGeniId(this, "profile-5") })

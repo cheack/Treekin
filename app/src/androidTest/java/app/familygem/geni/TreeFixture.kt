@@ -153,7 +153,7 @@ object TreeFixture {
     fun close(context: Context, treeId: Int) {
         Global.gc = null
         Memory.clear()
-        runBlocking { TreeUtil.deleteTree(treeId) }
+        if (Global.settings.getTree(treeId) != null) runBlocking { TreeUtil.deleteTree(treeId) } // A test may have deleted it
         File(context.filesDir, "$treeId.json").delete()
         // The tree that was open before comes back, so that later tests needing an open tree still find one
         if (previousTree != 0 && Global.settings.getTree(previousTree) != null) {
