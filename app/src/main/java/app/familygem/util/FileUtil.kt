@@ -126,6 +126,9 @@ object FileUtil {
             intents.add(emptyMediaIntent)
         }
         // File chooser
+        // GENI-HOOK: first a pick, which has a type: choosing an app in a chooser whose main intent has none restarts Android 16.
+        // The gallery intents cannot be first: Android replaces their chooser with the Files app, without the camera
+        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.Q) intents.add(0, Intent(Intent.ACTION_PICK).setType("image/*"))
         val chooser = Intent.createChooser(intents[0], null)
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q) {
             intents.removeAt(0)
