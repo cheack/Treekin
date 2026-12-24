@@ -1,5 +1,6 @@
 package app.familygem.geni.sync
 
+import app.familygem.geni.api.GeniApiException
 import app.familygem.geni.api.GeniClient
 import app.familygem.geni.api.GeniPhoto
 import kotlinx.coroutines.CancellationException
@@ -33,7 +34,8 @@ class AlbumLoader(
         // The links known before the request: a photo stored meanwhile (an upload that finished) is not in the album yet and must stay
         val before = store.photoLinks(treeId, geniProfileId).map { it.geniPhotoId }.toSet()
         val photos = client.photos(geniProfileId)
-        val removed = this.photos.reconcileAlbum(treeId, geniProfileId, personGedcomId, photos, before)
+        val removed = if (photos.isEmpty() && anyStillOnGeni(treeId, geniProfileId)) 0
+            else this.photos.reconcileAlbum(treeId, geniProfileId, personGedcomId, photos, before)
         this.photos.refreshDetails(treeId, photos)
         val links = store.photoLinks(treeId, geniProfileId).associateBy { it.geniPhotoId }
         val dir = mediaDir(treeId)
@@ -41,6 +43,25 @@ class AlbumLoader(
             val link = links[photo.id]
             AlbumEntry(photo, link?.fileName?.let { File(dir, it).isFile } == true, link?.isMain == true)
         }, removed)
+    }
+
+    /**
+     * An empty album would take every photo of the profile off the device, so one of them is asked for first: if Geni still has it,
+     * or does not say that it is gone (hidden, no answer), the album is not taken at its word and the photos stay.
+     */
+    private suspend fun anyStillOnGeni(treeId: Int, geniProfileId: String): Boolean {
+        val known = store.photoLinks(treeId, geniProfileId).firstOrNull {
+            !it.isMain && it.state == PhotoState.DOWNLOADED && !DocumentSync.isDocumentId(it.geniPhotoId) && !VideoSync.isVideoId(it.geniPhotoId)
+        } ?: return false
+        return try {
+            client.photo(known.geniPhotoId).id == known.geniPhotoId
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: GeniApiException) {
+            e.code != 404 && e.code != 200 // 200: an answer without a photo, as Geni gives for a deleted object
+        } catch (e: Exception) {
+            true
+        }
     }
 
     /**

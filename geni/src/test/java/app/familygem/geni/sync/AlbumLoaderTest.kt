@@ -98,6 +98,21 @@ class AlbumLoaderTest {
         assertEquals(listOf("photo-2"), store.photoLinks(treeId).map { it.geniPhotoId })
     }
 
+    @Test
+    fun anEmptyAlbumRemovesNothingWhileGeniStillHasThePhoto() = runTest {
+        sync.addAlbumPhoto(treeId, "profile-1", "I1", loaderPhoto(1))
+        fun answer(code: Int, body: String) = server.enqueue(MockResponse.Builder().code(code).body(body).build())
+        val empty = "{\"results\":[]}"
+        answer(200, empty); answer(200, photoJson(1)) // Hidden from the album, but there
+        assertEquals(0, loader().list(treeId, "profile-1", "I1").removed)
+        answer(200, empty); answer(403, "{}")
+        assertEquals(0, loader().list(treeId, "profile-1", "I1").removed)
+        assertEquals(1, gedcom.people.single().media.size)
+        answer(200, empty); answer(404, "{}")
+        assertEquals(1, loader().list(treeId, "profile-1", "I1").removed)
+        assertTrue(gedcom.people.single().media.isEmpty())
+    }
+
     private fun loaderPhoto(n: Int) = app.familygem.geni.api.parsePhoto(photoJson(n))
 
     @Test

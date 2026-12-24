@@ -189,7 +189,7 @@ Plan: [2026-11-18-geni-6-photos.md](2026-11-18-geni-6-photos.md). Design: [2026-
 
 ### Deferred from photos PR 5
 
-- [ ] An empty (successful) album read removes every unedited downloaded non-main photo of the profile; consider a guard if Geni can return an empty list for hidden photos
+- [x] An empty (successful) album read removes every unedited downloaded non-main photo of the profile; consider a guard if Geni can return an empty list for hidden photos (an empty album is believed only after one of the photos is asked for and Geni says it is gone; AlbumLoaderTest.anEmptyAlbumRemovesNothingWhileGeniStillHasThePhoto)
 - [x] `AlbumLoader` can download again a photo whose `delphoto:` job is still pending (short window, heals on the next album read); skip photo IDs with a pending delete job (PR #25)
 - [x] `reconcileAlbum` racing a just finished upload could drop the new photo's local media (re-downloadable from the album) (only photos linked before the album was requested can be removed; documents too; AlbumLoaderTest.anAlbumServedBeforeAnUploadFinishedNeverRemovesThatPhoto)
 - [x] The main photo "Delete on Geni" only queues the job; the photo leaves the device at the next refresh, so it stays visible after the confirmation; refresh the profile when the job is done
