@@ -287,6 +287,7 @@ class GeniAccountPage(
                 .setMessage(R.string.geni_logout_confirm)
                 .setPositiveButton(R.string.geni_logout) { _, _ ->
                     EncryptedTokenStore(activity.applicationContext).clear()
+                    Geni.forgetLargePhotos(activity)
                     events.loggedOut()
                 }
                 .setNegativeButton(android.R.string.cancel, null)

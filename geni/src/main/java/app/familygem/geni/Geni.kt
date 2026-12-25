@@ -9,6 +9,7 @@ import app.familygem.geni.sync.AlbumLoader
 import app.familygem.geni.sync.ConflictResolver
 import app.familygem.geni.sync.DownloadFeed
 import app.familygem.geni.sync.GeniLoader
+import app.familygem.geni.sync.LargePhotos
 import app.familygem.geni.sync.Outcome
 import app.familygem.geni.sync.logKey
 import app.familygem.geni.sync.PhotoDeletionGuard
@@ -88,6 +89,7 @@ object Geni {
     fun forgetTree(context: Context, treeId: Int, scope: kotlinx.coroutines.CoroutineScope) {
         GeniTrees.remove(treeId)
         downloads.forget(treeId)
+        forgetLargePhotos(context)
         cleaning.add(treeId)
         scope.launch { try { store(context).deleteTree(treeId) } finally { cleaning.remove(treeId) } }
     }
@@ -132,6 +134,16 @@ object Geni {
 
     /** Photo sync over the process-wide deletion guard, for the app's own removals and edits. */
     fun photos(context: Context): PhotoSync = PhotoSync(store(context), host ?: error("Geni tree host not installed"), photoGuard(context), feed = downloads)
+
+    /** The large copies of the photos opened, in the app's cache. */
+    fun largePhotos(context: Context): LargePhotos = LargePhotos(largePhotosDir(context), { client(context).photo(it) })
+
+    /** Deletes the large copies of opened photos: after a logout, and with a deleted tree. */
+    fun forgetLargePhotos(context: Context) {
+        largePhotosDir(context).deleteRecursively()
+    }
+
+    private fun largePhotosDir(context: Context) = java.io.File(context.cacheDir, "geni_large_photos")
 
     /** Document sync over the process-wide deletion guard, for the app's own removals and edits. */
     fun documents(context: Context): DocumentSync = DocumentSync(store(context), host ?: error("Geni tree host not installed"), photoGuard(context), feed = downloads)

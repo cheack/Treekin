@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import app.familygem.FileUri
 import app.familygem.Global
 import app.familygem.Memory
 import app.familygem.R
@@ -29,6 +30,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.familygem.geni.GeniPhotoEditor
 import app.familygem.geni.profile.ProfileIcons
+import app.familygem.geni.map.GeniMapper
+import app.familygem.geni.sync.PhotoSync
 import app.familygem.geni.ui.ScreenHost
 import app.familygem.geni.ui.theme.TreekinTheme
 import app.familygem.profile.ProfileActivity
@@ -39,6 +42,7 @@ import org.folg.gedcom.model.Note
 import org.folg.gedcom.model.Person
 import org.folg.gedcom.model.Source
 import org.folg.gedcom.model.SourceCitation
+import java.io.File
 import java.util.WeakHashMap
 import timber.log.Timber
 
@@ -59,6 +63,9 @@ object MediaCardHost {
         /** Geni's tags of the media shown, by its Geni ID: kept so that a rebuild shows them at once while they are read again. */
         var tags: Pair<String, List<app.familygem.geni.api.GeniTagged>>? = null
         var reading: kotlinx.coroutines.Job? = null
+        /** The large copy of the Geni photo shown, once it is here; the tree itself keeps a small one. */
+        var large by mutableStateOf<File?>(null)
+        var enlarging: kotlinx.coroutines.Job? = null
     }
 
     private val holders = WeakHashMap<MediaActivity, Holder>()
@@ -104,7 +111,7 @@ object MediaCardHost {
         val actions = Actions(activity, holder)
         ScreenHost.setContent(view) {
             CompositionLocalProvider(LocalContentColor provides TreekinTheme.colors.onBackground) {
-                holder.card?.let { MediaCardScreen(it, holder.menu, holder.insets, actions) }
+                holder.card?.let { MediaCardScreen(it, holder.menu, holder.insets, actions, holder.large) }
             }
         }
         content.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -124,6 +131,7 @@ object MediaCardHost {
             holder.card = if (known != null) MediaCardModel.withGeniTags(activity, gedcom, card, known) else card
             holder.menu = menu(activity, media, inside as? Person) + geniMenu(activity, media, inside as? Person)
             readTags(activity, holder, card)
+            readLarge(activity, holder, media)
         } catch (e: Exception) {
             Timber.tag("GeniMedia").e(e, "Media card not built")
         }
@@ -136,7 +144,7 @@ object MediaCardHost {
     private fun readTags(activity: MediaActivity, holder: Holder, card: MediaCard) {
         val geniId = card.geniId ?: return
         holder.reading?.cancel()
-        if (!GeniTrees.mayBeGeni(Global.settings.openTree) || !Geni.isConfigured || EncryptedTokenStore(activity.applicationContext).get() == null) {
+        if (!canAskGeni(activity)) {
             holder.card = MediaCardModel.withoutGeniTags(card)
             return
         }
@@ -155,6 +163,31 @@ object MediaCardHost {
                 holder.tags = geniId to tags
                 holder.card = MediaCardModel.withGeniTags(activity, gedcom, card, tags)
             } else if (holder.tags?.first != geniId) holder.card = MediaCardModel.withoutGeniTags(card)
+        }
+    }
+
+    private fun canAskGeni(activity: MediaActivity) =
+        GeniTrees.mayBeGeni(Global.settings.openTree) && Geni.isConfigured && EncryptedTokenStore(activity.applicationContext).get() != null
+
+    /** Shows the large copy of a Geni photo in place of the small one of the tree; without it (offline, an error) the small one stays. */
+    private fun readLarge(activity: MediaActivity, holder: Holder, media: Media) {
+        holder.enlarging?.cancel()
+        val geniId = GeniMapper.getTag(media, PhotoSync.PHOTO_TAG)
+        val local = if (geniId == null) null else FileUri(activity, media, Global.settings.openTree).takeIf { it.exists() }?.file
+        if (geniId == null || local == null) {
+            holder.large = null
+            return
+        }
+        val online = canAskGeni(activity)
+        holder.enlarging = activity.lifecycleScope.launch {
+            holder.large = try {
+                Geni.largePhotos(activity).find(geniId, local, online)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.tag("GeniMedia").w(e, "Large copy of $geniId not read")
+                null
+            }
         }
     }
 

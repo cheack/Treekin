@@ -7,6 +7,7 @@ Treekin is a free, open-source family tree app (GPL-3.0). It is an independent a
 ## What stays on your device
 
 - Your family trees (names, dates, places, notes, photos) are stored on your device in the app's private storage.
+- When you open a photo from Geni, its large version is kept in the app's cache, up to 50 MB. Logging out deletes it.
 - Your Geni access token is stored encrypted on your device.
 - Treekin excludes all its app data from Android system backup (cloud backup) and from device-to-device transfer. A new or restored device starts signed out and without your trees, photos or pending edits. Backups made by earlier versions may still be kept by your backup provider; you can delete them in your device's backup settings.
 

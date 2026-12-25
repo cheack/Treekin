@@ -56,6 +56,7 @@ import app.familygem.Global
 import app.familygem.FileUri
 import com.bumptech.glide.Glide
 import kotlinx.coroutines.launch
+import java.io.File
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -70,10 +71,11 @@ private const val DOUBLE_TAP_ZOOM = 2.5f
 /**
  * The photo full screen over the Media card: it grows out of the preview, then pinch zooms (up to 5x), pans within its edges and zooms in
  * or out on a double tap. A swipe down at normal size, Back or the close button shrink it back into the preview. The preview's picture shows
- * at once; the file is then read again at full resolution, so details stay sharp when zoomed.
+ * at once; the file is then read again at full resolution, so details stay sharp when zoomed. [large], the larger copy of a Geni photo,
+ * takes its place, also when it arrives while the viewer is open.
  */
 @Composable
-internal fun PhotoViewer(card: MediaCard, start: ViewerStart, insets: IntArray, onClosed: () -> Unit) {
+internal fun PhotoViewer(card: MediaCard, large: File?, start: ViewerStart, insets: IntArray, onClosed: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -202,12 +204,14 @@ internal fun PhotoViewer(card: MediaCard, start: ViewerStart, insets: IntArray, 
                 ImageView(viewContext).apply {
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     setImageDrawable(start.drawable)
-                    // The full resolution, as large as the screen allows to zoom, with the preview's picture until it is read
-                    val fileUri = FileUri(viewContext, card.media, Global.settings.openTree)
-                    val model: Any? = if (fileUri.exists()) fileUri.file ?: fileUri.uri else card.media.file
-                    val longest = (max(viewContext.resources.displayMetrics.widthPixels, viewContext.resources.displayMetrics.heightPixels) * 2).coerceAtMost(4096)
-                    if (model != null) Glide.with(viewContext).load(model).placeholder(start.drawable).override(longest, longest).dontAnimate().into(this)
                 }
+            },
+            update = { view ->
+                // The full resolution, as large as the screen allows to zoom, with the preview's picture until it is read
+                val fileUri = FileUri(view.context, card.media, Global.settings.openTree)
+                val model: Any? = large ?: if (fileUri.exists()) fileUri.file ?: fileUri.uri else card.media.file
+                val longest = (max(view.resources.displayMetrics.widthPixels, view.resources.displayMetrics.heightPixels) * 2).coerceAtMost(4096)
+                if (model != null) Glide.with(view.context).load(model).placeholder(start.drawable).override(longest, longest).dontAnimate().into(view)
             },
             modifier = Modifier.fillMaxSize()
                 .graphicsLayer {

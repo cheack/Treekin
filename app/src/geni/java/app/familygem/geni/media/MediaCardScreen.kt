@@ -56,8 +56,10 @@ import app.familygem.geni.ui.components.FactRow
 import app.familygem.geni.ui.components.PersonRow
 import app.familygem.geni.ui.theme.TreekinTheme
 import app.familygem.util.FileUtil
+import com.bumptech.glide.Glide
 import kotlinx.coroutines.Job
 import org.folg.gedcom.model.Note
+import java.io.File
 import app.familygem.R as AppR
 import app.familygem.geni.R as GR
 
@@ -75,10 +77,11 @@ internal interface MediaCardActions {
 
 private val Gutter = 16.dp
 
-/** The Media card: the preview, the title, the facts, the notes, the records using it and the actions. [insets] are the system bars in px. */
+/** The Media card: the preview, the title, the facts, the notes, the records using it and the actions. [insets] are the system bars in px;
+ * [large] is a larger copy of the photo than the media's own file, once there is one. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun MediaCardScreen(card: MediaCard, menu: List<MediaCardAction>, insets: IntArray, actions: MediaCardActions) {
+internal fun MediaCardScreen(card: MediaCard, menu: List<MediaCardAction>, insets: IntArray, actions: MediaCardActions, large: File? = null) {
     val c = TreekinTheme.colors
     val t = TreekinTheme.typography
     val density = LocalDensity.current
@@ -105,7 +108,7 @@ internal fun MediaCardScreen(card: MediaCard, menu: List<MediaCardAction>, inset
             Modifier.fillMaxWidth().padding(start = Gutter + dp(insets[0]), end = Gutter + dp(insets[2]), top = 12.dp, bottom = 24.dp + dp(insets[3])),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Preview(card, actions, hidden = viewer != null) { viewer = it }
+            Preview(card, large, actions, hidden = viewer != null) { viewer = it }
             if (card.title != null || card.primary || card.fileType != null) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 card.title?.let { Text(it, color = c.onBackground, style = t.title, modifier = Modifier.testTag("media:title")) }
                 if (card.primary || card.fileType != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -172,7 +175,7 @@ internal fun MediaCardScreen(card: MediaCard, menu: List<MediaCardAction>, inset
             }
         }
     }
-    viewer?.let { start -> PhotoViewer(card, start, insets) { viewer = null } }
+    viewer?.let { start -> PhotoViewer(card, large, start, insets) { viewer = null } }
     }
 }
 
@@ -182,7 +185,7 @@ internal fun MediaCardScreen(card: MediaCard, menu: List<MediaCardAction>, inset
  * other files (PDF, video, documents) and the chooser go to the old screen's handler.
  */
 @Composable
-private fun Preview(card: MediaCard, actions: MediaCardActions, hidden: Boolean, onView: (ViewerStart) -> Unit) {
+private fun Preview(card: MediaCard, large: File?, actions: MediaCardActions, hidden: Boolean, onView: (ViewerStart) -> Unit) {
     val c = TreekinTheme.colors
     var missing by remember(card.media) { mutableStateOf(false) }
     var type by remember(card.media) { mutableStateOf(Type.NONE) }
@@ -206,7 +209,12 @@ private fun Preview(card: MediaCard, actions: MediaCardActions, hidden: Boolean,
             update = { view ->
                 (view.getTag(AppR.id.tag_job) as? Job)?.cancel()
                 view.visibility = View.VISIBLE
-                FileUtil.showImage(card.media, view, card.options, onMediaType = { _, kind ->
+                if (large != null) {
+                    type = Type.CROPPABLE
+                    missing = false
+                    // The small picture stays until the large one is read
+                    Glide.with(view.context).load(large).placeholder(view.drawable).dontAnimate().into(view)
+                } else FileUtil.showImage(card.media, view, card.options, onMediaType = { _, kind ->
                     type = kind
                     missing = kind == Type.PLACEHOLDER
                     if (missing) view.visibility = View.INVISIBLE
